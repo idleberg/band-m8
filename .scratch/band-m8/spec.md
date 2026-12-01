@@ -54,3 +54,4 @@ See `GLOSSARY.md` for the terms used here and `docs/adr/` for the decisions behi
 - How `updateQuantities` rejects an edit whose `quantity_sold` is out of date
 - Bandcamp's rate limits
 - Whether a label's member bands need calls of their own
+- Whether a client's grant ever expires or can be revoked. A client with an active grant gets no new token from its ID and secret ("multiple active grants"), so connecting again after Disconnect may fail (see issue 02).

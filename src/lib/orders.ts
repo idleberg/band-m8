@@ -20,8 +20,19 @@ export type OrderItem = Extract<
 	{ items: unknown }
 >['items'][number];
 
-/** An order item as the table shows it: dates in ISO 8601, and the name of its band. */
-export type OrderRow = OrderItem & { band_id: number; band: string };
+/** App-owned record of a parcel sent for order items of one order. Bandcamp gets the carrier and tracking code too,
+ * but never returns them. */
+export interface Shipment {
+	carrier: string | null;
+	tracking_code: string | null;
+	tracking_url: string | null;
+	/** `YYYY-MM-DD`. */
+	ship_date: string;
+}
+
+/** An order item as the table shows it: dates in ISO 8601, the name of its band, and its latest shipment. One shipped
+ * on bandcamp.com has a ship date but no shipment. */
+export type OrderRow = OrderItem & { band_id: number; band: string; shipment: Shipment | null };
 
 /** Earlier than any Bandcamp sale, so a band's first sync, and every sync's unshipped order items, reach back to its
  * first sale, whatever `get_orders` does without a start time. */
@@ -62,6 +73,49 @@ function isoTime(time: string | null) {
 	).toISOString();
 }
 
+const day = 24 * 60 * 60 * 1000;
+
+/** Fetched order items by sale item, so a member band's own request, which comes after its label's, decides the band. */
+type FetchedItems = Map<number, OrderItem & { band_id: number }>;
+
+/** Fetches a band's order items for each request body into `items`, with Bandcamp's dates as ISO 8601. A member band's
+ * go through its label. */
+async function fetchOrderItems(
+	call: Call,
+	band: { band_id: number; label_id?: number | null },
+	bodies: Omit<OrdersBody, 'band_id'>[],
+	items: FetchedItems,
+) {
+	const scope = band.label_id
+		? { band_id: band.label_id, member_band_id: band.band_id }
+		: { band_id: band.band_id };
+
+	for (const body of bodies) {
+		const { items: fetched } = await call((api, token) =>
+			getOrders(api, token, { ...scope, ...body }),
+		);
+
+		for (const fetchedItem of fetched) {
+			items.set(fetchedItem.sale_item_id, {
+				...fetchedItem,
+				order_date: isoTime(fetchedItem.order_date) as string,
+				ship_date: isoTime(fetchedItem.ship_date),
+				band_id: band.band_id,
+			});
+		}
+	}
+}
+
+/** Inserts the order items, or replaces what Bandcamp changed. */
+async function writeOrderItems(db: Db, items: FetchedItems) {
+	await db.execute(
+		`INSERT INTO order_items (sale_item_id, band_id, data)
+		SELECT value ->> 'sale_item_id', value ->> 'band_id', value FROM json_each(?) WHERE true
+		ON CONFLICT (sale_item_id) DO UPDATE SET band_id = excluded.band_id, data = excluded.data`,
+		[JSON.stringify([...items.values()])],
+	);
+}
+
 /** Fetches the bands' orders, then writes them, so a sync that fails anywhere leaves the database as it was. A band's
  * first sync, or every band's with `full`, fetches its whole history; later ones fetch every unshipped order item and
  * the last 90 days. */
@@ -75,36 +129,17 @@ export async function sync(db: Db, call: Call, { full = false, now = new Date() 
 			)
 		).map((band) => band.band_id),
 	);
-	const recent = bandcampTime(new Date(now.getTime() - recentDays * 24 * 60 * 60 * 1000));
-
-	// By sale item, so a member band's own request, which comes after its label's, decides the band
-	const items = new Map<number, OrderItem & { band_id: number }>();
+	const recent = bandcampTime(new Date(now.getTime() - recentDays * day));
+	const items: FetchedItems = new Map();
 	const fullySynced: number[] = [];
 
 	for (const band of bands) {
-		const scope = band.label_id
-			? { band_id: band.label_id, member_band_id: band.band_id }
-			: { band_id: band.band_id };
 		const whole = full || !synced.has(band.band_id);
 		const bodies = whole
-			? [{ ...scope, start_time: beginning }]
-			: [
-					{ ...scope, unshipped_only: true, start_time: beginning },
-					{ ...scope, start_time: recent },
-				];
+			? [{ start_time: beginning }]
+			: [{ unshipped_only: true, start_time: beginning }, { start_time: recent }];
 
-		for (const body of bodies) {
-			const { items: fetched } = await call((api, token) => getOrders(api, token, body));
-
-			for (const fetchedItem of fetched) {
-				items.set(fetchedItem.sale_item_id, {
-					...fetchedItem,
-					order_date: isoTime(fetchedItem.order_date) as string,
-					ship_date: isoTime(fetchedItem.ship_date),
-					band_id: band.band_id,
-				});
-			}
-		}
+		await fetchOrderItems(call, band, bodies, items);
 
 		if (whole) {
 			fullySynced.push(band.band_id);
@@ -119,12 +154,7 @@ export async function sync(db: Db, call: Call, { full = false, now = new Date() 
 		[JSON.stringify(bands)],
 	);
 
-	await db.execute(
-		`INSERT INTO order_items (sale_item_id, band_id, data)
-		SELECT value ->> 'sale_item_id', value ->> 'band_id', value FROM json_each(?) WHERE true
-		ON CONFLICT (sale_item_id) DO UPDATE SET band_id = excluded.band_id, data = excluded.data`,
-		[JSON.stringify([...items.values()])],
-	);
+	await writeOrderItems(db, items);
 
 	await db.execute(
 		'UPDATE bands SET synced_at = ? WHERE band_id IN (SELECT value FROM json_each(?))',
@@ -132,6 +162,87 @@ export async function sync(db: Db, call: Call, { full = false, now = new Date() 
 	);
 
 	await rebuildSearch(db);
+}
+
+/** An order check: fetches each synced band's orders from a day before its newest known one, so an order that turned
+ * paid since is fetched again, and writes them. Returns the order items of each order that is paid now but wasn't
+ * known as paid, grouped by order. Written before they're returned, so a crash can drop a notification but never
+ * repeat one. A band never synced waits for the next sync, which notifies about nothing. Labels go first, so a member
+ * band's own request decides the band, as in a sync. */
+export async function check(db: Db, call: Call): Promise<OrderItem[][]> {
+	const bands = await db.select<
+		{ band_id: number; label_id: number | null; newest: string | null }[]
+	>(
+		`SELECT b.band_id, b.label_id, max(o.order_date) AS newest FROM bands b LEFT JOIN order_items o USING (band_id)
+		WHERE b.synced_at IS NOT NULL GROUP BY b.band_id ORDER BY b.label_id IS NOT NULL, b.band_id`,
+	);
+	const items: FetchedItems = new Map();
+
+	for (const band of bands) {
+		const start = band.newest ? bandcampTime(new Date(Date.parse(band.newest) - day)) : beginning;
+
+		await fetchOrderItems(call, band, [{ start_time: start }], items);
+	}
+
+	const paid = [...items.values()].filter((fetched) => fetched.payment_state === 'paid');
+	const knownPaid = new Set(
+		(
+			await db.select<{ payment_id: number }[]>(
+				`SELECT DISTINCT payment_id FROM order_items
+				WHERE payment_state = 'paid' AND payment_id IN (SELECT value FROM json_each(?))`,
+				[JSON.stringify(paid.map((fetched) => fetched.payment_id))],
+			)
+		).map((known) => known.payment_id),
+	);
+
+	await writeOrderItems(db, items);
+	await rebuildSearch(db);
+
+	return [
+		...Map.groupBy(
+			paid.filter((fetched) => !knownPaid.has(fetched.payment_id)),
+			(fetched) => fetched.payment_id,
+		).values(),
+	];
+}
+
+/** More new orders than this in one check make one summary notification. */
+const notifiedSingly = 3;
+
+/** British English, like the rest of the app, so the list has no serial comma. */
+const buyers = new Intl.ListFormat('en-GB');
+
+/** What to notify about the new orders of a check: one notification per order, or one for all of them when there are
+ * more than three. */
+export function notifications(orders: OrderItem[][]) {
+	if (orders.length > notifiedSingly) {
+		return [
+			{
+				title: `${orders.length} new orders`,
+				body: `From ${buyers.format(orders.map((order) => order[0]?.buyer_name ?? ''))}`,
+			},
+		];
+	}
+
+	return orders.map((order) => ({
+		title: `New order from ${order[0]?.buyer_name}`,
+		body: order.map((orderItem) => `${orderItem.quantity} × ${orderItem.item_name}`).join(', '),
+	}));
+}
+
+/** The intervals Settings offers for order checks, in minutes. 0 is off. */
+export const checkIntervals = [0, 5, 15, 30, 60, 180, 360, 720];
+
+/** Order checks are looked at once a minute, so one is due half a minute early rather than a whole minute late. */
+const tickSlack = 30 * 1000;
+
+/** Whether an order check is due, `minutes` after the last one (ISO 8601). */
+export function checkDue(last: string | null, minutes: number, now = new Date()) {
+	if (minutes === 0) {
+		return false;
+	}
+
+	return last === null || now.getTime() - Date.parse(last) >= minutes * 60 * 1000 - tickSlack;
 }
 
 /** The fields the table search looks in, one per line, so a match can't run from one field into the next. */
@@ -172,6 +283,122 @@ export async function deleteMirrored(db: Db) {
 	for (const table of ['order_search', 'order_items', 'bands']) {
 		await db.execute(`DELETE FROM ${table}`);
 	}
+}
+
+/** One order's part of a "mark shipped": which of its order items, and their tracking. */
+export interface ShipmentDraft {
+	paymentId: number;
+	/** Left out, every order item of the order. */
+	saleItemIds?: number[];
+	trackingCode?: string;
+	trackingUrl?: string;
+}
+
+/** What every shipment of one "mark shipped" shares. */
+export interface ShipmentDetails {
+	carrier?: string;
+	/** `YYYY-MM-DD`. */
+	shipDate: string;
+	/** Whether Bandcamp emails the buyer. */
+	notify: boolean;
+}
+
+/** Blank text is left out, rather than stored or sent empty. */
+const filled = (value?: string) => value?.trim() || null;
+
+/** Only web links, since it becomes a link in the table. */
+const webLink = /^https?:\/\//iu;
+
+/** What marking a whole order shipped covers: its unshipped order items, so a split shipment doesn't send the earlier
+ * parcel's items again. Once all are shipped, all of them, so tracking can be added to an order shipped on
+ * bandcamp.com. */
+async function orderItemsToShip(db: Db, paymentId: number) {
+	const items = await db.select<{ sale_item_id: number; ship_date: string | null }[]>(
+		'SELECT sale_item_id, ship_date FROM order_items WHERE payment_id = ? ORDER BY sale_item_id',
+		[paymentId],
+	);
+	const unshipped = items.filter((item) => item.ship_date === null);
+
+	return (unshipped.length > 0 ? unshipped : items).map((item) => item.sale_item_id);
+}
+
+/** Marks order items shipped on Bandcamp, then records one shipment per order. A failed request records nothing. */
+export async function markShipped(
+	db: Db,
+	call: Call,
+	drafts: ShipmentDraft[],
+	{ carrier, shipDate, notify }: ShipmentDetails,
+) {
+	const shipments: (Omit<Shipment, 'ship_date'> & {
+		payment_id: number;
+		sale_item_ids: number[];
+	})[] = [];
+
+	for (const draft of drafts) {
+		const trackingUrl = filled(draft.trackingUrl);
+
+		if (trackingUrl && !webLink.test(trackingUrl)) {
+			throw new Error(`A tracking URL starts with http:// or https://, not ${trackingUrl}`);
+		}
+
+		shipments.push({
+			payment_id: draft.paymentId,
+			sale_item_ids: draft.saleItemIds ?? (await orderItemsToShip(db, draft.paymentId)),
+			carrier: filled(carrier),
+			tracking_code: filled(draft.trackingCode),
+			tracking_url: trackingUrl,
+		});
+	}
+
+	// Noon UTC falls on the chosen day in nearly every time zone
+	const shippedAt = `${shipDate} 12:00:00`;
+
+	await call((api, token) =>
+		api.updateShipped(
+			token,
+			shipments.flatMap((shipment) =>
+				shipment.sale_item_ids.map((id) => ({
+					id,
+					id_type: 's' as const,
+					shipped: true,
+					notification: notify,
+					ship_date: shippedAt,
+					carrier: shipment.carrier ?? undefined,
+					tracking_code: shipment.tracking_code ?? undefined,
+				})),
+			),
+		),
+	);
+
+	for (const shipment of shipments) {
+		const [{ id }] = await db.select<[{ id: number }]>(
+			`INSERT INTO shipments (payment_id, carrier, tracking_code, tracking_url, ship_date) VALUES (?, ?, ?, ?, ?)
+			RETURNING id`,
+			[
+				shipment.payment_id,
+				shipment.carrier,
+				shipment.tracking_code,
+				shipment.tracking_url,
+				shipDate,
+			],
+		);
+
+		await db.execute(
+			'INSERT INTO shipment_items (shipment_id, sale_item_id) SELECT ?, value FROM json_each(?)',
+			[id, JSON.stringify(shipment.sale_item_ids)],
+		);
+	}
+
+	// Bandcamp's copy is shipped now, so the mirror says so until the next sync brings Bandcamp's own ship date
+	await db.execute(
+		"UPDATE order_items SET data = json_set(data, '$.ship_date', ?) WHERE sale_item_id IN (SELECT value FROM json_each(?))",
+		[
+			`${shipDate}T12:00:00.000Z`,
+			JSON.stringify(shipments.flatMap((shipment) => shipment.sale_item_ids)),
+		],
+	);
+
+	await rebuildSearch(db);
 }
 
 export type PaymentState = OrderItem['payment_state'];
@@ -282,13 +509,22 @@ export async function listOrderItems(
 	sort = defaultSort,
 ): Promise<OrderRow[]> {
 	const { sql, params } = where(filters);
-	const rows = await db.select<{ data: string; band: string }[]>(
-		`SELECT o.data, b.name AS band FROM order_items o JOIN bands b USING (band_id) ${sql}
+	const rows = await db.select<{ data: string; band: string; shipment: string | null }[]>(
+		`SELECT o.data, b.name AS band, (
+			SELECT json_object('carrier', s.carrier, 'tracking_code', s.tracking_code, 'tracking_url', s.tracking_url, 'ship_date', s.ship_date)
+			FROM shipment_items si JOIN shipments s ON s.id = si.shipment_id
+			WHERE si.sale_item_id = o.sale_item_id ORDER BY s.id DESC LIMIT 1
+		) AS shipment
+		FROM order_items o JOIN bands b USING (band_id) ${sql}
 		ORDER BY ${sortable[sort.column]} ${sort.ascending ? 'ASC' : 'DESC'}, o.order_date DESC, o.payment_id, o.sale_item_id`,
 		params,
 	);
 
-	return rows.map((row) => ({ ...JSON.parse(row.data), band: row.band }));
+	return rows.map((row) => ({
+		...JSON.parse(row.data),
+		band: row.band,
+		shipment: row.shipment ? JSON.parse(row.shipment) : null,
+	}));
 }
 
 /** What the band and ship-to country filters offer, by name. */

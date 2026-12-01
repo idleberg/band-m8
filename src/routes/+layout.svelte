@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { errors } from '#lib/errors.svelte';
 	import { toast } from '#lib/toast.svelte';
@@ -25,6 +26,9 @@
 	getCurrentWindow()
 		.setTheme((document.documentElement.dataset.theme as 'light' | 'dark' | undefined) ?? null)
 		.catch(errors.report);
+
+	// A clicked notification about new orders, once Rust brought the window forward
+	listen('open-orders', () => goto('/')).catch(errors.report);
 </script>
 
 <!-- With Tauri's file drop off, a dropped file would otherwise open in the window -->

@@ -35,6 +35,15 @@ Limits:
 
 For issue 05: the order check can run its JS on a Rust timer's event. Each check fetches the orders newer than the newest one known, so a lost event only delays notifications until the next check.
 
+### Live API: one grant per client
+
+Recording the fixtures with the `BANDCAMP_CLIENT_ID` client failed on the first call. Bandcamp rejected `getClientCredentials()` with "client 389 has multiple active grants". A client that already holds a grant gets no new token from its ID and secret: only that grant's refresh token works. The likeliest source of that grant is the package's live tests, which throw their refresh token away, but this is unconfirmed.
+
+What this means for Band M8:
+
+- Band M8 needs an API client of its own, so CI's grant doesn't block Connect. The fixtures get recorded with that client.
+- Disconnect deletes the refresh token. Connecting the same client again then fails the same way, unless Bandcamp grants expire, which is unknown. This needs settling before release: Disconnect could keep the refresh token, or Connect could take one.
+
 ### Notes
 
 - Base's values changed where Rinse M8's fell short of AA, and the structure stayed the same:

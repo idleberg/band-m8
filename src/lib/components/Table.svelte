@@ -18,6 +18,7 @@
 
 <script lang="ts" generics="Row, Key extends string">
 	import type { Snippet } from 'svelte';
+	import type { SvelteSet } from 'svelte/reactivity';
 
 	let {
 		label,
@@ -25,6 +26,8 @@
 		rows,
 		key,
 		group,
+		selected,
+		rowName,
 		sort = $bindable(),
 		cell,
 		actions,
@@ -37,6 +40,10 @@
 		key: (row: Row) => string | number;
 		/** Rows next to each other with the same group share their grouped cells. */
 		group?: (row: Row) => unknown;
+		/** The keys of the rows ticked in a first column of checkboxes, which shows only when this is set. */
+		selected?: SvelteSet<string | number>;
+		/** Names a row for its checkbox, such as by its item. */
+		rowName?: (row: Row) => string;
 		/** Set by clicking a heading: the same one flips the direction, another sorts ascending. */
 		sort: TableSort<Key>;
 		cell: Snippet<[Row, Key]>;
@@ -46,6 +53,9 @@
 
 	const direction = $derived(sort.ascending ? 'ascending' : 'descending');
 
+	/** Whether every row shown is ticked, which the heading's checkbox shows and toggles. */
+	const allSelected = $derived(rows.length > 0 && rows.every((row) => selected?.has(key(row))));
+
 	/** Whether the row at `index` belongs to the same group as the one at `other`. */
 	const sameGroup = (index: number, other: number) =>
 		group !== undefined && rows[other] !== undefined && group(rows[index] as Row) === group(rows[other]);
@@ -54,6 +64,19 @@
 <table aria-label={label}>
 	<thead>
 		<tr>
+			{#if selected}
+				<th>
+					<input type="checkbox" aria-label="Select all" checked={allSelected} onchange={() => {
+						for (const row of rows) {
+							if (allSelected) {
+								selected.delete(key(row));
+							} else {
+								selected.add(key(row));
+							}
+						}
+					}} />
+				</th>
+			{/if}
 			{#each columns as column (column.key)}
 				<th class={{ numeric: column.numeric, grow: column.grow }} aria-sort={sort.column === column.key ? direction : undefined}>
 					<button type="button" class="plain sort" onclick={() => {
@@ -75,6 +98,17 @@
 		{#each rows as row, i (key(row))}
 			{@const continued = sameGroup(i, i - 1)}
 			<tr class={{ continues: sameGroup(i, i + 1) }}>
+				{#if selected}
+					<td>
+						<input type="checkbox" aria-label="Select {rowName?.(row) ?? 'row'}" checked={selected.has(key(row))} onchange={(event) => {
+							if (event.currentTarget.checked) {
+								selected.add(key(row));
+							} else {
+								selected.delete(key(row));
+							}
+						}} />
+					</td>
+				{/if}
 				{#each columns as column (column.key)}
 					<td class={{ numeric: column.numeric, grow: column.grow, grouped: column.grouped }}>
 						{#if column.grouped && continued}

@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { SvelteSet } from 'svelte/reactivity';
 	import Flyout from '#lib/components/Flyout.svelte';
+	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
@@ -36,6 +38,25 @@
 	let sort = $state(defaultSort);
 	let rows = $state<OrderRow[]>([]);
 	let options = $state<Awaited<ReturnType<typeof filterOptions>>>({ bands: [], countries: [] });
+
+	/** Ticked order items, by sale item ID. Only those shown are shipped in bulk. */
+	const selected = new SvelteSet<string | number>();
+	const selectedRows = $derived(rows.filter((row) => selected.has(row.sale_item_id)));
+
+	/** The orders the shipment dialog is open for. */
+	let shipping = $state<ShippingOrder[] | null>(null);
+
+	/** Names an order item for its checkbox and the shipment dialog. */
+	const itemName = (row: OrderRow) => `${row.buyer_name}: ${row.item_name}`;
+
+	/** One shipment per order, of its ticked order items. */
+	function shipSelected() {
+		shipping = [...Map.groupBy(selectedRows, (row) => row.payment_id)].map(([paymentId, items]) => ({
+			paymentId,
+			saleItemIds: items.map((item) => item.sale_item_id),
+			name: `${items[0]?.buyer_name}: ${items.map((item) => item.item_name).join(', ')}`,
+		}));
+	}
 
 	/** Counts queries, so an answer that arrives after a newer query's is dropped. */
 	let latest = 0;
@@ -156,9 +177,29 @@
 	</label>
 </search>
 
-<p class="count" role="status">{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}</p>
+<div class="count">
+	<p role="status">
+		{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}{#if selectedRows.length > 0}, {formatNumber(selectedRows.length)} selected{/if}
+	</p>
+	{#if selectedRows.length > 0}
+		<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
+		<button type="button" onclick={(event) => {
+			event.currentTarget.focus();
+			shipSelected();
+		}}>Mark selected shipped</button>
+	{/if}
+</div>
 
-<Table label="Orders" {columns} {rows} key={(row) => row.sale_item_id} group={(row) => row.payment_id} bind:sort>
+<Table
+	label="Orders"
+	{columns}
+	{rows}
+	key={(row) => row.sale_item_id}
+	group={(row) => row.payment_id}
+	{selected}
+	rowName={itemName}
+	bind:sort
+>
 	{#snippet cell(row, column)}
 		{#if column === 'date'}
 			{formatDate(row.order_date)}
@@ -177,16 +218,45 @@
 		{:else if column === 'country'}
 			{row.ship_to_country}
 		{:else if column === 'shipped'}
-			{row.ship_date ? formatDate(row.ship_date) : 'no'}
+			{#if !row.ship_date}
+				no
+			{:else}
+				{formatDate(row.ship_date)}
+				<!-- Shipped on bandcamp.com, it has no shipment -->
+				{#if row.shipment}
+					{row.shipment.carrier}
+					{#if row.shipment.tracking_url}
+						<a href={row.shipment.tracking_url} target="_blank" rel="noreferrer">{row.shipment.tracking_code ?? 'tracking'}</a>
+					{:else}
+						{row.shipment.tracking_code}
+					{/if}
+				{/if}
+			{/if}
 		{/if}
 	{/snippet}
 	{#snippet actions(row)}
 		<Flyout>
+			<button type="button" role="menuitem" onclick={() => {
+				shipping = [{ paymentId: row.payment_id, name: `${row.buyer_name}'s order` }];
+			}}>Mark order shipped</button>
+			<button type="button" role="menuitem" onclick={() => {
+				shipping = [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: itemName(row) }];
+			}}>Mark item shipped</button>
 			<button type="button" role="menuitem" onclick={() => copy(row.buyer_email, 'Buyer email')}>Copy buyer email</button>
 			<button type="button" role="menuitem" onclick={() => copy(address(row), 'Address')}>Copy address</button>
 		</Flyout>
 	{/snippet}
 </Table>
+
+{#if shipping}
+	<ShipmentDialog orders={shipping} onclose={(shipped) => {
+		shipping = null;
+
+		if (shipped) {
+			selected.clear();
+		}
+	}} />
+{/if}
 
 <style>
 	.toolbar {
@@ -229,7 +299,14 @@
 	}
 
 	.count {
-		margin: 0 0 0.5rem;
+		display: flex;
+		gap: 2ch;
+		align-items: baseline;
+		margin-bottom: 0.5rem;
+	}
+
+	.count p {
+		margin: 0;
 		color: var(--muted);
 	}
 

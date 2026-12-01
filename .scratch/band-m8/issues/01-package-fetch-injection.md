@@ -4,11 +4,11 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The constructor accepts an optional `fetch` with the global `fetch`'s signature
-- [ ] Every method, `fetchSalesReport` included, uses it
-- [ ] Without the option, behaviour is unchanged
-- [ ] A test proves a passed-in `fetch` receives the request
-- [ ] The README documents the option, with a Tauri example
-- [ ] Any other gap found along the way is filed under the package repo's `.scratch/`
+- [x] The constructor accepts an optional `fetch` with the global `fetch`'s signature
+- [x] Every method, `fetchSalesReport` included, uses it
+- [x] Without the option, behaviour is unchanged
+- [x] A test proves a passed-in `fetch` receives the request
+- [x] The README documents the option, in neutral wording (no mention of Tauri or Band M8)
+- [x] Any other gap found along the way is filed under the package repo's `.scratch/`

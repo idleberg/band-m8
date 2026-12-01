@@ -3,11 +3,15 @@ import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type Bandcamp from '@nutriot/bandcamp-api';
 import { describe, expect, it } from 'vitest';
 import {
+	check,
+	checkDue,
 	type Db,
 	deleteMirrored,
 	type Filters,
 	filterOptions,
 	listOrderItems,
+	markShipped,
+	notifications,
 	type OrderItem,
 	sync,
 } from './orders';
@@ -92,9 +96,16 @@ const myBands = {
 	],
 };
 
-/** Bandcamp as far as a sync needs it. `orders(body)` answers each `get_orders` request, which is recorded. */
-function bandcamp(orders: (body: Body) => OrderItem[]) {
+type ShippedItems = Parameters<Bandcamp['updateShipped']>[1];
+
+/** Bandcamp as far as a sync and shipping need it. `orders(body)` answers each `get_orders` request, and `ship(items)`
+ * each `update_shipped` one; both are recorded. */
+function bandcamp(
+	orders: (body: Body) => OrderItem[],
+	ship: (items: ShippedItems) => void = () => undefined,
+) {
 	const requests: Body[] = [];
+	const shipped: ShippedItems[] = [];
 	const api = {
 		getMyBands: () => Promise.resolve(myBands),
 		getOrders: (_token: string, body: Body) => {
@@ -103,13 +114,22 @@ function bandcamp(orders: (body: Body) => OrderItem[]) {
 			// A throwing `orders` rejects, as a failed request would
 			return Promise.try(() => ({ success: true, items: orders(body) }));
 		},
+		updateShipped: (_token: string, items: ShippedItems) => {
+			shipped.push(items);
+
+			return Promise.try(() => {
+				ship(items);
+
+				return { success: true };
+			});
+		},
 	};
 
 	// Shaped like `Session.call`, which unwraps the package's failures
 	const call = (<T>(request: (api: Bandcamp, token: string) => Promise<T>) =>
 		request(api as unknown as Bandcamp, 'token')) as Parameters<typeof sync>[1];
 
-	return { call, requests };
+	return { call, requests, shipped };
 }
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -219,6 +239,112 @@ describe('a later sync', () => {
 	});
 });
 
+describe('an order check', () => {
+	it("fetches each band's orders from a day before its newest known one", async () => {
+		const db = database();
+		const { call, requests } = bandcamp((body) =>
+			body.band_id === 3 && body.start_time === '2000-01-01 00:00:00'
+				? [item({ order_date: '20 Nov 2026 08:30:00 GMT' })]
+				: [],
+		);
+
+		await sync(db, call, { now });
+		requests.length = 0;
+		await check(db, call);
+
+		expect(requests).toEqual([
+			{ band_id: 1, start_time: '2000-01-01 00:00:00' },
+			{ band_id: 3, start_time: '2026-11-19 08:30:00' },
+			{ band_id: 1, member_band_id: 2, start_time: '2000-01-01 00:00:00' },
+		]);
+	});
+
+	it('leaves a band that was never synced to the next sync', async () => {
+		const db = database();
+		const { call, requests } = bandcamp(() => []);
+
+		await sync(db, call, { now });
+		await db.execute('UPDATE bands SET synced_at = NULL WHERE band_id = 3');
+		requests.length = 0;
+		await check(db, call);
+
+		expect(requests.map((body) => body.band_id)).not.toContain(3);
+	});
+
+	it('reports each order that is new and paid, or turns paid, once', async () => {
+		const db = database();
+		const knownPaid = item();
+		const turnsPaid = item({ payment_state: 'pending' });
+		const newPaid = item();
+		const newPending = item({ payment_state: 'pending' });
+		const synced = bandcamp((body) => (body.band_id === 3 ? [knownPaid, turnsPaid] : []));
+		const checked = bandcamp((body) =>
+			body.band_id === 3
+				? [knownPaid, { ...turnsPaid, payment_state: 'paid' as const }, newPaid, newPending]
+				: [],
+		);
+
+		await sync(db, synced.call, { now });
+		const first = await check(db, checked.call);
+		const second = await check(db, checked.call);
+
+		expect(first.map((order) => order[0]?.payment_id).sort(byNumber)).toEqual([
+			turnsPaid.payment_id,
+			newPaid.payment_id,
+		]);
+		expect(second).toEqual([]);
+	});
+
+	it('writes what it fetched, so the table shows it', async () => {
+		const db = database();
+		const newPaid = item();
+
+		await sync(db, bandcamp(() => []).call, { now });
+		await check(db, bandcamp((body) => (body.band_id === 3 ? [newPaid] : [])).call);
+
+		expect((await listOrderItems(db, {})).map((row) => [row.sale_item_id, row.band])).toEqual([
+			[newPaid.sale_item_id, 'Artist'],
+		]);
+	});
+});
+
+describe('notifications', () => {
+	it('name the buyer and order items of each new order', () => {
+		const first = item({ buyer_name: 'Ada', item_name: 'LP', quantity: 2 });
+		const second = item({ ...first, sale_item_id: 1000, item_name: 'Shirt', quantity: 1 });
+		const other = item({ buyer_name: 'Grace', item_name: 'Tape' });
+
+		expect(notifications([[first, second], [other]])).toEqual([
+			{ title: 'New order from Ada', body: '2 × LP, 1 × Shirt' },
+			{ title: 'New order from Grace', body: '1 × Tape' },
+		]);
+	});
+
+	it('sum up more than three new orders in one', () => {
+		const orders = ['Ada', 'Grace', 'Alan', 'Edsger'].map((buyer_name) => [item({ buyer_name })]);
+
+		expect(notifications(orders.slice(0, 3))).toHaveLength(3);
+		expect(notifications(orders)).toEqual([
+			{ title: '4 new orders', body: 'From Ada, Grace, Alan and Edsger' },
+		]);
+	});
+});
+
+describe('order checks', () => {
+	const at = (time: string) => new Date(`2026-12-01T${time}Z`);
+
+	it('are due once the interval has passed since the last one', () => {
+		expect(checkDue('2026-12-01T12:00:00.000Z', 30, at('12:29:00'))).toBe(false);
+		expect(checkDue('2026-12-01T12:00:00.000Z', 30, at('12:30:00'))).toBe(true);
+		expect(checkDue('2026-12-01T12:00:00.000Z', 30, at('18:00:00'))).toBe(true);
+	});
+
+	it('are due at once without a last one, and never when off', () => {
+		expect(checkDue(null, 30, at('12:00:00'))).toBe(true);
+		expect(checkDue(null, 0, at('12:00:00'))).toBe(false);
+	});
+});
+
 describe('a failed sync', () => {
 	it('keeps the previous data, and writes nothing it fetched', async () => {
 		const db = database();
@@ -265,6 +391,161 @@ describe('app-owned data', () => {
 
 		expect(await shipments()).toEqual(recorded);
 		expect(await listOrderItems(db, {})).toEqual([]);
+	});
+});
+
+describe('marking shipped', () => {
+	/** An order of two order items and another of one, synced. */
+	async function shippable(ship?: (items: ShippedItems) => void) {
+		const db = database();
+		const first = item();
+		const second = item({ payment_id: first.payment_id });
+		const other = item();
+		const bc = bandcamp((body) => (body.band_id === 3 ? [first, second, other] : []), ship);
+
+		await sync(db, bc.call, { now });
+
+		const row = async (id: number) =>
+			(await listOrderItems(db, {})).find((listed) => listed.sale_item_id === id);
+
+		return { db, ...bc, first, second, other, row };
+	}
+
+	const details = { carrier: 'DHL', shipDate: '2026-11-30', notify: true };
+
+	it('sends every order item of an order to Bandcamp, and shows the shipment on each', async () => {
+		const { db, call, shipped, first, second, row } = await shippable();
+
+		await markShipped(
+			db,
+			call,
+			[
+				{
+					paymentId: first.payment_id,
+					trackingCode: 'JJD01',
+					trackingUrl: 'https://track.example/JJD01',
+				},
+			],
+			details,
+		);
+
+		const sent = {
+			id_type: 's',
+			shipped: true,
+			notification: true,
+			ship_date: '2026-11-30 12:00:00',
+			carrier: 'DHL',
+			tracking_code: 'JJD01',
+		};
+
+		expect(shipped).toEqual([
+			[
+				{ id: first.sale_item_id, ...sent },
+				{ id: second.sale_item_id, ...sent },
+			],
+		]);
+
+		for (const id of [first.sale_item_id, second.sale_item_id]) {
+			expect(await row(id)).toMatchObject({
+				ship_date: '2026-11-30T12:00:00.000Z',
+				shipment: {
+					carrier: 'DHL',
+					tracking_code: 'JJD01',
+					tracking_url: 'https://track.example/JJD01',
+				},
+			});
+		}
+	});
+
+	it("records nothing when Bandcamp refuses, and passes on Bandcamp's message", async () => {
+		const { db, call, first, row } = await shippable(() => {
+			throw new Error('Invalid sale item');
+		});
+
+		await expect(
+			markShipped(db, call, [{ paymentId: first.payment_id, trackingCode: 'JJD01' }], details),
+		).rejects.toThrow('Invalid sale item');
+		expect(await row(first.sale_item_id)).toMatchObject({ ship_date: null, shipment: null });
+		expect(await listOrderItems(db, { search: 'JJD01' })).toEqual([]);
+	});
+
+	it('makes one shipment per order, of only the order items chosen, with the same carrier', async () => {
+		const { db, call, shipped, first, second, other, row } = await shippable();
+
+		await markShipped(
+			db,
+			call,
+			[
+				{ paymentId: first.payment_id, saleItemIds: [first.sale_item_id], trackingCode: 'A1' },
+				{ paymentId: other.payment_id, saleItemIds: [other.sale_item_id], trackingCode: 'B2' },
+			],
+			{ ...details, carrier: 'UPS', notify: false },
+		);
+
+		expect(shipped[0]?.map((sent) => [sent.id, sent.carrier, sent.tracking_code])).toEqual([
+			[first.sale_item_id, 'UPS', 'A1'],
+			[other.sale_item_id, 'UPS', 'B2'],
+		]);
+		expect(await row(first.sale_item_id)).toMatchObject({ shipment: { tracking_code: 'A1' } });
+		expect(await row(other.sale_item_id)).toMatchObject({ shipment: { tracking_code: 'B2' } });
+		expect(await row(second.sale_item_id)).toMatchObject({ ship_date: null, shipment: null });
+		expect(await listOrderItems(db, { shipped: false })).toHaveLength(1);
+	});
+
+	it("ships only an order's unshipped order items, or all of them once none are left", async () => {
+		const { db, call, shipped, first, second } = await shippable();
+		const order = [{ paymentId: first.payment_id }];
+
+		await markShipped(db, call, [{ ...order[0], saleItemIds: [first.sale_item_id] }], details);
+		await markShipped(db, call, order, details);
+		await markShipped(db, call, order, details);
+
+		expect(shipped.map((sent) => sent.map((one) => one.id))).toEqual([
+			[first.sale_item_id],
+			[second.sale_item_id],
+			[first.sale_item_id, second.sale_item_id],
+		]);
+	});
+
+	it('makes the tracking code findable by table search', async () => {
+		const { db, call, first } = await shippable();
+
+		await markShipped(
+			db,
+			call,
+			[{ paymentId: first.payment_id, trackingCode: 'JJD0099887766' }],
+			details,
+		);
+
+		expect(
+			(await listOrderItems(db, { search: '99887766' })).map((found) => found.payment_id),
+		).toEqual([first.payment_id, first.payment_id]);
+	});
+
+	it('takes only web links as tracking URLs, before asking Bandcamp', async () => {
+		const { db, call, shipped, first } = await shippable();
+
+		await expect(
+			markShipped(
+				db,
+				call,
+				[{ paymentId: first.payment_id, trackingUrl: 'javascript:alert(1)' }],
+				details,
+			),
+		).rejects.toThrow('http');
+		expect(shipped).toEqual([]);
+	});
+
+	it('keeps showing shipments after a full resync and deleting all mirrored data', async () => {
+		const { db, call, first } = await shippable();
+
+		await markShipped(db, call, [{ paymentId: first.payment_id, trackingCode: 'JJD01' }], details);
+		await deleteMirrored(db);
+		await sync(db, call, { now, full: true });
+
+		expect(
+			(await listOrderItems(db, { search: 'JJD01' })).map((found) => found.shipment?.tracking_code),
+		).toEqual(['JJD01', 'JJD01']);
 	});
 });
 

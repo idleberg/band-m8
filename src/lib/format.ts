@@ -12,3 +12,7 @@ export const formatMoney = (amount: number, currency: string) =>
 	new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'code' }).format(
 		amount,
 	);
+
+const times = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+export const formatDateTime = (iso: string) => times.format(new Date(iso));

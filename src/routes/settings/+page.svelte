@@ -1,13 +1,26 @@
 <script lang="ts">
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
 	import { errors } from '#lib/errors.svelte';
+	import { formatDateTime } from '#lib/format';
 	import { network } from '#lib/network.svelte';
+	import { checkIntervals } from '#lib/orders';
 	import { fixtures, session } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
 
 	let id = $state('');
 	let secret = $state('');
 	let busy = $state(false);
+
+	const minutesPerHour = 60;
+
+	/** "Off", "5 min" or "1 h". */
+	function every(minutes: number) {
+		if (minutes === 0) {
+			return 'Off';
+		}
+
+		return minutes < minutesPerHour ? `${minutes} min` : `${minutes / minutesPerHour} h`;
+	}
 
 	/** Reports failures in the banner, and keeps the form filled so a typo can be fixed. */
 	async function run(action: () => Promise<void>) {
@@ -49,6 +62,24 @@
 			<dt>Appearance</dt>
 			<dd>
 				<AppearanceToggle />
+			</dd>
+			<dt><label for="order-checks">Order checks</label></dt>
+			<dd>
+				<select id="order-checks" value={syncing.checkInterval} onchange={(event) => syncing.setCheckInterval(Number(event.currentTarget.value))}>
+					{#each checkIntervals as minutes (minutes)}
+						<option value={minutes}>{every(minutes)}</option>
+					{/each}
+				</select>
+				<span class="muted">notify about new paid orders</span>
+			</dd>
+			{#if syncing.lastCheck}
+				<dt>Last check</dt>
+				<dd>{formatDateTime(syncing.lastCheck.at)}: {syncing.lastCheck.result}</dd>
+			{/if}
+			<dt><label for="keep-running">Keep running</label></dt>
+			<dd>
+				<input id="keep-running" type="checkbox" checked={syncing.keepRunning} onchange={(event) => syncing.setKeepRunning(event.currentTarget.checked)} />
+				<span class="muted">in the menu bar or tray when the window closes, so order checks go on</span>
 			</dd>
 		</dl>
 	</section>
@@ -155,7 +186,7 @@
 		list-style: none;
 	}
 
-	input {
+	form input {
 		max-width: 40ch;
 		border: none;
 		border-bottom: 1px solid currentColor;

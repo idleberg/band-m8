@@ -1,17 +1,56 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
 import { db } from './db';
+import { errors } from './errors.svelte';
 import { network } from './network.svelte';
-import { deleteMirrored, sync } from './orders';
+import { checkDue, deleteMirrored, check as findNewOrders, notifications, sync } from './orders';
 import { session } from './session';
 import { toast } from './toast.svelte';
 
 const dismiss = { label: 'Dismiss', run: () => undefined };
 
-/** Runs syncs one at a time, and tells the tables when the database changed. */
+/** When the last order check started (ISO 8601), and how it went, for Settings. A sync counts as one. */
+export interface LastCheck {
+	at: string;
+	result: string;
+}
+
+/** A setting kept in the webview's storage, like Appearance. One that can't be read is its default, rather than an app
+ * that doesn't start. */
+function stored<T>(key: string, fallback: T): T {
+	try {
+		return JSON.parse(localStorage.getItem(key) ?? 'null') ?? fallback;
+	} catch {
+		return fallback;
+	}
+}
+
+function store(key: string, value: unknown) {
+	localStorage.setItem(key, JSON.stringify(value));
+}
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** Runs syncs and order checks one at a time, and tells the tables when the database changed. */
 class Syncing {
 	running = $state(false);
 
 	/** Bumped whenever the mirrored data may have changed, so the tables reload. */
 	version = $state(0);
+
+	/** Minutes between order checks, from Settings. 0 is off. */
+	checkInterval = $state(stored('orderChecks', 30));
+
+	lastCheck = $state<LastCheck | null>(stored('lastCheck', null));
+
+	/** Keep running in the menu bar or tray when the window closes. On by default, as in Rinse M8. */
+	keepRunning = $state(stored('keepRunning', true));
+
+	/** Rust asks once a minute whether an order check is due. */
+	constructor() {
+		listen('order-check', this.check).catch(errors.report);
+		this.setKeepRunning(this.keepRunning);
+	}
 
 	/** Whether a sync can't start now: offline, not connected, or one already running. */
 	get disabled() {
@@ -26,16 +65,66 @@ class Syncing {
 			return;
 		}
 
+		const at = new Date().toISOString();
+
 		this.running = true;
 
 		try {
 			await sync(db, session.call, { full });
+			this.#checked(at, 'synced');
 		} catch (e) {
-			toast.show(`Sync failed: ${e instanceof Error ? e.message : String(e)}`, null, dismiss);
+			toast.show(`Sync failed: ${message(e)}`, null, dismiss);
+			this.#checked(at, `sync failed: ${message(e)}`);
 		} finally {
 			this.running = false;
 			this.version += 1;
 		}
+	};
+
+	/** An order check, when one is due, notifying about each new paid order. Never during a sync, and a failure shows
+	 * only in Settings. */
+	check = async () => {
+		if (this.disabled || !checkDue(this.lastCheck?.at ?? null, this.checkInterval)) {
+			return;
+		}
+
+		const at = new Date().toISOString();
+
+		this.running = true;
+
+		try {
+			const orders = await findNewOrders(db, session.call);
+
+			for (const notification of notifications(orders)) {
+				await invoke('notify', notification);
+			}
+
+			const counts = ['no new orders', '1 new order'];
+
+			this.#checked(at, counts[orders.length] ?? `${orders.length} new orders`);
+		} catch (e) {
+			this.#checked(at, `failed: ${message(e)}`);
+		} finally {
+			this.running = false;
+			this.version += 1;
+		}
+	};
+
+	#checked(at: string, result: string) {
+		this.lastCheck = { at, result };
+		store('lastCheck', this.lastCheck);
+	}
+
+	setCheckInterval = (minutes: number) => {
+		this.checkInterval = minutes;
+		store('orderChecks', minutes);
+	};
+
+	/** Rust adds or removes the icon, whose presence makes closing the window hide it. */
+	setKeepRunning = (enable: boolean) => {
+		this.keepRunning = enable;
+		store('keepRunning', enable);
+		invoke('set_keep_running', { enable }).catch(errors.report);
 	};
 
 	/** Not during a sync, which would write back what it fetched. */
