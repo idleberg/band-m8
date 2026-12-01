@@ -1,0 +1,366 @@
+:root {
+	color-scheme: light dark;
+	/* Labels' text-transform. Only on the root: without light-dark() it resolves the same everywhere. */
+	--case: none;
+}
+
+/* Declared again on .inverted, since WebKit resolves light-dark() where a custom property is declared, not where it's used */
+:root,
+.inverted {
+	--paper: light-dark(rgb(216 216 216), rgb(20 20 20));
+	/* Each appearance's ink is the other's paper, so the active Settings tab meets the inverted page without a seam */
+	--ink: light-dark(rgb(20 20 20), rgb(216 216 216));
+	/* Darker and lighter than Rinse M8's, which fall short of 4.5:1 on paper (contrast.test.ts checks them) */
+	--muted: light-dark(rgb(90 90 90), rgb(140 140 140));
+	/* One red for both: white on the error banner is 4.6:1, where a brighter dark red would be 3.1:1 */
+	--accent: rgb(217 56 30);
+	--info: light-dark(rgb(30 80 200), rgb(80 140 255));
+	--link: var(--info);
+	/* The element's text colour, resolved where it's used: ink on most, but paper on idle tabs, where ink is the bar */
+	--focus: currentColor;
+}
+
+.inverted {
+	background: var(--paper);
+	color: var(--ink);
+}
+
+/* Set from localStorage by the inline script in app.html, so the first paint is already right */
+:root[data-theme="light"] {
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+}
+
+/* The Settings page's content shows the opposite theme */
+:root[data-theme="light"] .inverted {
+	color-scheme: dark;
+}
+
+:root[data-theme="dark"] .inverted {
+	color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+	:root:not([data-theme]) .inverted {
+		color-scheme: dark;
+	}
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme]) .inverted {
+		color-scheme: light;
+	}
+}
+
+/* Exactly the window's height: the bars above and below stay put, and only <main> between them scrolls */
+body {
+	display: flex;
+	flex-direction: column;
+	height: 100vh;
+	margin: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font:
+		14px / 1.5 ui-monospace,
+		monospace;
+}
+
+/* Window frame, fixed so it stays put while the page scrolls */
+body::after {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: 2;
+	border-top: 1px solid var(--ink);
+	pointer-events: none;
+}
+
+/* Square scrollbars in the page's colours: an ink thumb on a paper track, ruled off from the content by an ink line.
+   Styled ones stay visible, where macOS would otherwise fade them out. */
+::-webkit-scrollbar {
+	width: 9px;
+	height: 9px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+	background: var(--paper);
+}
+
+::-webkit-scrollbar-track:vertical {
+	box-shadow: inset 1px 0 var(--ink);
+}
+
+::-webkit-scrollbar-track:horizontal {
+	box-shadow: inset 0 1px var(--ink);
+}
+
+::-webkit-scrollbar-thumb {
+	background: var(--ink);
+}
+
+/* SvelteKit's wrapper around the app, in app.html */
+body > div {
+	display: contents;
+}
+
+a {
+	color: var(--link);
+}
+
+button,
+input,
+select {
+	color: inherit;
+	font: inherit;
+}
+
+button {
+	border: 1px solid currentColor;
+	padding: 0 0.5ch;
+	background: none;
+	text-transform: var(--case);
+	cursor: pointer;
+}
+
+button:disabled {
+	color: var(--muted);
+	cursor: not-allowed;
+}
+
+/* Hover previews the pressed look. Kept at zero extra specificity, so components that restyle their pressed state (repeat-one, love) still win. */
+button[aria-pressed="true"],
+button[aria-current="page"],
+button:where(:hover:not(:disabled, .plain)) {
+	border-color: var(--ink);
+	background: var(--ink);
+	color: var(--paper);
+}
+
+/* Transparent rather than none, so table buttons keep their size and still line up with bordered ones elsewhere */
+td button {
+	border-color: transparent;
+}
+/* Still a native select, with a `v` drawn from two diagonal strokes in the text colour, so it follows the theme */
+select {
+	appearance: none;
+	border: 1px solid currentColor;
+	border-radius: 0;
+	padding: 0 calc(1em + 1ch) 0 0.5ch;
+	background:
+		linear-gradient(
+			45deg,
+			transparent calc(50% - 0.5px),
+			currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+			transparent calc(50% + 0.5px)
+		)
+		calc(100% - 0.5ch - 0.3em) 55% / 0.3em 0.3em no-repeat,
+		linear-gradient(
+			-45deg,
+			transparent calc(50% - 0.5px),
+			currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+			transparent calc(50% + 0.5px)
+		)
+		calc(100% - 0.5ch) 55% / 0.3em 0.3em no-repeat;
+	text-transform: var(--case);
+	cursor: pointer;
+}
+
+/* The open menu drawn like the flyout, where the webview supports it (Safari 27, Chromium 135). Others keep the native
+   menu. */
+@supports (appearance: base-select) {
+	select,
+	::picker(select) {
+		appearance: base-select;
+	}
+
+	/* Without the 24px minimum the webview adds, so it stays as tall as a button */
+	select {
+		min-block-size: auto;
+	}
+
+	/* The `v` is the select's background already */
+	/* biome-ignore lint/suspicious/useBaseline: gated by the @supports above */
+	select::picker-icon {
+		display: none;
+	}
+
+	/* Overlaps the select's bottom border, so the two share one line */
+	::picker(select) {
+		margin-top: -1px;
+		border: 1px solid currentColor;
+		border-radius: 0;
+		padding: 0;
+		background: var(--paper);
+		box-shadow: none;
+	}
+
+	option {
+		padding: 0 0.5ch;
+	}
+
+	/* --highlight and --on-highlight are unset by default, so the fallbacks follow the tokens where they're used */
+	option:hover {
+		background: var(--highlight, var(--ink));
+		color: var(--on-highlight, var(--paper));
+	}
+
+	/* Inside the entry, since the menu would clip a ring around it */
+	option:focus-visible {
+		outline-offset: -2px;
+	}
+}
+
+/* Drawn like the player's seek bar: a thin outlined bar filled up to the value */
+progress {
+	appearance: none;
+	box-sizing: border-box;
+	height: 0.5em;
+	border: 1px solid currentColor;
+	border-radius: 0;
+	background: none;
+}
+
+progress::-webkit-progress-bar {
+	background: none;
+}
+
+/* --fill is unset by default, so the fallback follows --ink where a banner redefines it */
+progress::-webkit-progress-value {
+	background: var(--fill, var(--ink));
+}
+
+/* Buttons next to each other */
+.buttons {
+	display: flex;
+	gap: 0.5ch;
+}
+
+/* Borderless, so the buttons' own padding already spaces them apart */
+td .buttons {
+	gap: 0;
+}
+
+/* The size leaves out the border, so icon buttons are as tall as a line of text in a text button */
+button.icon {
+	box-sizing: content-box;
+	display: inline-grid;
+	place-items: center;
+	width: 1.5em;
+	height: 1.5em;
+	padding: 0;
+}
+
+button.icon svg {
+	width: 1em;
+	height: 1em;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+}
+
+/* Still a native checkbox, drawn as a bordered square like the icon buttons, font-size tall. The margins fill the rest
+   of the line, so it's centred and nothing shifts. */
+input[type="checkbox"] {
+	appearance: none;
+	display: inline-block;
+	box-sizing: border-box;
+	width: 1em;
+	height: 1em;
+	margin: calc((1lh - 1em) / 2) 0;
+	border: 1px solid currentColor;
+	vertical-align: top;
+	cursor: pointer;
+}
+
+/* The label toggles its checkbox too, so it shares the cursor, and disabled ones show the disabled button's */
+label:has(input[type="checkbox"]) {
+	cursor: pointer;
+}
+
+label:has(input[type="checkbox"]:disabled),
+input[type="checkbox"]:disabled {
+	cursor: not-allowed;
+}
+
+/* The dialogs' close button is the same square without the border. Its `[×]` text moves out of the box but stays the
+   button's content; the accessible name is its aria-label anyway. */
+button.dialog-close {
+	box-sizing: border-box;
+	width: 1em;
+	height: 1em;
+	overflow: hidden;
+	white-space: nowrap;
+	text-indent: 1em;
+}
+
+/* A checked checkbox and the close button show an X running corner to corner, drawn from two diagonal strokes like the
+   select's `v`. On a square, a 45° gradient's middle stripe is the opposite diagonal. */
+input[type="checkbox"]:checked,
+button.dialog-close {
+	background:
+		linear-gradient(
+			45deg,
+			transparent calc(50% - 0.5px),
+			currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+			transparent calc(50% + 0.5px)
+		),
+		linear-gradient(
+			-45deg,
+			transparent calc(50% - 0.5px),
+			currentColor calc(50% - 0.5px) calc(50% + 0.5px),
+			transparent calc(50% + 0.5px)
+		);
+}
+
+input[type="search"] {
+	border: none;
+	border-bottom: 1px solid currentColor;
+	padding: 0;
+	background: none;
+}
+
+:focus-visible {
+	outline: 2px solid var(--focus);
+	outline-offset: 2px;
+}
+
+/* Thickens the border instead: covers the 1px border and adds 1px outside, so nothing moves.
+   Lifted so neighbours that touch it, like the theme toggle's or the nav's, can't paint over it. */
+button:focus-visible,
+select:focus-visible {
+	position: relative;
+	z-index: 1;
+	outline-offset: -1px;
+}
+
+/* A button that reads as text, with no border for the focus to thicken */
+button.plain {
+	border: none;
+	padding: 0;
+}
+
+button.plain:focus-visible {
+	outline-offset: 2px;
+}
+
+/* Reorderable rows. The drop line is an inset shadow, so it sits over the dashed row line instead of replacing it. */
+[draggable="true"] {
+	cursor: grab;
+}
+
+/* Mutes the row's text to match its subtitle, which is muted already */
+.dragging {
+	color: var(--muted);
+}
+
+.drop-above td {
+	box-shadow: inset 0 2px var(--accent);
+}
+
+.drop-below td {
+	box-shadow: inset 0 -2px var(--accent);
+}

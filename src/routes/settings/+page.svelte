@@ -1,0 +1,149 @@
+<script lang="ts">
+	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
+	import { errors } from '#lib/errors.svelte';
+	import { fixtures, session } from '#lib/session';
+
+	let id = $state('');
+	let secret = $state('');
+	let busy = $state(false);
+
+	/** Reports failures in the banner, and keeps the form filled so a typo can be fixed. */
+	async function run(action: () => Promise<void>) {
+		errors.clear();
+		busy = true;
+
+		try {
+			await action();
+		} catch (e) {
+			errors.report(e);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function connect(event: SubmitEvent) {
+		event.preventDefault();
+
+		await run(() => session.connect(id.trim(), secret.trim()));
+
+		if (session.connected) {
+			id = '';
+			secret = '';
+		}
+	}
+
+	// Not fetched at launch, so they're listed once Settings opens
+	if (session.connected && session.bands.length === 0) {
+		run(session.loadBands);
+	}
+</script>
+
+<!-- One grid for all groups, so the labels share a column; the sections and lists are display: contents -->
+<div class="groups">
+	<section>
+		<h2>General</h2>
+		<dl>
+			<dt>Appearance</dt>
+			<dd>
+				<AppearanceToggle />
+			</dd>
+		</dl>
+	</section>
+	<section>
+		<h2>Bandcamp</h2>
+		{#if session.connected}
+			<dl>
+				<dt>Bands</dt>
+				<dd>
+					{#if session.bands.length > 0}
+						<ul>
+							{#each session.bands as band (band.band_id)}
+								<li>{band.name}</li>
+							{/each}
+						</ul>
+					{:else if busy}
+						<span class="muted">loading…</span>
+					{/if}
+				</dd>
+				<dt>Connection</dt>
+				<dd>
+					{#if fixtures}
+						<span class="muted">fixtures (dev mode)</span>
+					{/if}
+					<button type="button" class="destructive" disabled={busy} onclick={() => run(session.disconnect)}>Disconnect</button>
+				</dd>
+			</dl>
+		{:else}
+			<form onsubmit={connect}>
+				<label for="client-id">Client ID</label>
+				<input id="client-id" autocomplete="off" spellcheck="false" required bind:value={id} />
+				<label for="client-secret">Client secret</label>
+				<input id="client-secret" type="password" autocomplete="off" required bind:value={secret} />
+				<span></span>
+				<div class="buttons">
+					<button type="submit" disabled={busy}>Connect</button>
+					{#if busy}
+						<span class="muted">connecting…</span>
+					{/if}
+				</div>
+			</form>
+		{/if}
+	</section>
+</div>
+
+<style>
+	.groups {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 1rem 2ch;
+		align-items: baseline;
+	}
+
+	section,
+	dl,
+	form {
+		display: contents;
+	}
+
+	h2 {
+		grid-column: 1 / -1;
+		margin: 0;
+		font-size: 1.25rem;
+		text-transform: var(--case);
+	}
+
+	section:not(:first-child) h2 {
+		margin-top: 1rem;
+	}
+
+	dt,
+	label {
+		text-transform: var(--case);
+	}
+
+	dd {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 1ch;
+		margin: 0;
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	input {
+		max-width: 40ch;
+		border: none;
+		border-bottom: 1px solid currentColor;
+		padding: 0;
+		background: none;
+	}
+
+	.muted {
+		color: var(--muted);
+	}
+</style>

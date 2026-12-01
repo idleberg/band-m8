@@ -1,0 +1,14 @@
+{
+	"bands": [
+		{
+			"subdomain": "fixturerecords",
+			"band_id": 1000000001,
+			"name": "Fixture Records",
+			"member_bands": [
+				{ "subdomain": "thestandins", "band_id": 1000000002, "name": "The Stand-Ins" },
+				{ "subdomain": "mockorchestra", "band_id": 1000000003, "name": "Mock Orchestra" }
+			]
+		},
+		{ "subdomain": "soloplaceholder", "band_id": 1000000004, "name": "Solo Placeholder" }
+	]
+}

@@ -1,0 +1,89 @@
+{
+	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+	// Written by pnpm and SvelteKit, not by hand.
+	"files": { "includes": ["**", "!pnpm-lock.yaml", "!.svelte-kit", "!__public"] },
+	"formatter": { "indentStyle": "tab", "lineWidth": 100 },
+	"javascript": {
+		"formatter": { "quoteStyle": "single", "trailingCommas": "all" }
+	},
+	"html": { "experimentalFullSupportEnabled": true },
+	"linter": {
+		"rules": {
+			"preset": "all",
+			"style": {
+				"noDefaultExport": "off",
+				"useNamingConvention": "off",
+				"noTernary": "off",
+				"useExportsLast": "off",
+				"useGlobalThis": "off",
+				"noJsxLiterals": "off",
+				"noHeadElement": "off",
+				"noExcessiveLinesPerFile": "off"
+			},
+			"correctness": {
+				// No Qwik here; `preset: all` turns its rules on anyway.
+				"useQwikValidLexicalScope": "off",
+				"noUnresolvedImports": "off",
+				"useImportExtensions": "off"
+			},
+			"complexity": {
+				"noExcessiveLinesPerFunction": "off"
+			},
+			"suspicious": {
+				// For failures with nowhere to show them.
+				"noConsole": { "level": "on", "options": { "allow": ["error"] } },
+				// Tauri ships a current WebKit, so newly available features are fine.
+				"useBaseline": {
+					"level": "on",
+					"options": {
+						"available": "newly",
+						// Limited only by old bugs on semantic elements; it's used on a plain wrapper div.
+						"allowPropertyValues": { "display": ["contents"] }
+					}
+				}
+			},
+			"performance": {
+				// Svelte components run once; inline handlers aren't re-created.
+				"noJsxPropsBind": "off"
+			}
+		},
+		"domains": { "svelte": "all" }
+	},
+	"overrides": [
+		{
+			"includes": [
+				"src/lib/server/**",
+				"src/hooks.server.ts",
+				"vite.config.js",
+				// Run by Node, not the webview
+				"scripts/**",
+				"**/*.test.ts"
+			],
+			"linter": {
+				"rules": {
+					"correctness": { "noNodejsModules": "off" },
+					"suspicious": { "noConsole": "off" },
+					"style": { "noProcessEnv": "off" },
+					"performance": { "noAwaitInLoops": "off" }
+				}
+			}
+		},
+		{
+			// SvelteKit declares its app types in `namespace App`.
+			"includes": ["src/app.d.ts"],
+			"linter": { "rules": { "style": { "noNamespace": "off" } } }
+		},
+		{
+			// Test fixtures are made of arbitrary values.
+			"includes": ["**/*.test.ts", "**/*.spec.ts"],
+			"linter": { "rules": { "style": { "noMagicNumbers": "off" } } }
+		},
+		{
+			// Components are PascalCase; SvelteKit routes start with `+`.
+			"includes": ["**/*.svelte"],
+			"linter": { "rules": { "style": { "useFilenamingConvention": "off" } } }
+		}
+	],
+	"assist": { "actions": { "source": { "organizeImports": "on" } } }
+}

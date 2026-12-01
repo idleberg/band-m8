@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-skin="graphix">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Band M8</title>
+    <script>'use strict';
+      // The appearance, set before the first paint. Graphix is the only theme, so data-skin is fixed above.
+      try {
+        const theme = localStorage.getItem('theme');
+
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // No storage: follow the system appearance
+      }
+    </script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div>%sveltekit.body%</div>
+  </body>
+</html>

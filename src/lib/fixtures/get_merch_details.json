@@ -1,0 +1,112 @@
+{
+	"success": true,
+	"items": [
+		{
+			"package_id": 4000000001,
+			"album_title": "Standing In",
+			"title": "Standing In LP",
+			"image_url": "https://f4.bcbits.com/img/0000000000_10.jpg",
+			"quantity_available": 120,
+			"quantity_sold": 80,
+			"price": 24,
+			"currency": "EUR",
+			"subdomain": "thestandins",
+			"is_set_price": 1,
+			"begins_shipping_on": null,
+			"sku": "SI-LP",
+			"options": null,
+			"origin_quantities": [
+				{
+					"origin_id": 5000000001,
+					"quantity_available": 120,
+					"quantity_sold": 80,
+					"option_quantities": []
+				}
+			]
+		},
+		{
+			"package_id": 4000000002,
+			"album_title": null,
+			"title": "Logo T-Shirt",
+			"image_url": "https://f4.bcbits.com/img/0000000001_10.jpg",
+			"quantity_available": 25,
+			"quantity_sold": 15,
+			"price": 20,
+			"currency": "EUR",
+			"subdomain": "thestandins",
+			"is_set_price": 1,
+			"begins_shipping_on": null,
+			"sku": "SI-TS",
+			"options": [
+				{
+					"option_id": 6000000001,
+					"title": "S",
+					"sku": "SI-TS-S",
+					"quantity_available": 5,
+					"quantity_sold": 5
+				},
+				{
+					"option_id": 6000000002,
+					"title": "M",
+					"sku": "SI-TS-M",
+					"quantity_available": 0,
+					"quantity_sold": 10
+				},
+				{
+					"option_id": 6000000003,
+					"title": "L",
+					"sku": "SI-TS-L",
+					"quantity_available": 20,
+					"quantity_sold": 0
+				}
+			],
+			"origin_quantities": [
+				{
+					"origin_id": 5000000001,
+					"quantity_available": 25,
+					"quantity_sold": 15,
+					"option_quantities": [
+						{
+							"option_id": 6000000001,
+							"quantity_available": 5,
+							"quantity_sold": 5
+						},
+						{
+							"option_id": 6000000002,
+							"quantity_available": 0,
+							"quantity_sold": 10
+						},
+						{
+							"option_id": 6000000003,
+							"quantity_available": 20,
+							"quantity_sold": 0
+						}
+					]
+				}
+			]
+		},
+		{
+			"package_id": 4000000003,
+			"album_title": "Rehearsal",
+			"title": "Rehearsal Tape",
+			"image_url": "https://f4.bcbits.com/img/0000000002_10.jpg",
+			"quantity_available": null,
+			"quantity_sold": 31,
+			"price": 8,
+			"currency": "EUR",
+			"subdomain": "mockorchestra",
+			"is_set_price": 1,
+			"begins_shipping_on": "2026-12-15",
+			"sku": "MO-CS",
+			"options": null,
+			"origin_quantities": [
+				{
+					"origin_id": 5000000002,
+					"quantity_available": 0,
+					"quantity_sold": 31,
+					"option_quantities": []
+				}
+			]
+		}
+	]
+}

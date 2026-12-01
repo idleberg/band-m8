@@ -1,0 +1,19 @@
+{
+	"success": true,
+	"shipping_origins": [
+		{
+			"origin_id": 5000000001,
+			"band_id": 1000000001,
+			"country_name": "Germany",
+			"state_name": null,
+			"state_code": ""
+		},
+		{
+			"origin_id": 5000000002,
+			"band_id": 1000000003,
+			"country_name": "United States",
+			"state_name": "New York",
+			"state_code": "NY"
+		}
+	]
+}
