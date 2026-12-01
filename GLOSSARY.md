@@ -1,0 +1,119 @@
+# Band M8
+
+A desktop back office for Bandcamp sellers: label and artist accounts working through their orders, merch and sales, with better search, filtering and sorting than Bandcamp's own dashboard. It is not a fan-side client for browsing, listening or a collection.
+
+## Language
+
+### Selling
+
+**Band**:
+An artist or label account the API credentials reach, including a label's member bands. Every band appears together in every table.
+_Avoid_: Artist, label, account
+
+**Order**:
+Everything a buyer bought in one payment.
+_Avoid_: Purchase, transaction, sale, payment
+
+**Order item**:
+One line of an order: a single item, with its quantity and option. It is what gets shipped, and what a row of the orders table shows.
+_Avoid_: Line item, sale item, order line
+
+**Shipment**:
+App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.
+_Avoid_: Tracking, delivery, parcel
+
+**Merch item**:
+A physical item a band sells, such as a record or a T-shirt, with its price and stock.
+_Avoid_: Package, product, article
+
+**Option**:
+A choice within a merch item, such as a size or colour, with its own SKU and stock.
+_Avoid_: Variant, size, flavour
+
+**Shipping origin**:
+A place a band ships merch from. Stock is counted per shipping origin.
+_Avoid_: Warehouse, location, origin
+
+### Tables
+
+**Table search**:
+The search box above a table, narrowing its rows to those containing what was typed. Exact, not fuzzy, unlike the palette.
+_Avoid_: Search, find, quick filter
+
+**Filter**:
+A fixed control above a table, such as band or shipped, that narrows its rows by one column.
+_Avoid_: Facet, refinement
+
+**Flyout**:
+The menu holding a table row's less common actions, so a row shows at most three buttons.
+_Avoid_: Row menu, context menu, overflow menu
+
+### Palette
+
+**Palette**:
+The quick-access field, opened with ⌘K / Ctrl+K, that finds any order, merch item, band or command by fuzzy matching.
+_Avoid_: Command palette, launcher, quick open, search
+
+**Palette entry**:
+One thing the palette can find: an order, a merch item, a band or a command.
+_Avoid_: Result, item, hit
+
+**Subject**:
+The palette entry picked first, which the next step acts on.
+_Avoid_: Target, selection, object
+
+**Palette action**:
+Something that can be done to a subject, such as mark shipped or copy buyer email. Every subject has a default action, which opens it.
+_Avoid_: Verb, operation, command
+
+**Command**:
+A palette entry that acts on its own, without a subject, such as sync or toggle appearance.
+_Avoid_: Action, palette action
+
+**Scope prefix**:
+A few characters at the start of the palette's input that limit it to one kind of palette entry: `>` commands, `o:` orders, `m:` merch items, `b:` bands.
+_Avoid_: Filter, mode, sigil
+
+**Learned abbreviation**:
+What was typed into the palette, remembered with the palette entry then picked, so that entry ranks first the next time the same is typed. App-owned data.
+_Avoid_: Alias, shortcut, history
+
+### Data
+
+**Mirrored data**:
+Data copied from Bandcamp, which stays its source of truth. A sync overwrites it, and it can always be rebuilt from Bandcamp.
+_Avoid_: Cache, remote data, synced data
+
+**App-owned data**:
+Data only Band M8 holds, such as a tracking URL, attached to mirrored data by its Bandcamp ID. A sync never changes or deletes it.
+_Avoid_: Local data, notes, metadata, extras
+
+**Sync**:
+Fetching from Bandcamp to refresh mirrored data: everything on the first run, then every unshipped order item plus the last 90 days. Runs on launch and on request.
+_Avoid_: Refresh, update, import
+
+**Order check**:
+A light sync run on the interval set in Settings, fetching only orders newer than the newest one known. Notifies about new paid orders. Never notifies during a sync or a full resync.
+_Avoid_: Poll, refresh, background sync
+
+**Full resync**:
+A sync that fetches the whole history again, started from Settings.
+_Avoid_: Rebuild, reset
+
+**Orphan**:
+App-owned data whose mirrored counterpart Bandcamp no longer returns. Kept, and flagged.
+_Avoid_: Dangling, stale, deleted
+
+### Look
+
+**Theme**:
+The named look, a stylesheet on top of Base. Band M8 has one, Graphix, carried over from Rinse M8.
+_Avoid_: Style, skin
+
+**Base**:
+The plain styles every theme builds on. Not a theme itself.
+_Avoid_: Default theme
+
+**Appearance**:
+Light, dark, or following the system. Independent of the theme.
+_Avoid_: Theme, colour scheme, mode
