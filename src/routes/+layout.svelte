@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import { errors } from '#lib/errors.svelte';
+	import { toast } from '#lib/toast.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
@@ -57,6 +58,14 @@
 <main class:inverted>
 	{@render children()}
 </main>
+
+<!-- Always in the page, so screen readers announce a new message. Inverted with Settings, so it stays the page's reverse. -->
+<p class="toast" class:inverted role="status" hidden={!toast.message}>
+	{toast.message}
+	{#if toast.action}
+		<button type="button" onclick={toast.act}>{toast.action.label}</button>
+	{/if}
+</p>
 
 <style>
 	nav {
@@ -117,6 +126,32 @@
 		flex: 1;
 		overflow: auto;
 		padding: 1rem;
+	}
+
+	/* Centred at the bottom of the window, in the page's colours reversed */
+	.toast {
+		position: fixed;
+		bottom: 1rem;
+		left: 50%;
+		z-index: 3;
+		transform: translateX(-50%);
+		max-width: calc(100% - 2rem);
+		margin: 0;
+		padding: 0.5rem 1rem;
+		background: var(--ink);
+		color: var(--paper);
+		text-transform: var(--case);
+	}
+
+	.toast button {
+		margin-left: 1ch;
+	}
+
+	/* The global hover fills with ink, which is the toast's background here, so it fills with paper instead */
+	.toast button:where(:hover) {
+		border-color: var(--paper);
+		background: var(--paper);
+		color: var(--ink);
 	}
 
 	.error-banner {

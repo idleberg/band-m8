@@ -1,5 +1,6 @@
 use keyring::{Entry, Error};
 use serde::{Deserialize, Serialize};
+use tauri_plugin_sql::{Migration, MigrationKind};
 
 /// The Bandcamp API client and its refresh token. The access token stays in the webview's memory.
 #[derive(Serialize, Deserialize)]
@@ -42,10 +43,27 @@ fn delete_credentials() -> Result<(), String> {
     }
 }
 
+/// The schema, shared with the webview's tests, which run the same SQL in Node.
+fn migrations() -> Vec<Migration> {
+    vec![Migration {
+        version: 1,
+        description: "orders",
+        sql: include_str!("../migrations/0001_orders.sql"),
+        kind: MigrationKind::Up,
+    }]
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
+        // Dev mode's fixtures get a database of their own, so they never mix with real orders
+        .plugin(
+            tauri_plugin_sql::Builder::default()
+                .add_migrations("sqlite:band-m8.db", migrations())
+                .add_migrations("sqlite:band-m8-fixtures.db", migrations())
+                .build(),
+        )
         .invoke_handler(tauri::generate_handler![
             load_credentials,
             save_credentials,

@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { fetch } from '@tauri-apps/plugin-http';
 import { type CredentialStore, type Credentials, Session } from './bandcamp.svelte';
+import { retrying } from './retry';
 
 /** Dev mode, started with `pnpm tauri:fixtures`: recorded responses instead of Bandcamp. */
 export const fixtures = import.meta.env.VITE_FIXTURES === '1';
@@ -34,4 +35,4 @@ function memoryStore(): CredentialStore {
 /** Bandcamp's API is for servers, so requests go through Rust rather than the webview (ADR 0002). */
 export const session = fixtures
 	? new Session({ fetch: (await import('./fixtures')).fixtureFetch, store: memoryStore() })
-	: new Session({ fetch, store: keychain });
+	: new Session({ fetch: retrying(fetch), store: keychain });

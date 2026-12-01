@@ -6,6 +6,8 @@
 	"permissions": [
 		"core:default",
 		"core:window:allow-set-theme",
+		"sql:default",
+		"sql:allow-execute",
 		{
 			"identifier": "http:default",
 			"allow": [{ "url": "https://bandcamp.com/*" }]

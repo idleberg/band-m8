@@ -1,7 +1,9 @@
 <script lang="ts">
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
 	import { errors } from '#lib/errors.svelte';
+	import { network } from '#lib/network.svelte';
 	import { fixtures, session } from '#lib/session';
+	import { syncing } from '#lib/syncing.svelte';
 
 	let id = $state('');
 	let secret = $state('');
@@ -29,6 +31,7 @@
 		if (session.connected) {
 			id = '';
 			secret = '';
+			syncing.run();
 		}
 	}
 
@@ -88,6 +91,23 @@
 				</div>
 			</form>
 		{/if}
+	</section>
+	<section>
+		<h2>Data</h2>
+		<dl>
+			<dt>Mirrored data</dt>
+			<dd>
+				<div class="buttons">
+					<button type="button" disabled={syncing.disabled} onclick={() => syncing.run({ full: true })}>Full resync</button>
+					<button type="button" class="destructive" disabled={syncing.running} onclick={() => run(syncing.deleteMirrored)}>Delete all mirrored data</button>
+				</div>
+				{#if !network.online}
+					<span class="muted">Offline: a resync needs a connection</span>
+				{:else if syncing.running}
+					<span class="muted">syncing…</span>
+				{/if}
+			</dd>
+		</dl>
 	</section>
 </div>
 

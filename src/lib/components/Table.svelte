@@ -1,0 +1,177 @@
+<script module lang="ts">
+	export interface TableColumn<Key extends string> {
+		key: Key;
+		label: string;
+		/** Right-aligned, so digits line up. */
+		numeric?: boolean;
+		/** Takes the width the others leave, truncating what doesn't fit. */
+		grow?: boolean;
+		/** Shown once per group: rows after the first leave it to screen readers. */
+		grouped?: boolean;
+	}
+
+	export interface TableSort<Key extends string> {
+		column: Key;
+		ascending: boolean;
+	}
+</script>
+
+<script lang="ts" generics="Row, Key extends string">
+	import type { Snippet } from 'svelte';
+
+	let {
+		label,
+		columns,
+		rows,
+		key,
+		group,
+		sort = $bindable(),
+		cell,
+		actions,
+	}: {
+		/** The table's accessible name. */
+		label: string;
+		columns: TableColumn<Key>[];
+		/** Every one is rendered, already filtered and sorted by `sort`. */
+		rows: Row[];
+		key: (row: Row) => string | number;
+		/** Rows next to each other with the same group share their grouped cells. */
+		group?: (row: Row) => unknown;
+		/** Set by clicking a heading: the same one flips the direction, another sorts ascending. */
+		sort: TableSort<Key>;
+		cell: Snippet<[Row, Key]>;
+		/** The last cell, which holds the flyout trigger. */
+		actions?: Snippet<[Row]>;
+	} = $props();
+
+	const direction = $derived(sort.ascending ? 'ascending' : 'descending');
+
+	/** Whether the row at `index` belongs to the same group as the one at `other`. */
+	const sameGroup = (index: number, other: number) =>
+		group !== undefined && rows[other] !== undefined && group(rows[index] as Row) === group(rows[other]);
+</script>
+
+<table aria-label={label}>
+	<thead>
+		<tr>
+			{#each columns as column (column.key)}
+				<th class={{ numeric: column.numeric, grow: column.grow }} aria-sort={sort.column === column.key ? direction : undefined}>
+					<button type="button" class="plain sort" onclick={() => {
+						sort = { column: column.key, ascending: sort.column === column.key ? !sort.ascending : true };
+					}}>
+						{column.label}
+						{#if sort.column === column.key}
+							<span aria-hidden="true">{sort.ascending ? '↑' : '↓'}</span>
+						{/if}
+					</button>
+				</th>
+			{/each}
+			{#if actions}
+				<th><span class="visually-hidden">Actions</span></th>
+			{/if}
+		</tr>
+	</thead>
+	<tbody>
+		{#each rows as row, i (key(row))}
+			{@const continued = sameGroup(i, i - 1)}
+			<tr class={{ continues: sameGroup(i, i + 1) }}>
+				{#each columns as column (column.key)}
+					<td class={{ numeric: column.numeric, grow: column.grow, grouped: column.grouped }}>
+						{#if column.grouped && continued}
+							<span class="visually-hidden">{@render cell(row, column.key)}</span>
+						{:else}
+							{@render cell(row, column.key)}
+						{/if}
+					</td>
+				{/each}
+				{#if actions}
+					<td>
+						<div class="buttons">
+							{@render actions(row)}
+						</div>
+					</td>
+				{/if}
+			</tr>
+		{/each}
+	</tbody>
+</table>
+
+<style>
+	table {
+		width: 100%;
+		border-collapse: collapse;
+		text-transform: var(--case);
+	}
+
+	th,
+	td {
+		padding: 0.25rem 1ch;
+		text-align: left;
+		white-space: nowrap;
+	}
+
+	/* Room for a focused sort button's outline, which sits 4px outside it, so it clears both lines by 3px like a focused button in a row */
+	th {
+		padding-block: calc(0.25rem + 3px);
+		border-bottom: 1px solid currentColor;
+		font-weight: 700;
+	}
+
+	/* A row of `-` characters: a 1ch-wide tile, mostly dash, repeated along the bottom edge */
+	td {
+		background: linear-gradient(to right, currentColor 60%, transparent 0) left bottom / 1ch 1px repeat-x;
+		/* One more pixel below, since the line sits inside the padding, so a focused button is as far from it as from the row above */
+		padding-bottom: calc(0.25rem + 1px);
+	}
+
+	/* Within a group, the shared cells drop their line, so they read as one cell spanning the group's rows */
+	.continues td.grouped {
+		background: none;
+	}
+
+	/* The outer columns sit on the content edges, so their text and buttons line up with the headings and bars */
+	th:first-child,
+	td:first-child {
+		padding-left: 0;
+	}
+
+	th:last-child,
+	td:last-child {
+		padding-right: 0;
+	}
+
+	/* Right-aligned, so digits line up */
+	.numeric {
+		text-align: right;
+	}
+
+	/* max-width: 0 stops a long value from widening the table, so it truncates instead of pushing out the actions */
+	.grow {
+		width: 100%;
+	}
+
+	td.grow {
+		max-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.sort {
+		font-weight: inherit;
+		text-transform: inherit;
+	}
+
+	.buttons {
+		justify-content: flex-end;
+		align-items: center;
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+</style>

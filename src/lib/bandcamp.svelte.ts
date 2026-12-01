@@ -17,6 +17,8 @@ export interface Band {
 	band_id: number;
 	name: string;
 	subdomain: string;
+	/** Set on a label's member band: its orders are fetched through the label. */
+	label_id?: number;
 }
 
 const earlySeconds = 60;
@@ -38,8 +40,11 @@ function unwrap<T>(result: T | Failure): T {
 }
 
 /** A label's member bands follow it, since every band appears in every table. */
-function flatten(bands: (Band & { member_bands?: Band[] })[]): Band[] {
-	return bands.flatMap(({ member_bands = [], ...band }) => [band, ...member_bands]);
+export function flatten(bands: (Band & { member_bands?: Band[] })[]): Band[] {
+	return bands.flatMap(({ member_bands = [], ...band }) => [
+		band,
+		...member_bands.map((member) => ({ ...member, label_id: band.band_id })),
+	]);
 }
 
 /** The connection to Bandcamp: credentials in the store, the access token in memory. */
