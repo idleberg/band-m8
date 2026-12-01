@@ -1,0 +1,57 @@
+[tools]
+hk = "latest"
+node = "lts"
+pkl = "latest"
+pnpm = "latest"
+rust = "latest"
+
+[env]
+HK_MISE = 1
+# Runs the project's own Biome, whatever else is on PATH.
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[hooks]
+postinstall = "hk install --mise && pnpm install"
+
+[tasks.dev]
+description = "Run the app in development mode"
+run = "pnpm tauri dev"
+
+[tasks.build]
+description = "Build the app for the host platform"
+run = "pnpm tauri build"
+
+[tasks.checks]
+description = "Run all checks"
+depends = ["biome", "check", "check:tauri", "test", "format:check", "lint"]
+
+[tasks.biome]
+description = "Lint and check formatting of the frontend with Biome"
+run = "biome ci ."
+
+[tasks.check]
+description = "Typecheck the Svelte frontend"
+run = "pnpm check"
+
+[tasks."check:tauri"]
+description = "Check that Tauri's npm packages and crates are on the same major.minor"
+run = "node scripts/check-tauri-versions.ts"
+
+[tasks.test]
+description = "Run the frontend unit tests"
+run = "pnpm test"
+
+[tasks.format]
+description = "Format Rust code"
+dir = "src-tauri"
+run = "cargo fmt"
+
+[tasks."format:check"]
+description = "Check Rust code formatting"
+dir = "src-tauri"
+run = "cargo fmt --check"
+
+[tasks.lint]
+description = "Lint Rust code with Clippy"
+dir = "src-tauri"
+run = "cargo clippy -- --deny warnings"
