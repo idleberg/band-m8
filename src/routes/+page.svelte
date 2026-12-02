@@ -110,16 +110,16 @@
 			.catch(errors.report);
 	});
 
-	/** The pinned block, whose bottom edge is where the scrolled tables show from. */
+	/** The pinned block, whose bottom edge is where the year headings stick at the top. */
 	let pinned = $state<HTMLElement>();
+	let pinnedHeight = $state(0);
 
-	/** The bar pinned below while there's a year further down, whose top edge is where the tables stop showing. */
-	let footer = $state<HTMLElement>();
-
-	/** The nearest years whose headings are scrolled out of view above and below, which the jump links go to. */
+	/** The years of the headings nearest out of view above and below. Every heading sticks at the top or the bottom once
+	 * it's scrolled past; these two are painted over the others stuck there. */
 	let above = $state<number>();
 	let below = $state<number>();
 
+	/** Sticky headings show where they're stuck, so each one's place in the flow is read off the top of its table. */
 	function locate() {
 		const main = pinned?.closest('main');
 
@@ -128,17 +128,18 @@
 		}
 
 		const top = pinned.getBoundingClientRect().bottom;
-		const end = footer?.getBoundingClientRect().top ?? main.getBoundingClientRect().bottom;
+		const end = main.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(main).paddingBottom);
 		let nearestAbove: number | undefined;
 		let nearestBelow: number | undefined;
 
 		for (const heading of main.querySelectorAll<HTMLElement>('h2[data-year]')) {
-			const headingTop = heading.getBoundingClientRect().top;
+			const flowBottom = heading.nextElementSibling?.getBoundingClientRect().top ?? 0;
+			const flowTop = flowBottom - heading.offsetHeight;
 
-			// A pixel's slack, since a jump can land a fraction short of the edge
-			if (headingTop < top - 1) {
+			// Once it reaches the heading stuck at the top it slides over it. A pixel's slack, since a jump can land a fraction short.
+			if (flowTop < top + heading.offsetHeight - 1) {
 				nearestAbove = Number(heading.dataset.year);
-			} else if (headingTop >= end) {
+			} else if (flowBottom > end) {
 				nearestBelow ??= Number(heading.dataset.year);
 			}
 		}
@@ -147,17 +148,21 @@
 		below = nearestBelow;
 	}
 
-	/** Scrolls a year's heading up to the pinned block and focuses it, so Tab goes on into its table. */
-	function jump(year: number) {
-		const main = pinned?.closest('main');
-		const heading = main?.querySelector<HTMLElement>(`h2[data-year="${year}"]`);
+	/** Scrolls a year's heading to just below the one stuck at the top, and focuses it, so Tab goes on into its table. */
+	function jump(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
+		const heading = event.currentTarget.parentElement;
+		const main = heading?.closest('main');
+		const table = heading?.nextElementSibling;
 
-		if (!main || !pinned || !heading) {
+		if (!main || !pinned || !heading || !table) {
 			return;
 		}
 
-		main.scrollBy({ top: heading.getBoundingClientRect().top - pinned.getBoundingClientRect().bottom });
-		heading.focus({ preventScroll: true });
+		const flowTop = table.getBoundingClientRect().top - heading.offsetHeight;
+
+		// The heading stuck at the top is as tall as this one
+		main.scrollBy({ top: flowTop - pinned.getBoundingClientRect().bottom - heading.offsetHeight });
+		event.currentTarget.focus({ preventScroll: true });
 	}
 
 	$effect(() => {
@@ -168,9 +173,9 @@
 		return () => main?.removeEventListener('scroll', locate);
 	});
 
-	// Again whenever the tables or the bar below change, since the headings move with them
+	// Again whenever the tables change, since the headings move with them
 	$effect(() => {
-		// biome-ignore lint/suspicious/noUnusedExpressions: read so the links follow the tables
+		// biome-ignore lint/suspicious/noUnusedExpressions: read so the headings follow the tables
 		years;
 		locate();
 	});
@@ -194,7 +199,7 @@
 <h1 class="visually-hidden">Orders</h1>
 
 <!-- Pinned above the table while it scrolls -->
-<div class="pinned" bind:this={pinned}>
+<div class="pinned" bind:this={pinned} bind:offsetHeight={pinnedHeight}>
 	<search class="filters">
 		<input type="search" spellcheck="false" aria-label="Search orders" placeholder="Search orders" bind:value={filters.search} />
 		<label>
@@ -258,10 +263,6 @@
 				}}>Mark selected shipped</button>
 			{/if}
 		</div>
-		{#if above !== undefined}
-			{@const year = above}
-			<button type="button" class="plain jump" aria-label="Up to {year}" onclick={() => jump(year)}><span aria-hidden="true">↑</span> {year}</button>
-		{/if}
 	</div>
 </div>
 
@@ -269,7 +270,11 @@
 	{#if column === 'date'}
 		{formatDate(row.order_date)}
 	{:else if column === 'buyer'}
-		{row.buyer_name}
+		<div class="line">{row.buyer_name}</div>
+		<!-- Empty for an order with nothing to ship -->
+		{#if row.ship_to_country}
+			<div class="line muted">{row.ship_to_country}</div>
+		{/if}
 	{:else if column === 'item'}
 		{@const name = splitItemName(row.item_name, row.artist)}
 		<div class="line">{name.title}{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
@@ -315,7 +320,9 @@
 
 <!-- One table per year, sharing one sort -->
 {#each years as [year, yearRows] (year)}
-	<h2 data-year={year} tabindex="-1">{year}</h2>
+	<h2 data-year={year} class={{ above: year === above, below: year === below }} style:top="calc({pinnedHeight}px - var(--gutter))">
+		<button type="button" class="plain" onclick={jump}>{year}</button>
+	</h2>
 	<Table
 		label="Orders {year}"
 		{columns}
@@ -329,14 +336,6 @@
 		{actions}
 	/>
 {/each}
-
-<!-- Pinned below the tables while there's a year further down -->
-{#if below !== undefined}
-	{@const year = below}
-	<div class="footer" bind:this={footer}>
-		<button type="button" class="plain" aria-label="Down to {year}" onclick={() => jump(year)}><span aria-hidden="true">↓</span> {year}</button>
-	</div>
-{/if}
 
 {#if shipping}
 	<ShipmentDialog orders={shipping} onclose={(shipped) => {
@@ -401,24 +400,31 @@
 		color: var(--muted);
 	}
 
+	/* Stuck below the pinned block or at the bottom once scrolled past. Flush on its table, with the gap inside, so the
+	   table's top is where the heading sits in the flow. Over <main>'s side padding, so rows don't show beside it. */
 	h2 {
-		margin: 1rem 0 0.5rem;
+		position: sticky;
+		bottom: 0;
+		z-index: 2;
+		margin: 1rem calc(-1 * var(--gutter)) 0;
+		padding: 0 var(--gutter) 0.5rem;
+		background: var(--paper);
 		font-size: 1.25rem;
 		text-transform: var(--case);
 	}
 
-	/* At the count row's far end, where it adds no height, so the pinned block doesn't shift the rows as it comes and goes */
-	.jump {
-		margin-left: auto;
+	h2 button {
+		font: inherit;
+		text-transform: inherit;
 	}
 
-	/* Over <main>'s bottom padding, like .pinned over its top */
-	.footer {
-		position: sticky;
-		bottom: calc(-1 * var(--gutter));
-		z-index: 2;
-		margin: 0 calc(-1 * var(--gutter)) calc(-1 * var(--gutter));
-		padding: 0.5rem var(--gutter) var(--gutter);
-		background: var(--paper);
+	h2.above {
+		z-index: 3;
+	}
+
+	/* Covers <main>'s bottom padding too, so rows don't show below it */
+	h2.below {
+		z-index: 3;
+		box-shadow: 0 var(--gutter) var(--paper);
 	}
 </style>
