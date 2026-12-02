@@ -75,30 +75,6 @@ body {
 		monospace;
 }
 
-/* Square scrollbars in the page's colours: an ink thumb on a paper track, ruled off from the content by an ink line.
-   Styled ones stay visible, where macOS would otherwise fade them out. */
-::-webkit-scrollbar {
-	width: 9px;
-	height: 9px;
-}
-
-::-webkit-scrollbar-track,
-::-webkit-scrollbar-corner {
-	background: var(--paper);
-}
-
-::-webkit-scrollbar-track:vertical {
-	box-shadow: inset 1px 0 var(--ink);
-}
-
-::-webkit-scrollbar-track:horizontal {
-	box-shadow: inset 0 1px var(--ink);
-}
-
-::-webkit-scrollbar-thumb {
-	background: var(--ink);
-}
-
 /* SvelteKit's wrapper around the app, in app.html */
 body > div {
 	display: contents;
