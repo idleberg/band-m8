@@ -6,7 +6,7 @@ import { statusText } from './StatusBar.svelte';
 vi.mock('#lib/network.svelte', () => ({ network: {} }));
 vi.mock('#lib/syncing.svelte', () => ({ syncing: {} }));
 
-const lastCheck = { at: '2026-12-01T09:30:00.000Z', result: '2 new orders' };
+const lastCheck = { at: '2026-12-01T09:30:00.000Z', result: '2 new orders', failed: false };
 
 describe('statusText', () => {
 	it('says a sync is running', () => {
@@ -23,9 +23,17 @@ describe('statusText', () => {
 		);
 	});
 
-	it('shows the last check and its result', () => {
+	it('shows when the last check was, and that it succeeded', () => {
 		expect(statusText({ task: null, online: true, lastCheck })).toBe(
-			`Last check ${formatDateTime(lastCheck.at)}: 2 new orders`,
+			`Last check ${formatDateTime(lastCheck.at)}: Successful`,
+		);
+	});
+
+	it('shows that the last check failed, without the error', () => {
+		const failed = { at: lastCheck.at, result: 'sync failed: 503 Service Unavailable', failed: true };
+
+		expect(statusText({ task: null, online: true, lastCheck: failed })).toBe(
+			`Last check ${formatDateTime(lastCheck.at)}: Error`,
 		);
 	});
 

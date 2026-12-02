@@ -8,7 +8,8 @@
 		lastCheck: LastCheck | null;
 	}
 
-	/** The bar's left side: what's running, being offline, or how the last check went, as Settings shows it. */
+	/** The bar's left side: what's running, being offline, or when the last check was and whether it worked. Settings
+	 * shows its result in full. */
 	export function statusText({ task, online, lastCheck }: Status) {
 		if (task === 'sync') {
 			return 'Syncing…';
@@ -22,7 +23,11 @@
 			return 'Offline: syncing needs a connection';
 		}
 
-		return lastCheck ? `Last check ${formatDateTime(lastCheck.at)}: ${lastCheck.result}` : '';
+		if (!lastCheck) {
+			return '';
+		}
+
+		return `Last check ${formatDateTime(lastCheck.at)}: ${lastCheck.failed ? 'Error' : 'Successful'}`;
 	}
 </script>
 
@@ -36,9 +41,8 @@
 	const text = $derived(statusText({ task: syncing.task, online: network.online, lastCheck: syncing.lastCheck }));
 </script>
 
-<!-- The title shows a long failure in full, where the bar cuts it off -->
 <footer class:inverted>
-	<span aria-live="polite" title={text}>{text}</span>
+	<span aria-live="polite">{text}</span>
 	<button type="button" class="icon" class:spinning={syncing.task === 'sync'} aria-label="Sync" title="Sync" disabled={syncing.disabled} onclick={() => syncing.run()}>
 		<!-- Feather's refresh-cw -->
 		<svg viewBox="0 0 24 24" data-icon="refresh" aria-hidden="true">
@@ -62,7 +66,7 @@
 		background: var(--paper);
 	}
 
-	/* A long failure is cut off rather than pushing the button out */
+	/* Cut off in a narrow window rather than pushing the button out */
 	span {
 		overflow: hidden;
 		color: var(--muted);

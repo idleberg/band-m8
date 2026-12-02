@@ -7,10 +7,13 @@ import { network } from './network.svelte';
 import { checkDue, deleteMirrored, check as findNewOrders, notifications, sync } from './orders';
 import { session } from './session';
 
-/** When the last order check started (ISO 8601), and how it went, for Settings. A sync counts as one. */
+/** When the last order check started (ISO 8601), and how it went: in full for Settings, and whether it failed for the
+ * status bar. A sync counts as one. */
 export interface LastCheck {
 	at: string;
 	result: string;
+	/** Missing from checks stored before it was added, which count as successful */
+	failed?: boolean;
 }
 
 /** What's running: a sync, or an order check. */
@@ -82,7 +85,7 @@ class Syncing {
 			this.#checked(at, 'synced');
 		} catch (e) {
 			errors.report(`Sync failed: ${message(e)}`);
-			this.#checked(at, `sync failed: ${message(e)}`);
+			this.#checked(at, `sync failed: ${message(e)}`, true);
 		} finally {
 			this.task = null;
 			this.version += 1;
@@ -111,15 +114,15 @@ class Syncing {
 
 			this.#checked(at, counts[orders.length] ?? `${orders.length} new orders`);
 		} catch (e) {
-			this.#checked(at, `failed: ${message(e)}`);
+			this.#checked(at, `failed: ${message(e)}`, true);
 		} finally {
 			this.task = null;
 			this.version += 1;
 		}
 	};
 
-	#checked(at: string, result: string) {
-		this.lastCheck = { at, result };
+	#checked(at: string, result: string, failed = false) {
+		this.lastCheck = { at, result, failed };
 		store('lastCheck', this.lastCheck);
 	}
 
