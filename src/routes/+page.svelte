@@ -123,9 +123,12 @@
 	}
 </script>
 
-<div class="toolbar">
-	<h1>Orders</h1>
-	<div class="buttons">
+<!-- The active tab shows the name already -->
+<h1 class="visually-hidden">Orders</h1>
+
+<!-- Pinned above the table while it scrolls -->
+<div class="pinned">
+	<div class="buttons toolbar">
 		{#if !network.online}
 			<span class="muted">Offline: syncing needs a connection</span>
 		{:else if syncing.running}
@@ -133,73 +136,70 @@
 		{/if}
 		<button type="button" disabled={syncing.disabled} onclick={() => syncing.run()}>Sync</button>
 	</div>
-</div>
 
-<search class="filters">
-	<label>
-		Table search
-		<input type="search" spellcheck="false" bind:value={filters.search} />
-	</label>
-	<label>
-		Band
-		<select bind:value={filters.bandId}>
-			<option value={undefined}>All</option>
-			{#each options.bands as band (band.band_id)}
-				<option value={band.band_id}>{band.name}</option>
-			{/each}
-		</select>
-	</label>
-	<label>
-		Payment
-		<select bind:value={filters.paymentState}>
-			<option value={undefined}>All</option>
-			{#each paymentStates as state (state)}
-				<option value={state}>{state}</option>
-			{/each}
-		</select>
-	</label>
-	<label>
-		Shipped
-		<select bind:value={filters.shipped}>
-			<option value={undefined}>All</option>
-			<option value={false}>Unshipped</option>
-			<option value={true}>Shipped</option>
-		</select>
-	</label>
-	<label>
-		From
-		<input type="date" bind:value={filters.from} />
-	</label>
-	<label>
-		To
-		<input type="date" bind:value={filters.to} />
-	</label>
-	<label>
-		Ship to
-		<select bind:value={filters.country}>
-			<option value={undefined}>All</option>
-			{#each options.countries as country (country.code)}
-				<option value={country.code}>{country.name}</option>
-			{/each}
-		</select>
-	</label>
-</search>
+	<search class="filters">
+		<input type="search" spellcheck="false" aria-label="Search orders" placeholder="Search orders" bind:value={filters.search} />
+		<label>
+			Band
+			<select bind:value={filters.bandId}>
+				<option value={undefined}>All</option>
+				{#each options.bands as band (band.band_id)}
+					<option value={band.band_id}>{band.name}</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			Payment
+			<select bind:value={filters.paymentState}>
+				<option value={undefined}>All</option>
+				{#each paymentStates as state (state)}
+					<option value={state}>{state}</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			Shipped
+			<select bind:value={filters.shipped}>
+				<option value={undefined}>All</option>
+				<option value={false}>Unshipped</option>
+				<option value={true}>Shipped</option>
+			</select>
+		</label>
+		<label>
+			From
+			<input type="date" bind:value={filters.from} />
+		</label>
+		<label>
+			To
+			<input type="date" bind:value={filters.to} />
+		</label>
+		<label>
+			Ship to
+			<select bind:value={filters.country}>
+				<option value={undefined}>All</option>
+				{#each options.countries as country (country.code)}
+					<option value={country.code}>{country.name}</option>
+				{/each}
+			</select>
+		</label>
+	</search>
 
-<div class="count">
-	<p role="status">
-		{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}{#if filters.paymentId !== undefined} of order {filters.paymentId}{/if}{#if selectedRows.length > 0}, {formatNumber(selectedRows.length)} selected{/if}
-	</p>
-	<div class="buttons">
-		{#if filters.paymentId !== undefined}
-			<button type="button" onclick={() => goto('/')}>Show all</button>
-		{/if}
-		{#if selectedRows.length > 0}
-			<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
-			<button type="button" onclick={(event) => {
-				event.currentTarget.focus();
-				shipSelected();
-			}}>Mark selected shipped</button>
-		{/if}
+	<div class="count">
+		<p role="status">
+			{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}{#if filters.paymentId !== undefined} of order {filters.paymentId}{/if}{#if selectedRows.length > 0}, {formatNumber(selectedRows.length)} selected{/if}
+		</p>
+		<div class="buttons">
+			{#if filters.paymentId !== undefined}
+				<button type="button" onclick={() => goto('/')}>Show all</button>
+			{/if}
+			{#if selectedRows.length > 0}
+				<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
+				<button type="button" onclick={(event) => {
+					event.currentTarget.focus();
+					shipSelected();
+				}}>Mark selected shipped</button>
+			{/if}
+		</div>
 	</div>
 </div>
 
@@ -272,18 +272,20 @@
 {/if}
 
 <style>
-	.toolbar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1ch;
-		align-items: baseline;
-		justify-content: space-between;
+	/* Over <main>'s padding, so it sits flush with the top and covers the rows right up to the edges as they scroll under.
+	   Sticky offsets count from inside that padding, hence the negative top. Above focused buttons in the rows, which are
+	   lifted to 1. */
+	.pinned {
+		position: sticky;
+		top: calc(-1 * var(--gutter));
+		z-index: 2;
+		margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
+		padding: var(--gutter) var(--gutter) 0.5rem;
+		background: var(--paper);
 	}
 
-	h1 {
-		margin: 0;
-		font-size: 1.25rem;
-		text-transform: var(--case);
+	.toolbar {
+		justify-content: flex-end;
 	}
 
 	.filters {
@@ -315,7 +317,6 @@
 		display: flex;
 		gap: 2ch;
 		align-items: baseline;
-		margin-bottom: 0.5rem;
 	}
 
 	.count p {

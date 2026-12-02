@@ -136,11 +136,12 @@
 		box-shadow: inset -2px 0 var(--focus);
 	}
 
-	/* The only part that scrolls */
+	/* The only part that scrolls. --gutter is its padding, which the pages' pinned filters reach over. */
 	main {
+		--gutter: 1rem;
 		flex: 1;
 		overflow: auto;
-		padding: 1rem;
+		padding: var(--gutter);
 	}
 
 	/* Centred at the bottom of the window, in the page's colours reversed */

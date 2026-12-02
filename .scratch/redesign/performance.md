@@ -38,3 +38,9 @@ Mulish stays in each font's stack, so it fills in what the others lack, such as 
 The font is set before the first paint: app.html reads it from storage alongside the appearance and sets `data-font` on the root, and Helvetic has a rule for each font but its default. A stored value without a rule keeps the default. Since Fontsource uses `font-display: swap`, the first frames can still show the fallback while the face is read from disk.
 
 Sofia Sans became the default, and the setting stays, so all four families keep shipping.
+
+## Pinned filters (04)
+
+The filters and the count row are `position: sticky` inside `<main>`, the one scroller, with no script involved: no scroll listener, nothing that runs per frame. WebKit normally gives a sticky box in a scroller its own compositing layer, so scrolling should move the rows under it without repainting either. That's expected rather than measured: the Web Inspector's paint flashing in `pnpm tauri:fixtures` would confirm it. The cost is that one layer, about the width of the window and the height of the block, held in memory while Orders or Merch is open.
+
+The block is opaque (`--paper`), so nothing under it is blended into it.

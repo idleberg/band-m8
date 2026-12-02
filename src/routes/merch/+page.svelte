@@ -88,9 +88,12 @@
 	});
 </script>
 
-<div class="toolbar">
-	<h1>Merch</h1>
-	<div class="buttons">
+<!-- The active tab shows the name already -->
+<h1 class="visually-hidden">Merch</h1>
+
+<!-- Pinned above the table while it scrolls -->
+<div class="pinned">
+	<div class="buttons toolbar">
 		{#if !network.online}
 			<span class="muted">Offline: syncing needs a connection</span>
 		{:else if syncing.running}
@@ -98,46 +101,43 @@
 		{/if}
 		<button type="button" disabled={syncing.disabled} onclick={() => syncing.run()}>Sync</button>
 	</div>
-</div>
 
-<search class="filters">
-	<label>
-		Table search
-		<input type="search" spellcheck="false" bind:value={filters.search} />
-	</label>
-	<label>
-		Band
-		<select bind:value={filters.bandId}>
-			<option value={undefined}>All</option>
-			{#each options.bands as band (band.band_id)}
-				<option value={band.band_id}>{band.name}</option>
-			{/each}
-		</select>
-	</label>
-	<label>
-		Ships from
-		<select bind:value={filters.originId}>
-			<option value={undefined}>All</option>
-			{#each options.origins as origin (origin.origin_id)}
-				<option value={origin.origin_id}>{origin.name}</option>
-			{/each}
-		</select>
-	</label>
-	<label>
-		Stock
-		<select bind:value={filters.inStock}>
-			<option value={undefined}>All</option>
-			<option value={true}>In stock</option>
-			<option value={false}>Sold out</option>
-		</select>
-	</label>
-</search>
+	<search class="filters">
+		<input type="search" spellcheck="false" aria-label="Search merch" placeholder="Search merch" bind:value={filters.search} />
+		<label>
+			Band
+			<select bind:value={filters.bandId}>
+				<option value={undefined}>All</option>
+				{#each options.bands as band (band.band_id)}
+					<option value={band.band_id}>{band.name}</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			Ships from
+			<select bind:value={filters.originId}>
+				<option value={undefined}>All</option>
+				{#each options.origins as origin (origin.origin_id)}
+					<option value={origin.origin_id}>{origin.name}</option>
+				{/each}
+			</select>
+		</label>
+		<label>
+			Stock
+			<select bind:value={filters.inStock}>
+				<option value={undefined}>All</option>
+				<option value={true}>In stock</option>
+				<option value={false}>Sold out</option>
+			</select>
+		</label>
+	</search>
 
-<div class="count">
-	<p role="status">{formatNumber(rows.length)} {rows.length === 1 ? 'row' : 'rows'}{#if filters.packageId !== undefined} of one merch item{/if}</p>
-	{#if filters.packageId !== undefined}
-		<button type="button" onclick={() => goto('/merch')}>Show all</button>
-	{/if}
+	<div class="count">
+		<p role="status">{formatNumber(rows.length)} {rows.length === 1 ? 'row' : 'rows'}{#if filters.packageId !== undefined} of one merch item{/if}</p>
+		{#if filters.packageId !== undefined}
+			<button type="button" onclick={() => goto('/merch')}>Show all</button>
+		{/if}
+	</div>
 </div>
 
 <Table
@@ -186,18 +186,20 @@
 {/if}
 
 <style>
-	.toolbar {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 1ch;
-		align-items: baseline;
-		justify-content: space-between;
+	/* Over <main>'s padding, so it sits flush with the top and covers the rows right up to the edges as they scroll under.
+	   Sticky offsets count from inside that padding, hence the negative top. Above focused buttons in the rows, which are
+	   lifted to 1. */
+	.pinned {
+		position: sticky;
+		top: calc(-1 * var(--gutter));
+		z-index: 2;
+		margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
+		padding: var(--gutter) var(--gutter) 0.5rem;
+		background: var(--paper);
 	}
 
-	h1 {
-		margin: 0;
-		font-size: 1.25rem;
-		text-transform: var(--case);
+	.toolbar {
+		justify-content: flex-end;
 	}
 
 	.filters {
@@ -226,7 +228,6 @@
 		display: flex;
 		gap: 2ch;
 		align-items: baseline;
-		margin-bottom: 0.5rem;
 	}
 
 	.count p {
