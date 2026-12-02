@@ -3,7 +3,8 @@ hk = "latest"
 node = "lts"
 pkl = "latest"
 pnpm = "latest"
-rust = "latest"
+# The release workflow's macOS runner builds for both Macs
+rust = { version = "latest", targets = "aarch64-apple-darwin,x86_64-apple-darwin,x86_64-pc-windows-msvc" }
 
 [env]
 HK_MISE = 1

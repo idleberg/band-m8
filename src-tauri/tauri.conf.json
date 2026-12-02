@@ -36,5 +36,11 @@
 			"icons/icon.icns",
 			"icons/icon.ico"
 		]
+	},
+	"plugins": {
+		"updater": {
+			"pubkey": "",
+			"endpoints": ["https://github.com/idleberg/band-m8/releases/latest/download/latest.json"]
+		}
 	}
 }

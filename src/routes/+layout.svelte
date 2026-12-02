@@ -2,8 +2,11 @@
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import Palette from '#lib/components/Palette.svelte';
+	import UpdateBanner from '#lib/components/UpdateBanner.svelte';
+	import { backUp } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { toast } from '#lib/toast.svelte';
+	import { updates } from '#lib/updates.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
@@ -22,6 +25,8 @@
 	] as const;
 
 	errors.init();
+	updates.init();
+	backUp().catch((e) => errors.report(`Backup failed: ${e}`));
 
 	// A saved Appearance, applied to the title bar at launch. The toggle in Settings keeps it in step after that.
 	getCurrentWindow()
@@ -59,6 +64,8 @@
 		</button>
 	</p>
 {/if}
+
+<UpdateBanner />
 
 <main class:inverted>
 	{@render children()}

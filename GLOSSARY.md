@@ -101,8 +101,16 @@ A sync that fetches the whole history again, started from Settings.
 _Avoid_: Rebuild, reset
 
 **Orphan**:
-App-owned data whose mirrored counterpart Bandcamp no longer returns. Kept, and flagged.
+App-owned data whose mirrored counterpart Bandcamp no longer returns. Kept, and listed in Settings, where each can be deleted.
 _Avoid_: Dangling, stale, deleted
+
+**Backup**:
+A copy of the whole database, made on launch once a day. The last 7 are kept.
+_Avoid_: Snapshot, export
+
+**Export**:
+The app-owned data as a JSON file, saved from Settings and imported there again.
+_Avoid_: Backup, dump
 
 ### Look
 

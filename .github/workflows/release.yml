@@ -1,0 +1,164 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # Overrides the workflow-level `contents: write`, which this job does not need —
+    # `create-release` does the uploading. The other two are for build provenance.
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      matrix:
+        include:
+          # The arm64 runner cross-compiles the Intel build.
+          - target: aarch64-apple-darwin
+            os: macos-latest
+            bundles: app,dmg
+          - target: x86_64-apple-darwin
+            os: macos-latest
+            bundles: app,dmg
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            bundles: nsis
+          # 22.04 rather than latest: the AppImage links the runner's glibc, so
+          # the oldest supported runner gives the widest reach.
+          - target: x86_64-unknown-linux-gnu
+            os: ubuntu-22.04
+            bundles: deb,rpm,appimage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # hk and pkl are for mise's postinstall hook.
+      - name: Set up mise
+        uses: jdx/mise-action@9b200bcecbfd6303e69a4a261b2e09e3757440a7 # v5.2.0
+        with:
+          install_args: hk node pkl pnpm rust
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          key: ${{ matrix.target }}
+          workspaces: src-tauri
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      # Tauri names the bundles from tauri.conf.json, not the tag; a mismatch
+      # would publish v0.2.0 with files called 0.1.0. Without the updater's
+      # public key, a release could never update itself.
+      - name: Check version and updater key
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          CONF=$(node -p 'require("./src-tauri/tauri.conf.json").version')
+          if [[ "$VERSION" != "$CONF" ]]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match tauri.conf.json version $CONF"
+            exit 1
+          fi
+          if [[ -z $(node -p 'require("./src-tauri/tauri.conf.json").plugins.updater.pubkey') ]]; then
+            echo "::error::tauri.conf.json has no updater pubkey"
+            exit 1
+          fi
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Updater artifacts are enabled here rather than in tauri.conf.json, so
+      # local builds don't need the signing key.
+      - name: Build
+        shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} \
+            --config '{"bundle":{"createUpdaterArtifacts":true}}'
+
+      # GitHub turns the space in "Band M8" into a dot on upload; dashes read better.
+      # The macOS updater archive has no arch in its name, so both Mac builds would
+      # upload the same file name; add the arch (aarch64, x86_64) to it.
+      - name: Collect bundles
+        shell: bash
+        run: |
+          mkdir dist
+          target=${{ matrix.target }}
+          for f in src-tauri/target/$target/release/bundle/*/*.{dmg,exe,deb,rpm,AppImage,tar.gz,sig}; do
+            [[ -f "$f" ]] || continue
+            name=$(basename "$f")
+            name=${name/.app.tar.gz/_${target%%-*}.app.tar.gz}
+            cp "$f" "dist/${name// /-}"
+          done
+          ls dist
+
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: band-m8-${{ matrix.target }}
+          path: dist/*
+
+  create-release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          merge-multiple: true
+
+      - name: Generate checksums
+        run: sha256sum Band-M8* > SHA256SUMS
+
+      # deb and rpm aren't listed, so those users keep updating manually.
+      - name: Generate update manifest
+        run: |
+          BASE="https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME"
+
+          entry() {
+            jq -n --rawfile sig "$1.sig" --arg url "$BASE/$1" '{signature: ($sig | rtrimstr("\n")), url: $url}'
+          }
+
+          mac_arm=$(entry Band-M8_aarch64.app.tar.gz)
+          mac_intel=$(entry Band-M8_x86_64.app.tar.gz)
+          win=$(entry Band-M8_*-setup.exe)
+          linux=$(entry Band-M8_*.AppImage)
+
+          jq -n \
+            --arg version "${GITHUB_REF_NAME#v}" \
+            --arg pub_date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --argjson mac_arm "$mac_arm" --argjson mac_intel "$mac_intel" \
+            --argjson win "$win" --argjson linux "$linux" \
+            '{version: $version, pub_date: $pub_date, platforms: {
+              "darwin-x86_64": $mac_intel,
+              "darwin-aarch64": $mac_arm,
+              "windows-x86_64": $win,
+              "linux-x86_64": $linux
+            }}' > latest.json
+          cat latest.json
+
+      - name: Create release
+        uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
+        with:
+          generate_release_notes: true
+          files: |
+            Band-M8*
+            SHA256SUMS
+            latest.json

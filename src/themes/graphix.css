@@ -8,6 +8,8 @@
 	   appearances: light grey on the light orange is only 2.4:1, dark is 5.3:1 and 7.9:1. */
 	--highlight: light-dark(rgb(222 104 16), rgb(255 140 50));
 	--on-highlight: rgb(20 20 20);
+	/* The toast's green, one for both. Rinse M8's lighter greens put the light grey text at 3.4:1 and 2.7:1. */
+	--toast: rgb(20 100 50);
 }
 
 /* Form controls inherit the font from app.css */
@@ -24,7 +26,7 @@
 /* Green, so it sits with the blue update banner. Redefined like the banner's tokens, so the text is the light grey in
    both appearances and the hovered button inverts to light grey on green. */
 :root[data-skin="graphix"] .toast {
-	--ink: light-dark(rgb(25 130 65), rgb(35 150 75));
+	--ink: var(--toast);
 	--paper: rgb(216 216 216);
 }
 

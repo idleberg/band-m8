@@ -266,7 +266,7 @@ const searched = [
 
 // ponytail: rebuilt whole after each sync, which takes milliseconds for thousands of order items. Triggers if it doesn't.
 /** Fills the table search's index from the order items and their shipments' tracking codes. */
-async function rebuildSearch(db: Db) {
+export async function rebuildSearch(db: Db) {
 	await db.execute('DELETE FROM order_search');
 	await db.execute(
 		`INSERT INTO order_search (rowid, text)
@@ -320,7 +320,7 @@ export interface ShipmentDetails {
 const filled = (value?: string) => value?.trim() || null;
 
 /** Only web links, since it becomes a link in the table. */
-const webLink = /^https?:\/\//iu;
+export const webLink = /^https?:\/\//iu;
 
 /** What marking a whole order shipped covers: its unshipped order items, so a split shipment doesn't send the earlier
  * parcel's items again. Once all are shipped, all of them, so tracking can be added to an order shipped on

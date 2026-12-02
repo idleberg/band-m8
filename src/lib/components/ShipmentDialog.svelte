@@ -8,6 +8,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { db } from '#lib/db';
+	import { today } from '#lib/format';
 	import { network } from '#lib/network.svelte';
 	import { markShipped } from '#lib/orders';
 	import { session } from '#lib/session';
@@ -19,19 +20,14 @@
 
 	const id = $props.id();
 
-	const millisecondsPerMinute = 60_000;
-
-	/** Today in the system's time zone, as `YYYY-MM-DD`. */
-	const today = new Date(Date.now() - new Date().getTimezoneOffset() * millisecondsPerMinute)
-		.toISOString()
-		.slice(0, 10);
+	const latest = today();
 
 	/** The opener has focus as the dialog mounts: a flyout entry focuses its trigger, and the bulk button itself. */
 	const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
 
 	let dialog: HTMLDialogElement;
 	let carrier = $state('');
-	let shipDate = $state(today);
+	let shipDate = $state(latest);
 	let notify = $state(true);
 	let busy = $state(false);
 	let failure = $state('');
@@ -108,7 +104,7 @@
 			<label for="{id}-carrier">Carrier</label>
 			<input id="{id}-carrier" spellcheck="false" bind:value={carrier} />
 			<label for="{id}-date">Ship date</label>
-			<input id="{id}-date" type="date" max={today} required bind:value={shipDate} />
+			<input id="{id}-date" type="date" max={latest} required bind:value={shipDate} />
 			<!-- Keeps the checkbox in the field column -->
 			<span></span>
 			<label><input type="checkbox" bind:checked={notify} /> Notify the buyer</label>

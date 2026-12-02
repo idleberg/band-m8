@@ -1,3 +1,5 @@
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use keyring::{Entry, Error};
@@ -47,6 +49,80 @@ fn delete_credentials() -> Result<(), String> {
         Ok(()) | Err(Error::NoEntry) => Ok(()),
         Err(e) => Err(e.to_string()),
     }
+}
+
+/// A `YYYY-MM-DD` day from the webview, which knows the local date. Checked, since it goes into a file name.
+fn checked_day(day: &str) -> Result<&str, String> {
+    let valid = day.len() == 10
+        && day.bytes().enumerate().all(|(i, b)| match i {
+            4 | 7 => b == b'-',
+            _ => b.is_ascii_digit(),
+        });
+
+    if valid {
+        Ok(day)
+    } else {
+        Err(format!("Not a day: {day}"))
+    }
+}
+
+/// Backups kept, today's included.
+const BACKUPS: usize = 7;
+
+/// Today's backup in `dir`, or `None` when it's there already. Deletes the oldest first, so with today's there are seven.
+/// Their names hold their day, so they sort by age.
+fn backup_target(dir: &Path, day: &str) -> Result<Option<PathBuf>, String> {
+    let target = dir.join(format!("band-m8-{}.db", checked_day(day)?));
+
+    if target.exists() {
+        return Ok(None);
+    }
+
+    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+
+    let mut backups: Vec<PathBuf> = fs::read_dir(dir)
+        .map_err(|e| e.to_string())?
+        .filter_map(|entry| entry.ok().map(|entry| entry.path()))
+        .filter(|path| {
+            path.file_name()
+                .and_then(|name| name.to_str())
+                .is_some_and(|name| name.starts_with("band-m8-") && name.ends_with(".db"))
+        })
+        .collect();
+
+    backups.sort();
+
+    for old in &backups[..backups.len().saturating_sub(BACKUPS - 1)] {
+        fs::remove_file(old).map_err(|e| e.to_string())?;
+    }
+
+    Ok(Some(target))
+}
+
+/// Where the webview copies the database with `VACUUM INTO` on launch, next to the database, or `None` when today's
+/// copy exists. SQLite itself does the copying, so it's consistent even while the app writes.
+#[tauri::command]
+fn backup_path(app: tauri::AppHandle, day: String) -> Result<Option<PathBuf>, String> {
+    let dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|e| e.to_string())?
+        .join("backups");
+
+    backup_target(&dir, &day)
+}
+
+/// Saves Settings' export of app-owned data to the Downloads folder, named for the day, replacing one from earlier that
+/// day.
+#[tauri::command]
+fn save_export(app: tauri::AppHandle, day: String, json: String) -> Result<(), String> {
+    let path = app
+        .path()
+        .download_dir()
+        .map_err(|e| e.to_string())?
+        .join(format!("band-m8-{}.json", checked_day(&day)?));
+
+    fs::write(path, json).map_err(|e| e.to_string())
 }
 
 /// The schema, shared with the webview's tests, which run the same SQL in Node.
@@ -164,6 +240,8 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_notification::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         // Opens links with target="_blank", such as tracking URLs, in the default browser
         .plugin(tauri_plugin_opener::init())
         // Dev mode's fixtures get a database of their own, so they never mix with real orders
@@ -225,7 +303,9 @@ pub fn run() {
             save_credentials,
             delete_credentials,
             notify,
-            set_keep_running
+            set_keep_running,
+            backup_path,
+            save_export
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -236,4 +316,77 @@ pub fn run() {
                 show_window(_app);
             }
         });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An empty directory of its own for each test.
+    fn empty_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("band-m8-test-{}-{name}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+
+        dir
+    }
+
+    fn names(dir: &Path) -> Vec<String> {
+        let mut names: Vec<String> = fs::read_dir(dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+            .collect();
+
+        names.sort();
+
+        names
+    }
+
+    #[test]
+    fn keeps_the_newest_six_backups_before_todays() {
+        let dir = empty_dir("prune");
+
+        fs::create_dir_all(&dir).unwrap();
+
+        for day in 1..=8 {
+            fs::write(dir.join(format!("band-m8-2026-11-0{day}.db")), "").unwrap();
+        }
+
+        fs::write(dir.join("notes.txt"), "").unwrap();
+
+        let target = backup_target(&dir, "2026-12-02").unwrap();
+
+        assert_eq!(target, Some(dir.join("band-m8-2026-12-02.db")));
+        assert_eq!(
+            names(&dir),
+            [3, 4, 5, 6, 7, 8]
+                .map(|day| format!("band-m8-2026-11-0{day}.db"))
+                .into_iter()
+                .chain(["notes.txt".to_string()])
+                .collect::<Vec<_>>()
+        );
+    }
+
+    #[test]
+    fn makes_no_second_backup_on_the_same_day() {
+        let dir = empty_dir("same-day");
+
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join("band-m8-2026-12-02.db"), "").unwrap();
+
+        assert_eq!(backup_target(&dir, "2026-12-02").unwrap(), None);
+    }
+
+    #[test]
+    fn creates_the_folder_for_the_first_backup() {
+        let dir = empty_dir("first");
+
+        assert!(backup_target(&dir, "2026-12-02").unwrap().is_some());
+        assert!(dir.is_dir());
+    }
+
+    #[test]
+    fn refuses_a_day_that_could_leave_the_folder() {
+        assert!(backup_target(&empty_dir("day"), "../../x").is_err());
+        assert!(checked_day("2026-1-002").is_err());
+    }
 }

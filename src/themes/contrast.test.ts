@@ -74,6 +74,12 @@ const white: [Rgb, Rgb] = [
 	[255, 255, 255],
 ];
 
+/** Graphix's toast text, the same in both appearances. */
+const lightGrey: [Rgb, Rgb] = [
+	[216, 216, 216],
+	[216, 216, 216],
+];
+
 const all = tokens();
 
 function token(name: string) {
@@ -93,6 +99,8 @@ const pairs: [string, [Rgb, Rgb], [Rgb, Rgb]][] = [
 	['links on paper', token('link'), token('paper')],
 	['hovered tabs', token('on-highlight'), token('highlight')],
 	['the error banner', white, token('accent')],
+	['the update banner', white, token('notice')],
+	['the toast', lightGrey, token('toast')],
 ];
 
 describe.each([

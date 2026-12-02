@@ -13,7 +13,8 @@ export const commands = {
 
 export type Command = keyof typeof commands;
 
-/** One thing the palette can find. `key` stays the same across rebuilds, so a learned abbreviation can point to it;
+/** One thing the palette can find. `key` stays the same across rebuilds, so a learned abbreviation can point to it.
+ * `orphans` in appOwned.ts builds the same keys in SQL, so a new kind goes there too;
  * `text` is what's matched and shown. */
 export type PaletteEntry = { key: string; text: string } & (
 	| { kind: 'order'; paymentId: number; buyer: string }

@@ -15,6 +15,8 @@
 	/* One red for both: white on the error banner is 4.6:1, where a brighter dark red would be 3.1:1 */
 	--accent: rgb(217 56 30);
 	--info: light-dark(rgb(30 80 200), rgb(80 140 255));
+	/* The update banner's blue, one for both like the red: white on dark mode's lighter --info would be 3.2:1 */
+	--notice: rgb(30 80 200);
 	--link: var(--info);
 	/* The element's text colour, resolved where it's used: ink on most, but paper on idle tabs, where ink is the bar */
 	--focus: currentColor;

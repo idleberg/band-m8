@@ -16,3 +16,11 @@ export const formatMoney = (amount: number, currency: string) =>
 const times = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export const formatDateTime = (iso: string) => times.format(new Date(iso));
+
+const millisecondsPerMinute = 60_000;
+
+/** Today in the system's time zone, as `YYYY-MM-DD`. */
+export const today = () =>
+	new Date(Date.now() - new Date().getTimezoneOffset() * millisecondsPerMinute)
+		.toISOString()
+		.slice(0, 10);

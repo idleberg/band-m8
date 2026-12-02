@@ -1,11 +1,22 @@
 <script lang="ts">
+	import { invoke } from '@tauri-apps/api/core';
+	import {
+		deleteLearnedAbbreviation,
+		deleteShipment,
+		exportAppOwned,
+		importAppOwned,
+		orphans,
+	} from '#lib/appOwned';
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
+	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
-	import { formatDateTime } from '#lib/format';
+	import { formatDate, formatDateTime, today } from '#lib/format';
 	import { network } from '#lib/network.svelte';
 	import { checkIntervals } from '#lib/orders';
 	import { fixtures, session } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
+	import { toast } from '#lib/toast.svelte';
+	import { updates } from '#lib/updates.svelte';
 
 	let id = $state('');
 	let secret = $state('');
@@ -48,11 +59,61 @@
 		}
 	}
 
+	/** The listed orphans, loaded again whenever the database changed. */
+	let found = $state<Awaited<ReturnType<typeof orphans>>>({ shipments: [], learnedAbbreviations: [] });
+	const orphanCount = $derived(found.shipments.length + found.learnedAbbreviations.length);
+
+	$effect(() => {
+		// biome-ignore lint/suspicious/noUnusedExpressions: read so the list reloads after each sync, import or deletion
+		syncing.version;
+
+		orphans(db)
+			.then((loaded) => {
+				found = loaded;
+			})
+			.catch(errors.report);
+	});
+
+	let picker: HTMLInputElement;
+
+	async function exportData() {
+		const json = JSON.stringify(await exportAppOwned(db), null, '\t');
+
+		await invoke('save_export', { day: today(), json });
+		toast.show('Exported to Downloads');
+	}
+
+	async function importData() {
+		const [file] = picker.files ?? [];
+
+		// Cleared, so picking the same file again still counts as a change
+		picker.value = '';
+
+		if (!file) {
+			return;
+		}
+
+		await run(async () => {
+			await importAppOwned(db, await file.text());
+			syncing.version += 1;
+			toast.show('Imported');
+		});
+	}
+
+	/** Reloads the tables, the palette and the list. */
+	async function deleteOrphan(remove: () => Promise<void>) {
+		await run(remove);
+		syncing.version += 1;
+	}
+
 	// Not fetched at launch, so they're listed once Settings opens
 	if (session.connected && session.bands.length === 0) {
 		run(session.loadBands);
 	}
 </script>
+
+<!-- Like the other tabs' headings, for screen readers: the active tab already shows the name -->
+<h1 class="visually-hidden">Settings</h1>
 
 <!-- One grid for all groups, so the labels share a column; the sections and lists are display: contents -->
 <div class="groups">
@@ -80,6 +141,11 @@
 			<dd>
 				<input id="keep-running" type="checkbox" checked={syncing.keepRunning} onchange={(event) => syncing.setKeepRunning(event.currentTarget.checked)} />
 				<span class="muted">in the menu bar or tray when the window closes, so order checks go on</span>
+			</dd>
+			<dt>App updates</dt>
+			<dd>
+				<button type="button" disabled={updates.cooling} onclick={updates.checkNow}>Check now</button>
+				<span class="muted">checked at launch and every 6 hours</span>
 			</dd>
 		</dl>
 	</section>
@@ -138,6 +204,43 @@
 					<span class="muted">syncing…</span>
 				{/if}
 			</dd>
+			<dt>App-owned data</dt>
+			<dd>
+				<div class="buttons">
+					<button type="button" disabled={busy} onclick={() => run(exportData)}>Export</button>
+					<button type="button" disabled={busy} onclick={() => picker.click()}>Import…</button>
+				</div>
+				<input type="file" accept=".json,application/json" hidden bind:this={picker} onchange={importData} />
+				<span class="muted">shipments and learned abbreviations, as JSON. The database is also copied daily, the last 7 kept.</span>
+			</dd>
+			<dt>Orphans</dt>
+			<dd>
+				{#if orphanCount === 0}
+					<span class="muted">none</span>
+				{:else}
+					<span>{orphanCount}, kept until deleted: Bandcamp no longer returns what they belong to</span>
+					<ul class="orphans">
+						{#each found.shipments as shipment (shipment.id)}
+							{@const name = `Shipment for order ${shipment.payment_id}`}
+							<li>
+								<span>
+									<!-- Local noon, since a bare day would be UTC midnight, the day before in the Americas -->
+									{name}, {formatDate(`${shipment.ship_date}T12:00`)}
+									<span class="muted">{[shipment.carrier, shipment.tracking_code].filter(Boolean).join(' ')}</span>
+								</span>
+								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteShipment(db, shipment.id))}>Delete</button>
+							</li>
+						{/each}
+						{#each found.learnedAbbreviations as learned (learned.input)}
+							{@const name = `Learned abbreviation “${learned.input}”`}
+							<li>
+								<span>{name} <span class="muted">{learned.entry}</span></span>
+								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteLearnedAbbreviation(db, learned.input))}>Delete</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</dd>
 		</dl>
 	</section>
 </div>
@@ -186,6 +289,19 @@
 		list-style: none;
 	}
 
+	/* A line of its own below the count, one orphan per row with its button at the end */
+	.orphans {
+		flex-basis: 100%;
+		max-width: 80ch;
+	}
+
+	.orphans li {
+		display: flex;
+		gap: 2ch;
+		justify-content: space-between;
+		align-items: baseline;
+	}
+
 	form input {
 		max-width: 40ch;
 		border: none;
@@ -196,5 +312,14 @@
 
 	.muted {
 		color: var(--muted);
+	}
+
+	.visually-hidden {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
 	}
 </style>
