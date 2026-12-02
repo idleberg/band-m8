@@ -96,7 +96,7 @@
 	{#each tabs as [path, label] (path)}
 		<button type="button" class="plain"
 			aria-current={tab === path ? 'page' : undefined}
-			onclick={() => pathname !== path && goto(path, { keepFocus: true })}
+			onclick={() => pathname !== path && goto(path, { reset: false })}
 		>{label}{#if tab === path}<span class="underline"></span>{/if}</button>
 	{/each}
 </nav>
