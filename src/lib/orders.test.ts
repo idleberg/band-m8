@@ -8,6 +8,7 @@ import {
 	type Filters,
 	filterOptions,
 	listOrderItems,
+	loadOrder,
 	markShipped,
 	notifications,
 	type OrderItem,
@@ -790,6 +791,67 @@ describe('marking shipped', () => {
 		expect(
 			(await listOrderItems(db, { search: 'JJD01' })).map((found) => found.shipment?.tracking_code),
 		).toEqual(['JJD01', 'JJD01']);
+	});
+});
+
+describe('an order', () => {
+	it('has its order items, digital sales included, and every shipment, oldest first', async () => {
+		const db = database();
+		const first = item({ sub_total: 20, shipping: 5, tax: 2, order_total: 27 });
+		const second = item({
+			payment_id: first.payment_id,
+			sub_total: 10,
+			shipping: 3,
+			tax: 1,
+			order_total: 14,
+			discount_code: 'FRIENDS',
+		});
+		const other = item();
+		const album = reportRow({
+			bandcamp_transaction_id: first.payment_id,
+			sub_total: 7,
+			item_total: 7,
+		});
+		const { call } = bandcamp(
+			(body) => (body.band_id === 3 ? [first, second, other] : []),
+			undefined,
+			(body) => (body.band_id === 3 ? [album] : []),
+		);
+
+		await sync(db, call, { now });
+		await markShipped(
+			db,
+			call,
+			[{ paymentId: first.payment_id, saleItemIds: [first.sale_item_id], trackingCode: 'JJD01' }],
+			{ carrier: 'DHL', shipDate: '2026-11-20', notify: false },
+		);
+		await markShipped(
+			db,
+			call,
+			[{ paymentId: first.payment_id, saleItemIds: [second.sale_item_id] }],
+			{ carrier: 'UPS', shipDate: '2026-11-30', notify: false },
+		);
+
+		const order = await loadOrder(db, first.payment_id);
+
+		expect(order?.items.map((orderItem) => orderItem.sale_item_id).sort(byNumber)).toEqual(
+			[first.sale_item_id, second.sale_item_id, album.bandcamp_transaction_item_id].sort(byNumber),
+		);
+		expect(order?.shipments).toEqual([
+			{ carrier: 'DHL', tracking_code: 'JJD01', tracking_url: null, ship_date: '2026-11-20' },
+			{ carrier: 'UPS', tracking_code: null, tracking_url: null, ship_date: '2026-11-30' },
+		]);
+		expect(order?.amounts).toEqual({
+			subtotal: 37,
+			shipping: 8,
+			tax: 3,
+			total: 48,
+			discountCodes: ['FRIENDS'],
+		});
+	});
+
+	it("isn't there once Bandcamp no longer returns it", async () => {
+		expect(await loadOrder(database(), 1)).toBeNull();
 	});
 });
 

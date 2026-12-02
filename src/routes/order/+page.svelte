@@ -1,0 +1,216 @@
+<script lang="ts">
+	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
+	import Table, { type TableColumn } from '#lib/components/Table.svelte';
+	import { db } from '#lib/db';
+	import { errors } from '#lib/errors.svelte';
+	import { formatDate, formatMoney, formatNumber } from '#lib/format';
+	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
+	import { syncing } from '#lib/syncing.svelte';
+	import { page } from '$app/state';
+
+	type Column = 'item' | 'sku' | 'quantity' | 'price' | 'shipped';
+
+	/** A line of a field, left out when empty. */
+	type Line = string | null | undefined;
+
+	const columns: TableColumn<Column>[] = [
+		{ key: 'item', label: 'Item', grow: true },
+		{ key: 'sku', label: 'SKU' },
+		{ key: 'quantity', label: 'Qty', numeric: true },
+		{ key: 'price', label: 'Price', numeric: true },
+		{ key: 'shipped', label: 'Shipped' },
+	];
+
+	const paymentId = $derived(Number(page.url.searchParams.get('id')));
+
+	/** Undefined while it loads, null once Bandcamp no longer returns it. */
+	let order = $state<Order | null>();
+
+	// Again for another order the palette opens on this same page, and after each sync or shipment
+	$effect(() => {
+		const id = paymentId;
+
+		// biome-ignore lint/suspicious/noUnusedExpressions: read so the order reloads after each sync
+		syncing.version;
+
+		loadOrder(db, id)
+			.then((loaded) => {
+				if (id === paymentId) {
+					order = loaded;
+				}
+			})
+			.catch(errors.report);
+	});
+
+	const physical = $derived(order?.items.filter((row) => !row.digital) ?? []);
+
+	/** Every order item has the order's own fields; only a physical one has the address and notes. */
+	const first = $derived(physical[0] ?? order?.items[0]);
+
+	/** The orders the shipment dialog is open for. */
+	let shipping = $state<ShippingOrder[] | null>(null);
+
+	/** WebKit doesn't focus buttons on click, so the opener focuses itself for the dialog to give focus back to. */
+	function ship(event: MouseEvent & { currentTarget: HTMLButtonElement }, orders: ShippingOrder[]) {
+		event.currentTarget.focus();
+		shipping = orders;
+	}
+</script>
+
+<!-- A field, or one of several lines, left out when they're all empty -->
+{#snippet field(label: string, value: Line | Line[])}
+	{@const text = [value].flat().filter(Boolean).join('\n')}
+	{#if text}
+		<dt>{label}</dt>
+		<dd>{text}</dd>
+	{/if}
+{/snippet}
+
+{#snippet cell(row: OrderRow, column: Column)}
+	{#if column === 'item'}
+		{@const name = splitItemName(row.item_name, row.artist)}
+		<div class="line">{name.title}{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
+		{#if name.artist}
+			<div class="line muted">{name.artist}</div>
+		{/if}
+	{:else if column === 'sku'}
+		{row.sku}
+	{:else if column === 'quantity'}
+		{formatNumber(row.quantity)}
+	{:else if column === 'price'}
+		{formatMoney(row.sub_total, row.currency)}
+	{:else if column === 'shipped'}
+		{#if row.digital}
+			—
+		{:else}
+			{row.ship_date ? formatDate(row.ship_date) : 'no'}
+		{/if}
+	{/if}
+{/snippet}
+
+{#snippet actions(row: OrderRow)}
+	<!-- With one physical order item, the order is the item -->
+	{#if !row.digital && physical.length > 1}
+		<button type="button" onclick={(event) => {
+			ship(event, [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: `${row.buyer_name}: ${row.item_name}` }]);
+		}}>Mark shipped</button>
+	{/if}
+{/snippet}
+
+<div class="buttons">
+	<button type="button" onclick={() => history.back()}>Back</button>
+	{#if first && physical.length > 0}
+		<button type="button" onclick={(event) => {
+			ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
+		}}>Mark order shipped</button>
+	{/if}
+</div>
+
+{#if order === null}
+	<h1>Order not found</h1>
+	<p>Order {paymentId} is no longer on Bandcamp.</p>
+{:else if order && first}
+	{@const currency = first.currency}
+	<h1>Order from {first.buyer_name}</h1>
+	<dl>
+		{@render field('Band', first.band)}
+		{@render field('Buyer', [first.buyer_name, first.buyer_email, first.buyer_phone])}
+		{@render field('Ship to', physical[0] && shippingAddress(physical[0]))}
+		{@render field('Ships from', physical[0]?.ship_from_country_name)}
+		{@render field('Buyer note', first.buyer_note)}
+		{@render field('Ship notes', first.ship_notes)}
+		{@render field('Payment', first.payment_state)}
+		{@render field('Payment ID', String(first.payment_id))}
+		{@render field('Ordered', formatDate(first.order_date))}
+	</dl>
+
+	<h2>Order items</h2>
+	<Table
+		label="Order items"
+		{columns}
+		rows={order.items}
+		key={(row) => row.sale_item_id}
+		{cell}
+		actions={physical.length > 1 ? actions : undefined}
+	/>
+	<dl>
+		{@render field('Subtotal', formatMoney(order.amounts.subtotal, currency))}
+		{#if physical.length > 0}
+			{@render field('Shipping', formatMoney(order.amounts.shipping, currency))}
+		{/if}
+		{#if order.amounts.tax !== 0}
+			{@render field('Tax', formatMoney(order.amounts.tax, currency))}
+		{/if}
+		{@render field('Discount code', order.amounts.discountCodes.join(', '))}
+		{@render field('Total', formatMoney(order.amounts.total, currency))}
+	</dl>
+
+	{#if order.shipments.length > 0}
+		<h2>Shipments</h2>
+		<ul>
+			{#each order.shipments as shipment, i (i)}
+				<li>
+					{[formatDate(shipment.ship_date), shipment.carrier].filter(Boolean).join(' · ')}
+					{#if shipment.tracking_url}
+						· <a href={shipment.tracking_url} target="_blank" rel="noreferrer">{shipment.tracking_code ?? 'tracking'}</a>
+					{:else if shipment.tracking_code}
+						· {shipment.tracking_code}
+					{/if}
+				</li>
+			{/each}
+		</ul>
+	{/if}
+{/if}
+
+{#if shipping}
+	<ShipmentDialog orders={shipping} onclose={() => {
+		shipping = null;
+	}} />
+{/if}
+
+<style>
+	h1,
+	h2 {
+		margin: 1rem 0 0.5rem;
+		font-size: 1.25rem;
+		text-transform: var(--case);
+	}
+
+	h2 {
+		margin-top: 1.5rem;
+		font-size: inherit;
+	}
+
+	/* Labels in a column of their own, each value on as many lines as it has, as on a parcel */
+	dl {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 0.25rem 2ch;
+		margin: 0;
+	}
+
+	dt {
+		font-weight: 700;
+		text-transform: var(--case);
+	}
+
+	dd {
+		margin: 0;
+		white-space: pre-line;
+	}
+
+	/* The totals sit just under the table */
+	:global(table) + dl {
+		margin-top: 0.5rem;
+	}
+
+	ul {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	.muted {
+		color: var(--muted);
+	}
+</style>

@@ -637,6 +637,39 @@ export async function listOrderItems(
 	}));
 }
 
+/** An order as its page shows it: its order items, digital sales included, its shipments, oldest first, and what its
+ * order items add up to, in the order's one currency. Null once Bandcamp no longer returns it. */
+export async function loadOrder(db: Db, paymentId: number) {
+	const items = await listOrderItems(db, { paymentId });
+
+	if (items.length === 0) {
+		return null;
+	}
+
+	const shipments = await db.select<Shipment[]>(
+		'SELECT carrier, tracking_code, tracking_url, ship_date FROM shipments WHERE payment_id = ? ORDER BY ship_date, id',
+		[paymentId],
+	);
+
+	// A digital sale has no shipping
+	const sum = (amount: (row: OrderRow) => number | null) =>
+		items.reduce((total, row) => total + (amount(row) ?? 0), 0);
+
+	return {
+		items,
+		shipments,
+		amounts: {
+			subtotal: sum((row) => row.sub_total),
+			shipping: sum((row) => row.shipping),
+			tax: sum((row) => row.tax),
+			total: sum((row) => row.order_total),
+			discountCodes: [...new Set(items.map((row) => row.discount_code).filter(Boolean))],
+		},
+	};
+}
+
+export type Order = NonNullable<Awaited<ReturnType<typeof loadOrder>>>;
+
 /** Sorted rows split by the year their date shows, in the system's time zone, keeping their order within each year.
  * Newest year first, unless sorted by date ascending. */
 export function byYear<Row extends { order_date: string }>(rows: Row[], sort: Sort) {

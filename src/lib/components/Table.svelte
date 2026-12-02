@@ -47,6 +47,7 @@
 		cell,
 		foot,
 		actions,
+		onopen,
 		headTop = '0px',
 	}: {
 		/** The table's accessible name. */
@@ -63,18 +64,22 @@
 		selectable?: (row: Row) => boolean;
 		/** Names a row for its checkbox, such as by its item. */
 		rowName?: (row: Row) => string;
-		/** Set by clicking a heading: the same one flips the direction, another sorts ascending. */
-		sort: TableSort<Key>;
+		/** Set by clicking a heading: the same one flips the direction, another sorts ascending. Without it, the headings are
+		 * plain text. */
+		sort?: TableSort<Key>;
 		cell: Snippet<[Row, Key]>;
 		/** A footer row's cell in each column, such as a total. Without it, there's no footer. */
 		foot?: Snippet<[Key]>;
 		/** The last cell, which holds the flyout trigger. */
 		actions?: Snippet<[Row]>;
+		/** Run on a click anywhere in a row but on its controls and checkbox. Mouse only: a link in a cell does the same for
+		 * the keyboard. */
+		onopen?: (row: Row) => void;
 		/** Where the heading row sticks while the rows scroll under it, such as below a pinned block. A CSS length. */
 		headTop?: string;
 	} = $props();
 
-	const direction = $derived(sort.ascending ? 'ascending' : 'descending');
+	const direction = $derived(sort?.ascending ? 'ascending' : 'descending');
 
 	/** The rows shown that can be ticked, by key. */
 	const selectableKeys = $derived(rows.filter(selectable).map(key));
@@ -98,15 +103,19 @@
 				</th>
 			{/if}
 			{#each columns as column (column.key)}
-				<th class={{ numeric: column.numeric, grow: column.grow }} aria-sort={sort.column === column.key ? direction : undefined}>
-					<button type="button" class="plain sort" onclick={() => {
-						sort = { column: column.key, ascending: sort.column === column.key ? !sort.ascending : true };
-					}}>
+				<th class={{ numeric: column.numeric, grow: column.grow }} aria-sort={sort?.column === column.key ? direction : undefined}>
+					{#if sort}
+						<button type="button" class="plain sort" onclick={() => {
+							sort = { column: column.key, ascending: sort?.column === column.key ? !sort.ascending : true };
+						}}>
+							{column.label}
+							{#if sort.column === column.key}
+								<span aria-hidden="true">{sort.ascending ? '↑' : '↓'}</span>
+							{/if}
+						</button>
+					{:else}
 						{column.label}
-						{#if sort.column === column.key}
-							<span aria-hidden="true">{sort.ascending ? '↑' : '↓'}</span>
-						{/if}
-					</button>
+					{/if}
 				</th>
 			{/each}
 			{#if actions}
@@ -117,7 +126,13 @@
 	<tbody>
 		{#each rows as row, i (key(row))}
 			{@const continued = sameGroup(i, i - 1)}
-			<tr class={{ continues: sameGroup(i, i + 1) }}>
+			<!-- Not from a control, its cell, or the end of a text selection -->
+			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
+			<tr class={{ continues: sameGroup(i, i + 1), opens: onopen }} onclick={onopen && ((event) => {
+				if (!(event.target as Element).closest('a, button, label, td:has(input)') && !getSelection()?.toString()) {
+					onopen(row);
+				}
+			})}>
 				{#if selected}
 					<td>
 						{#if selectable(row)}
@@ -246,6 +261,10 @@
 	td.grow :global(.line) {
 		overflow: hidden;
 		text-overflow: ellipsis;
+	}
+
+	tr.opens {
+		cursor: pointer;
 	}
 
 	.sort {

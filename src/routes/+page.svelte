@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import Flyout from '#lib/components/Flyout.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
@@ -21,7 +22,7 @@
 	} from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
-	import { goto } from '$app/navigation';
+	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 
 	const columns: TableColumn<SortColumn>[] = [
@@ -36,27 +37,39 @@
 
 	const paymentStates: PaymentState[] = ['pending', 'paid', 'failed', 'refunded'];
 
-	/** Opens on every order item, or on the order or band the palette opened. The open orders table shows the work to do. */
+	/** Opens on every order item, or on the band the palette opened. The open orders table shows the work to do. */
 	function opened(params: Pick<URLSearchParams, 'get'>): Filters {
-		const order = params.get('order');
 		const band = params.get('band');
-
-		if (order) {
-			return { paymentId: Number(order) };
-		}
 
 		return band ? { bandId: Number(band) } : {};
 	}
 
 	let filters = $state<Filters>(opened(page.url.searchParams));
 
-	// The palette opens another order on this same page, which doesn't mount it again
+	// The palette opens another band on this same page, which doesn't mount it again
 	$effect(() => {
 		filters = opened(page.url.searchParams);
 	});
 
 	let sort = $state(defaultSort);
 	let rows = $state<OrderRow[]>([]);
+
+	/** Where <main> was scrolled to when an order page was opened, until the rows are back to scroll to it. */
+	let restoredScroll: number | undefined;
+
+	// Going back from an order page shows the table as it was left
+	snapshot({
+		capture: () => ({
+			filters: $state.snapshot(filters),
+			sort: $state.snapshot(sort),
+			scroll: pinned?.closest('main')?.scrollTop ?? 0,
+		}),
+		restore: ({ filters: left, sort: leftSort, scroll }) => {
+			filters = left;
+			sort = leftSort;
+			restoredScroll = scroll;
+		},
+	});
 
 	/** Physical order items still to ship, in a table of their own above the years, which show the rest. */
 	const isOpen = (row: OrderRow) => !row.digital && !row.ship_date;
@@ -119,9 +132,19 @@
 		syncing.version;
 
 		listOrderItems(db, query, order)
-			.then((loaded) => {
-				if (current === latest) {
-					rows = loaded;
+			.then(async (loaded) => {
+				if (current !== latest) {
+					return;
+				}
+
+				rows = loaded;
+
+				if (restoredScroll !== undefined) {
+					const scroll = restoredScroll;
+
+					restoredScroll = undefined;
+					await tick();
+					pinned?.closest('main')?.scrollTo({ top: scroll });
 				}
 			})
 			.catch(errors.report);
@@ -343,12 +366,9 @@
 
 	<div class="count">
 		<p role="status">
-			{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}{#if filters.paymentId !== undefined} of order {filters.paymentId}{/if}{#if selectedRows.length > 0}, {formatNumber(selectedRows.length)} selected{/if}
+			{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}{#if selectedRows.length > 0}, {formatNumber(selectedRows.length)} selected{/if}
 		</p>
 		<div class="buttons">
-			{#if filters.paymentId !== undefined}
-				<button type="button" onclick={() => goto('/')}>Show all</button>
-			{/if}
 			{#if selectedRows.length > 0}
 				<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
 				<button type="button" onclick={(event) => {
@@ -371,7 +391,8 @@
 		{/if}
 	{:else if column === 'item'}
 		{@const name = splitItemName(row.item_name, row.artist)}
-		<div class="line">{name.title}{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
+		<!-- The keyboard's way to the order page, which a click anywhere in the row opens too -->
+		<div class="line"><a href="/order?id={row.payment_id}">{name.title}</a>{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
 		{#if name.artist}
 			<div class="line muted">{name.artist}</div>
 		{/if}
@@ -455,6 +476,7 @@
 		{cell}
 		foot={section.total ? foot : undefined}
 		{actions}
+		onopen={(row) => goto(`/order?id=${row.payment_id}`)}
 		headTop="calc({pinnedHeight + headingHeight}px - var(--gutter))"
 	/>
 {/each}

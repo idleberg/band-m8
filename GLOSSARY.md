@@ -22,6 +22,10 @@ _Avoid_: Line item, sale item, order line
 An order item with nothing to ship: an album or track download, from the sales report. Shows in Orders with "—" under Shipped, and is never marked shipped.
 _Avoid_: Download, digital order, digital item
 
+**Order page**:
+The page showing one whole order: its buyer, ship-to address, every order item, digital sales included, its amounts and its shipments. Opened from an order item in the Orders table or from the palette; going back returns to the table as it was left.
+_Avoid_: Order details, order view, order screen
+
 **Shipment**:
 App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.
 _Avoid_: Tracking, delivery, parcel

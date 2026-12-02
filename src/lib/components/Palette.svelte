@@ -93,7 +93,7 @@
 		switch (entry.kind) {
 			case 'order':
 				return [
-					{ label: 'Open', run: () => goto(`/?order=${entry.paymentId}`) },
+					{ label: 'Open', run: () => goto(`/order?id=${entry.paymentId}`) },
 					{
 						label: 'Mark shipped',
 						run: () => {
