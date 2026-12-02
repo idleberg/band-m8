@@ -53,5 +53,17 @@ See `GLOSSARY.md` for the terms used here and `docs/adr/` for the decisions behi
 - Whether `getOrders` without `start_time` returns the whole history
 - How `updateQuantities` rejects an edit whose `quantity_sold` is out of date. The Merch tab doesn't depend on it: an edit stops itself when a re-sync shows the numbers changed (issue 06)
 - Bandcamp's rate limits
-- Whether a label's member bands need calls of their own
 - Whether a client's grant ever expires or can be revoked. A client with an active grant gets no new token from its ID and secret ("multiple active grants"), so connecting again after Disconnect may fail (see issue 02).
+
+### Sales Report
+
+Checked on 2 December 2026 (digital sales issue 01) against one label with one member band: 85 order items and 144 report rows from 2015 to 2026. The check called get-only endpoints only and printed counts, not buyer details.
+
+- **IDs match.** Every `package` row's `bandcamp_transaction_id` is an order's `payment_id`, and its `bandcamp_transaction_item_id` is that order item's `sale_item_id` (76 of 76). No digital row's IDs match any order's `payment_id` or `sale_item_id`, so digital rows don't clash with order items. Transaction item IDs are unique within the report.
+- **Mixed carts are unverified.** No transaction in this history has both `package` and digital rows, so whether a mixed cart shares one transaction ID is still open.
+- **Item types:** `package` 76, `album` 47, `track` 20, `bundle` 1. `bundle` is digital too, so a digital sale is any row that isn't `package`.
+- **Dates** look like `08 Jan 2026 17:50:43 GMT`, the same format and the same value as the matching order's `order_date`. Rows come sorted by date, oldest first.
+- **Refunds and pending payments don't show.** The 4 refunded and 1 pending order items appear as ordinary rows with positive amounts. No row has a negative amount, and `bandcamp_related_transaction_id` is always `null`. The report has no payment state, so a refunded or pending digital sale looks paid. Only `get_orders` tells, and only for physical items.
+- **A label's report leaves out its member bands.** `get_orders` for the label returns the member band's order items (9, from 2021 and 2022), but the label's report has none of them. With `member_band_id`, the report returns no rows, and with the member's own `band_id`, it errors ("Something's not quite right here"). So the member band's digital sales can't be fetched, and orders remain the only source of physical sales.
+- **Whole history in one call works:** 144 rows in 2 to 3 seconds, starting from `2000-01-01 00:00:00`. Generating and fetching wasn't needed.
+- Some rows have `paid_to` "collected to cover your revenue share balance", with `amount_you_received` 0 and a positive `net_amount`.
