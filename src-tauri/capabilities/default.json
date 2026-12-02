@@ -7,6 +7,7 @@
 		"core:default",
 		"core:window:allow-set-theme",
 		"core:webview:allow-print",
+		"core:webview:allow-set-webview-zoom",
 		"sql:default",
 		"sql:allow-execute",
 		"opener:default",
