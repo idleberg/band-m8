@@ -564,6 +564,15 @@ export async function listOrderItems(
 	}));
 }
 
+/** Sorted rows split by the year their date shows, in the system's time zone, keeping their order within each year.
+ * Newest year first, unless sorted by date ascending. */
+export function byYear<Row extends { order_date: string }>(rows: Row[], sort: Sort) {
+	const years = [...Map.groupBy(rows, (row) => new Date(row.order_date).getFullYear())];
+	const ascending = sort.column === 'date' && sort.ascending;
+
+	return years.sort(([a], [b]) => (ascending ? a - b : b - a));
+}
+
 /** What the band and ship-to country filters offer, by name. */
 export async function filterOptions(db: Db) {
 	const [bands, countries] = await Promise.all([

@@ -1,6 +1,7 @@
 import type Bandcamp from '@nutriot/bandcamp-api';
 import { describe, expect, it } from 'vitest';
 import {
+	byYear,
 	check,
 	checkDue,
 	deleteMirrored,
@@ -787,5 +788,43 @@ describe('item names', () => {
 		{ name: 'Night Moves by The Band', artist: '' },
 	])('keeps $name whole when it doesn\'t end in " by $artist"', ({ name, artist }) => {
 		expect(splitItemName(name, artist)).toEqual({ title: name, artist: null });
+	});
+});
+
+describe('years', () => {
+	// Midsummer, so the year is the same in every time zone
+	const row = (year: number, name: string) => ({ order_date: `${year}-06-15T12:00:00.000Z`, name });
+	const names = (years: ReturnType<typeof byYear<{ order_date: string; name: string }>>) =>
+		years.map(([year, rows]) => [year, rows.map((r) => r.name)]);
+
+	it('puts the newest year first when sorted by date descending', () => {
+		const rows = [row(2026, 'a'), row(2026, 'b'), row(2025, 'c')];
+
+		expect(names(byYear(rows, { column: 'date', ascending: false }))).toEqual([
+			[2026, ['a', 'b']],
+			[2025, ['c']],
+		]);
+	});
+
+	it('puts the oldest year first when sorted by date ascending', () => {
+		const rows = [row(2025, 'c'), row(2026, 'a'), row(2026, 'b')];
+
+		expect(names(byYear(rows, { column: 'date', ascending: true }))).toEqual([
+			[2025, ['c']],
+			[2026, ['a', 'b']],
+		]);
+	});
+
+	it("keeps the newest year first under another column's sort, sorting within each year", () => {
+		const rows = [row(2024, 'a'), row(2026, 'b'), row(2024, 'c'), row(2026, 'd')];
+
+		expect(names(byYear(rows, { column: 'buyer', ascending: true }))).toEqual([
+			[2026, ['b', 'd']],
+			[2024, ['a', 'c']],
+		]);
+	});
+
+	it('has no years without rows', () => {
+		expect(byYear([], { column: 'date', ascending: false })).toEqual([]);
 	});
 });

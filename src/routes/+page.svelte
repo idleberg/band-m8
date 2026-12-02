@@ -7,6 +7,7 @@
 	import { errors } from '#lib/errors.svelte';
 	import { formatDate, formatMoney, formatNumber } from '#lib/format';
 	import {
+		byYear,
 		defaultSort,
 		type Filters,
 		filterOptions,
@@ -55,6 +56,7 @@
 
 	let sort = $state(defaultSort);
 	let rows = $state<OrderRow[]>([]);
+	const years = $derived(byYear(rows, sort));
 	let options = $state<Awaited<ReturnType<typeof filterOptions>>>({ bands: [], countries: [] });
 
 	/** Ticked order items, by sale item ID. Only those shown are shipped in bulk. */
@@ -192,63 +194,70 @@
 	</div>
 </div>
 
-<Table
-	label="Orders"
-	{columns}
-	{rows}
-	key={(row) => row.sale_item_id}
-	group={(row) => row.payment_id}
-	{selected}
-	rowName={itemName}
-	bind:sort
->
-	{#snippet cell(row, column)}
-		{#if column === 'date'}
-			{formatDate(row.order_date)}
-		{:else if column === 'buyer'}
-			{row.buyer_name}
-		{:else if column === 'item'}
-			{@const name = splitItemName(row.item_name, row.artist)}
-			<div class="line">{name.title}{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
-			{#if name.artist}
-				<div class="line muted">{name.artist}</div>
-			{/if}
-		{:else if column === 'quantity'}
-			{formatNumber(row.quantity)}
-		{:else if column === 'amount'}
-			{formatMoney(row.order_total, row.currency)}
-		{:else if column === 'payment'}
-			{row.payment_state}
-		{:else if column === 'shipped'}
-			{#if !row.ship_date}
-				no
-			{:else}
-				{formatDate(row.ship_date)}
-				<!-- Shipped on bandcamp.com, it has no shipment -->
-				{#if row.shipment}
-					{row.shipment.carrier}
-					{#if row.shipment.tracking_url}
-						<a href={row.shipment.tracking_url} target="_blank" rel="noreferrer">{row.shipment.tracking_code ?? 'tracking'}</a>
-					{:else}
-						{row.shipment.tracking_code}
-					{/if}
+{#snippet cell(row: OrderRow, column: SortColumn)}
+	{#if column === 'date'}
+		{formatDate(row.order_date)}
+	{:else if column === 'buyer'}
+		{row.buyer_name}
+	{:else if column === 'item'}
+		{@const name = splitItemName(row.item_name, row.artist)}
+		<div class="line">{name.title}{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
+		{#if name.artist}
+			<div class="line muted">{name.artist}</div>
+		{/if}
+	{:else if column === 'quantity'}
+		{formatNumber(row.quantity)}
+	{:else if column === 'amount'}
+		{formatMoney(row.order_total, row.currency)}
+	{:else if column === 'payment'}
+		{row.payment_state}
+	{:else if column === 'shipped'}
+		{#if !row.ship_date}
+			no
+		{:else}
+			{formatDate(row.ship_date)}
+			<!-- Shipped on bandcamp.com, it has no shipment -->
+			{#if row.shipment}
+				{row.shipment.carrier}
+				{#if row.shipment.tracking_url}
+					<a href={row.shipment.tracking_url} target="_blank" rel="noreferrer">{row.shipment.tracking_code ?? 'tracking'}</a>
+				{:else}
+					{row.shipment.tracking_code}
 				{/if}
 			{/if}
 		{/if}
-	{/snippet}
-	{#snippet actions(row)}
-		<Flyout>
-			<button type="button" role="menuitem" onclick={() => {
-				shipping = [{ paymentId: row.payment_id, name: `${row.buyer_name}'s order` }];
-			}}>Mark order shipped</button>
-			<button type="button" role="menuitem" onclick={() => {
-				shipping = [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: itemName(row) }];
-			}}>Mark item shipped</button>
-			<button type="button" role="menuitem" onclick={() => copy(row.buyer_email, 'Buyer email')}>Copy buyer email</button>
-			<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}>Copy address</button>
-		</Flyout>
-	{/snippet}
-</Table>
+	{/if}
+{/snippet}
+
+{#snippet actions(row: OrderRow)}
+	<Flyout>
+		<button type="button" role="menuitem" onclick={() => {
+			shipping = [{ paymentId: row.payment_id, name: `${row.buyer_name}'s order` }];
+		}}>Mark order shipped</button>
+		<button type="button" role="menuitem" onclick={() => {
+			shipping = [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: itemName(row) }];
+		}}>Mark item shipped</button>
+		<button type="button" role="menuitem" onclick={() => copy(row.buyer_email, 'Buyer email')}>Copy buyer email</button>
+		<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}>Copy address</button>
+	</Flyout>
+{/snippet}
+
+<!-- One table per year, sharing one sort -->
+{#each years as [year, yearRows] (year)}
+	<h2>{year}</h2>
+	<Table
+		label="Orders {year}"
+		{columns}
+		rows={yearRows}
+		key={(row) => row.sale_item_id}
+		group={(row) => row.payment_id}
+		{selected}
+		rowName={itemName}
+		bind:sort
+		{cell}
+		{actions}
+	/>
+{/each}
 
 {#if shipping}
 	<ShipmentDialog orders={shipping} onclose={(shipped) => {
@@ -311,5 +320,11 @@
 
 	.muted {
 		color: var(--muted);
+	}
+
+	h2 {
+		margin: 1rem 0 0.5rem;
+		font-size: 1.25rem;
+		text-transform: var(--case);
 	}
 </style>
