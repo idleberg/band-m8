@@ -219,9 +219,10 @@
 		vertical-align: baseline;
 	}
 
-	/* Below the last row's line, set apart by weight rather than a line of its own */
+	/* Set apart by weight and the same solid line as under the head, which replaces the last row's dashed one */
 	tfoot td {
 		background: none;
+		box-shadow: inset 0 1px currentColor;
 		font-weight: 700;
 	}
 
@@ -239,6 +240,10 @@
 	th:last-child,
 	td:last-child {
 		padding-right: 0;
+	}
+
+	table:has(tfoot) tbody tr:last-child td {
+		background: none;
 	}
 
 	/* Right-aligned, so digits line up */

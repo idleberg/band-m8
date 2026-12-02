@@ -61,6 +61,11 @@
 		no-repeat;
 }
 
+/* The footer has none below it, as in Base. More specific than the rule above and Base's own for the footer. */
+:root[data-skin="helvetic"] tfoot > tr > td {
+	background: none;
+}
+
 /* Destructive buttons, like Disconnect, turn red on hover, keeping their usual border. White on the accent is 5.9:1. */
 :root[data-skin="helvetic"] button.destructive:hover:not(:disabled) {
 	background: var(--accent);
