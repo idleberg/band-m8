@@ -210,7 +210,7 @@
 		}
 
 		const tables = [...main.querySelectorAll('table')];
-		const cells = tables.flatMap((table) => [...(table.tHead?.rows[0]?.cells ?? [])]);
+		const headings = tables.flatMap((table) => [...(table.tHead?.rows[0]?.cells ?? [])]);
 		const heads = tables.map((table) =>
 			[...(table.tHead?.rows[0]?.cells ?? [])].filter((cell) => !cell.classList.contains('grow')),
 		);
@@ -220,7 +220,7 @@
 			table.style.tableLayout = '';
 		}
 
-		for (const cell of cells) {
+		for (const cell of headings) {
 			cell.style.width = '';
 		}
 
@@ -239,7 +239,7 @@
 		}
 
 		// In fixed layout, the item column takes what's left without a width of its own
-		for (const cell of cells) {
+		for (const cell of headings) {
 			if (cell.classList.contains('grow')) {
 				cell.style.width = 'auto';
 			}
@@ -429,7 +429,7 @@
 {#each sections as section (section.name)}
 	<!-- Amounts one line per currency -->
 	{#snippet foot(column: SortColumn)}
-		{#if column === 'item'}
+		{#if column === 'date'}
 			Total
 		{:else if column === 'quantity'}
 			{formatNumber(section.total?.quantity ?? 0)}
