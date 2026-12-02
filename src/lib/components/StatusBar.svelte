@@ -35,6 +35,7 @@
 	import { getVersion } from '@tauri-apps/api/app';
 	import { errors } from '#lib/errors.svelte';
 	import { network } from '#lib/network.svelte';
+	import { session } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
 
 	const text = $derived(statusText({ task: syncing.task, online: network.online, lastCheck: syncing.lastCheck }));
@@ -48,7 +49,7 @@
 		.catch(errors.report);
 </script>
 
-<footer>
+<footer class:disconnected={!session.connected}>
 	<!-- Spins while a sync runs, so it doubles as the sync's progress indicator -->
 	<button type="button" class="plain" class:spinning={syncing.task === 'sync'} aria-label="Sync now" title="Sync now" disabled={syncing.disabled} onclick={() => syncing.run()}>
 		<!-- Feather's refresh-cw -->
@@ -57,7 +58,13 @@
 			<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
 		</svg>
 	</button>
-	<span aria-live="polite">{text}</span>
+	<span aria-live="polite">
+		{#if session.connected}
+			{text}
+		{:else}
+			Bandcamp isn't connected. <a href="/settings">Connect it in Settings</a>
+		{/if}
+	</span>
 	{#if version}
 		<span class="version">Version {version}</span>
 	{/if}
@@ -76,6 +83,12 @@
 		padding: 0 1rem;
 		background: var(--status);
 		color: white;
+	}
+
+	/* Not connected: red like the error banner, and the pale text turns white to hold its contrast on it */
+	footer.disconnected {
+		background: var(--accent);
+		--on-status: white;
 	}
 
 	/* Borderless, so it reads as part of the bar. Pale, and white on hover, like the tabs. */

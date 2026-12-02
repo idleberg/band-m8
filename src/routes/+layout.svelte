@@ -5,8 +5,11 @@
 	import Palette from '#lib/components/Palette.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import UpdateBanner from '#lib/components/UpdateBanner.svelte';
+	import Welcome from '#lib/components/Welcome.svelte';
 	import { backUp } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
+	import { session } from '#lib/session';
+	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
 	import { updates } from '#lib/updates.svelte';
 	import { afterNavigate, goto, onNavigate } from '$app/navigation';
@@ -19,6 +22,9 @@
 
 	/** The tab marked current: an order belongs to Orders, so its page keeps that tab underlined. */
 	const tab = $derived(pathname === '/order' ? '/' : pathname);
+
+	/** The first launch: nothing connected and nothing ever synced, so the tabs and status bar have nothing to show. */
+	const welcome = $derived(!(session.connected || syncing.lastCheck));
 
 	const tabs = [
 		['/', 'Orders'],
@@ -92,25 +98,31 @@
 	</p>
 {/if}
 
-<nav>
-	{#each tabs as [path, label] (path)}
-		<button type="button" class="plain"
-			aria-current={tab === path ? 'page' : undefined}
-			onclick={() => pathname !== path && goto(path, { reset: false })}
-		>{label}{#if tab === path}<span class="underline"></span>{/if}</button>
-	{/each}
-</nav>
+{#if welcome}
+	<Welcome />
+{:else}
+	<nav>
+		{#each tabs as [path, label] (path)}
+			<button type="button" class="plain"
+				aria-current={tab === path ? 'page' : undefined}
+				onclick={() => pathname !== path && goto(path, { reset: false })}
+			>{label}{#if tab === path}<span class="underline"></span>{/if}</button>
+		{/each}
+	</nav>
 
-<UpdateBanner />
+	<UpdateBanner />
 
-<main>
-	{@render children()}
-</main>
+	<main>
+		{@render children()}
+	</main>
 
-<StatusBar />
+	<StatusBar />
+{/if}
 
 <!-- Opened with ⌘P / Ctrl+P from any tab, or ⇧⌘P / Ctrl+Shift+P for the commands -->
-<Palette />
+{#if !welcome}
+	<Palette />
+{/if}
 
 <!-- Asks before a destructive action, one question at a time -->
 <ConfirmDialog />

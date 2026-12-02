@@ -17,7 +17,7 @@ import { syncing } from '#lib/syncing.svelte';
 // See: https://v2.tauri.app/start/frontend/sveltekit/ for more info
 export const ssr = false;
 
-/** Runs once at launch. Without credentials the app opens Settings, where Connect is. A keychain that can't be read
+/** Runs once at launch. The very first launch shows the welcome view, where Connect is. Without credentials after that, the app opens Settings. A keychain that can't be read
  * leaves the app disconnected, with the error in the banner, rather than without a page. Connected, a sync starts in
  * the background, and the tables show the local copy meanwhile. */
 export const load = async ({ untrack, url }) => {
@@ -29,7 +29,7 @@ export const load = async ({ untrack, url }) => {
 
 	syncing.run();
 
-	if (!session.connected && untrack(() => url.pathname) !== '/settings') {
+	if (!session.connected && syncing.lastCheck && untrack(() => url.pathname) !== '/settings') {
 		redirect(307, '/settings');
 	}
 };
