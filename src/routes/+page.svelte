@@ -322,7 +322,7 @@
 		{row.payment_state}
 	{:else if column === 'shipped'}
 		{#if row.digital}
-			digital
+			—
 		{:else if !row.ship_date}
 			no
 		{:else}
