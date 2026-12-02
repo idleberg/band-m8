@@ -10,8 +10,8 @@ const isoDay = (date: Date) =>
 		.toISOString()
 		.slice(0, 10);
 
-/** As `YYYY-MM-DD`, whatever the locale, so dates line up and sort as text. */
-export const formatDate = (iso: string) => isoDay(new Date(iso));
+/** As `YYYY/MM/DD`, whatever the locale, so dates line up and sort as text. */
+export const formatDate = (iso: string) => isoDay(new Date(iso)).replaceAll('-', '/');
 
 export const formatNumber = (value: number) => numbers.format(value);
 

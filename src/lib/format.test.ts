@@ -3,7 +3,7 @@ import { formatDate, formatMoney } from './format';
 
 describe('formatDate', () => {
 	it("shows the system's day as YYYY-MM-DD", () => {
-		expect(formatDate(new Date(2026, 0, 2, 23, 30).toISOString())).toBe('2026-01-02');
+		expect(formatDate(new Date(2026, 0, 2, 23, 30).toISOString())).toBe('2026/01/02');
 	});
 });
 
