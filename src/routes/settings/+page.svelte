@@ -2,11 +2,16 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import {
 		deleteLearnedAbbreviation,
+		deleteSellerDetails,
 		deleteShipment,
 		exportAppOwned,
 		importAppOwned,
 		orphans,
+		type SellerDetails,
+		saveSellerDetails,
+		sellerDetails,
 	} from '#lib/appOwned';
+	import type { Band } from '#lib/bandcamp.svelte';
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
@@ -59,20 +64,39 @@
 		}
 	}
 
-	/** The listed orphans, loaded again whenever the database changed. */
-	let found = $state<Awaited<ReturnType<typeof orphans>>>({ shipments: [], learnedAbbreviations: [] });
-	const orphanCount = $derived(found.shipments.length + found.learnedAbbreviations.length);
+	/** The listed orphans and the saved seller details by band, loaded again whenever the database changed. */
+	let found = $state<Awaited<ReturnType<typeof orphans>>>({
+		shipments: [],
+		learnedAbbreviations: [],
+		sellerDetails: [],
+	});
+	const orphanCount = $derived(
+		found.shipments.length + found.learnedAbbreviations.length + found.sellerDetails.length,
+	);
+	let saved = $state<Record<number, SellerDetails>>({});
 
 	$effect(() => {
 		// biome-ignore lint/suspicious/noUnusedExpressions: read so the list reloads after each sync, import or deletion
 		syncing.version;
 
-		orphans(db)
-			.then((loaded) => {
+		Promise.all([orphans(db), sellerDetails(db)])
+			.then(([loaded, details]) => {
 				found = loaded;
+				saved = Object.fromEntries(details.map((band) => [band.band_id, band]));
 			})
 			.catch(errors.report);
 	});
+
+	/** A band's seller details as saved, or, until they are, its name and nothing else. */
+	const detailsOf = (band: Band): SellerDetails =>
+		saved[band.band_id] ?? { band_id: band.band_id, name: band.name, address: '', footer: '' };
+
+	function setDetail(band: Band, field: 'name' | 'address' | 'footer', value: string) {
+		const details = { ...detailsOf(band), [field]: value };
+
+		saved[band.band_id] = details;
+		run(() => saveSellerDetails(db, details));
+	}
 
 	let picker: HTMLInputElement;
 
@@ -209,6 +233,33 @@
 			</form>
 		{/if}
 	</section>
+	{#if session.connected && session.bands.length > 0}
+		<section class="seller">
+			<h2>Seller details</h2>
+			{#each session.bands as band (band.band_id)}
+				{@const details = detailsOf(band)}
+				{@const id = `seller-${band.band_id}`}
+				<section>
+					<h3>{band.name}</h3>
+					<dl>
+						<dt><label for="{id}-name">Name</label></dt>
+						<dd>
+							<input id="{id}-name" autocomplete="off" value={details.name} onchange={(event) => setDetail(band, 'name', event.currentTarget.value)} />
+						</dd>
+						<dt><label for="{id}-address">Address</label></dt>
+						<dd>
+							<textarea id="{id}-address" rows="4" value={details.address} onchange={(event) => setDetail(band, 'address', event.currentTarget.value)}></textarea>
+						</dd>
+						<dt><label for="{id}-footer">Footer</label></dt>
+						<dd>
+							<textarea id="{id}-footer" rows="2" value={details.footer} onchange={(event) => setDetail(band, 'footer', event.currentTarget.value)}></textarea>
+							<span class="muted">a tax note, a thank-you or terms</span>
+						</dd>
+					</dl>
+				</section>
+			{/each}
+		</section>
+	{/if}
 	<section>
 		<h2>Data</h2>
 		<dl>
@@ -231,7 +282,7 @@
 					<button type="button" disabled={busy} onclick={() => picker.click()}>Import…</button>
 				</div>
 				<input type="file" accept=".json,application/json" hidden bind:this={picker} onchange={importData} />
-				<span class="muted">shipments and learned abbreviations, as JSON. The database is also copied daily, the last 7 kept.</span>
+				<span class="muted">shipments, learned abbreviations and seller details, as JSON. The database is also copied daily, the last 7 kept.</span>
 			</dd>
 			<dt>Orphans</dt>
 			<dd>
@@ -249,6 +300,13 @@
 									<span class="muted">{[shipment.carrier, shipment.tracking_code].filter(Boolean).join(' ')}</span>
 								</span>
 								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteShipment(db, shipment.id))}>Delete</button>
+							</li>
+						{/each}
+						{#each found.sellerDetails as details (details.band_id)}
+							{@const name = `Seller details “${details.name}”`}
+							<li>
+								<span>{name} <span class="muted">band {details.band_id}</span></span>
+								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteSellerDetails(db, details.band_id))}>Delete</button>
 							</li>
 						{/each}
 						{#each found.learnedAbbreviations as learned (learned.input)}
@@ -290,6 +348,12 @@
 		margin-top: 1rem;
 	}
 
+	h3 {
+		grid-column: 1 / -1;
+		margin: 0;
+		font-size: 1rem;
+	}
+
 	dt,
 	label {
 		text-transform: var(--case);
@@ -322,8 +386,11 @@
 		align-items: baseline;
 	}
 
-	form input {
-		max-width: 40ch;
+	form input,
+	.seller input,
+	.seller textarea {
+		width: 40ch;
+		max-width: 100%;
 		border: none;
 		border-bottom: 1px solid currentColor;
 		padding: 0;

@@ -34,6 +34,10 @@ _Avoid_: Delivery note, dispatch note, pick list
 App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.
 _Avoid_: Tracking, delivery, parcel
 
+**Seller details**:
+App-owned record of who a band sells as: a name, an address and a free-text footer, such as a tax note, a thank-you or terms. Set per band in Settings, where the name starts as the band's name and any of them can be left empty. Printed as the packing slip's sender and on the receipt.
+_Avoid_: Business details, company details, letterhead
+
 **Merch item**:
 A physical item a band sells, such as a record or a T-shirt, with its price and stock.
 _Avoid_: Package, product, article

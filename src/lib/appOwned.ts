@@ -10,11 +10,35 @@ export interface LearnedAbbreviation {
 	entry: string;
 }
 
+/** Who a band's receipts and packing slips are from. A band without them prints with its own name. */
+export interface SellerDetails {
+	band_id: number;
+	name: string;
+	address: string;
+	footer: string;
+}
+
+/** Every band's seller details that were saved, orphans included. */
+export const sellerDetails = (db: Db) =>
+	db.select<SellerDetails[]>(
+		'SELECT band_id, name, address, footer FROM seller_details ORDER BY band_id',
+	);
+
+/** Sets a band's seller details, from Settings. */
+export async function saveSellerDetails(db: Db, details: SellerDetails) {
+	await db.execute(
+		`INSERT INTO seller_details (band_id, name, address, footer) VALUES (?, ?, ?, ?)
+		ON CONFLICT (band_id) DO UPDATE SET name = excluded.name, address = excluded.address, footer = excluded.footer`,
+		[details.band_id, details.name, details.address, details.footer],
+	);
+}
+
 /** Everything only Band M8 holds (ADR 0003), as Settings exports it. */
 export interface AppOwned {
-	version: 1;
+	version: 2;
 	shipments: ExportedShipment[];
 	learned_abbreviations: LearnedAbbreviation[];
+	seller_details: SellerDetails[];
 }
 
 /** The shipments with their order items, oldest first. */
@@ -37,9 +61,10 @@ export async function exportAppOwned(db: Db): Promise<AppOwned> {
 	);
 
 	return {
-		version: 1,
+		version: 2,
 		shipments: (await listShipments(db)).map(({ id: _, ...shipment }) => shipment),
 		learned_abbreviations: learned,
+		seller_details: await sellerDetails(db),
 	};
 }
 
@@ -72,31 +97,54 @@ const isAbbreviation = (value: unknown) => {
 	return typeof input === 'string' && typeof entry === 'string';
 };
 
-/** Whether a file read for import is an export this version can read. */
-function isAppOwned(data: unknown): data is AppOwned {
-	const { version, shipments, learned_abbreviations } = (data ?? {}) as Partial<
-		Record<keyof AppOwned, unknown>
-	>;
+const isSellerDetails = (value: unknown) => {
+	const details = (value ?? {}) as Partial<Record<keyof SellerDetails, unknown>>;
 
 	return (
-		version === 1 &&
+		isId(details.band_id) &&
+		typeof details.name === 'string' &&
+		typeof details.address === 'string' &&
+		typeof details.footer === 'string'
+	);
+};
+
+/** An export as read for import. Version 1 came before seller details. */
+type Imported = Omit<AppOwned, 'version' | 'seller_details'> & {
+	version: 1 | 2;
+	seller_details?: SellerDetails[];
+};
+
+/** Whether a file read for import is an export this version can read. */
+function isAppOwned(data: unknown): data is Imported {
+	const {
+		version,
+		shipments,
+		learned_abbreviations,
+		seller_details: details = [],
+	} = (data ?? {}) as Partial<Record<keyof AppOwned, unknown>>;
+
+	return (
+		(version === 1 || version === 2) &&
 		Array.isArray(shipments) &&
 		shipments.every(isShipment) &&
 		Array.isArray(learned_abbreviations) &&
-		learned_abbreviations.every(isAbbreviation)
+		learned_abbreviations.every(isAbbreviation) &&
+		Array.isArray(details) &&
+		details.every(isSellerDetails)
 	);
 }
 
 /** App-owned data whose mirrored counterpart Bandcamp no longer returns: shipments none of whose order items are
- * mirrored, and learned abbreviations whose palette entry is gone. None before a sync filled the mirror, which a sync
- * does for every band at once or not at all, so nothing turns orphan just because the mirror was deleted. */
+ * mirrored, learned abbreviations whose palette entry is gone, and seller details whose band is. None before a sync
+ * filled the mirror, which a sync does for every band at once or not at all, so nothing turns orphan just because the
+ * mirror was deleted. */
 export async function orphans(db: Db) {
 	const synced = await db.select<unknown[]>(
 		'SELECT 1 FROM bands WHERE synced_at IS NOT NULL LIMIT 1',
 	);
 
 	if (synced.length === 0) {
-		return { shipments: [], learnedAbbreviations: [] };
+		return { shipments: [], learnedAbbreviations: [], sellerDetails: [] };
 	}
 
 	const learnedAbbreviations = await db.select<LearnedAbbreviation[]>(
@@ -115,6 +163,10 @@ export async function orphans(db: Db) {
 			'WHERE NOT EXISTS (SELECT 1 FROM shipment_items i JOIN order_items USING (sale_item_id) WHERE i.shipment_id = s.id)',
 		),
 		learnedAbbreviations,
+		sellerDetails: await db.select<SellerDetails[]>(
+			`SELECT band_id, name, address, footer FROM seller_details WHERE band_id NOT IN (SELECT band_id FROM bands)
+			ORDER BY band_id`,
+		),
 	};
 }
 
@@ -129,6 +181,11 @@ export async function deleteLearnedAbbreviation(db: Db, input: string) {
 	await db.execute('DELETE FROM learned_abbreviations WHERE input = ?', [input]);
 }
 
+/** Deletes an orphan band's seller details from Settings. */
+export async function deleteSellerDetails(db: Db, bandId: number) {
+	await db.execute('DELETE FROM seller_details WHERE band_id = ?', [bandId]);
+}
+
 /** A shipment's fields in a fixed order, so equal shipments compare equal. */
 const same = ({
 	payment_id,
@@ -141,8 +198,8 @@ const same = ({
 	JSON.stringify([payment_id, sale_item_ids, carrier, tracking_code, tracking_url, ship_date]);
 
 /** Adds an export's app-owned data to what's there, so importing the same file twice changes nothing. A learned
- * abbreviation already there keeps its entry, since it was learned later than an export of a backup. A file that isn't
- * a readable export is refused whole. */
+ * abbreviation already there keeps its entry, since it was learned later than an export of a backup, and a band's
+ * seller details already there are kept the same way. A file that isn't a readable export is refused whole. */
 export async function importAppOwned(db: Db, file: string) {
 	let data: unknown;
 
@@ -190,6 +247,13 @@ export async function importAppOwned(db: Db, file: string) {
 		`INSERT INTO learned_abbreviations (input, entry) SELECT value ->> 'input', value ->> 'entry' FROM json_each(?) WHERE true
 		ON CONFLICT (input) DO NOTHING`,
 		[JSON.stringify(data.learned_abbreviations)],
+	);
+
+	await db.execute(
+		`INSERT INTO seller_details (band_id, name, address, footer)
+		SELECT value ->> 'band_id', value ->> 'name', value ->> 'address', value ->> 'footer' FROM json_each(?) WHERE true
+		ON CONFLICT (band_id) DO NOTHING`,
+		[JSON.stringify(data.seller_details ?? [])],
 	);
 
 	await rebuildSearch(db);
