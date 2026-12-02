@@ -7,6 +7,7 @@
 
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { confirm } from '#lib/confirm.svelte';
 	import { db } from '#lib/db';
 	import { today } from '#lib/format';
 	import { network } from '#lib/network.svelte';
@@ -53,9 +54,22 @@
 
 	onMount(() => dialog.showModal());
 
-	/** Bandcamp first: its failure shows here, and the form stays filled so it can be fixed. */
+	/** Asks first, since Bandcamp's web UI can't undo it. Then Bandcamp: its failure shows here, and the form stays filled
+	 * so it can be fixed. */
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
+
+		const many = orders.length > 1;
+		const confirmed = await confirm({
+			title: 'Mark shipped',
+			message: `Mark ${many ? `${orders.length} orders` : 'this order'} as shipped on Bandcamp?${notify ? ' The buyer is notified.' : ''} This can't be undone.`,
+			action: 'Mark shipped',
+		});
+
+		if (!confirmed) {
+			return;
+		}
+
 		failure = '';
 		busy = true;
 
