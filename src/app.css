@@ -6,8 +6,8 @@
 	--ink: light-dark(rgb(20 20 20), rgb(216 216 216));
 	/* Darker and lighter than Rinse M8's, which fall short of 4.5:1 on paper (contrast.test.ts checks them) */
 	--muted: light-dark(rgb(90 90 90), rgb(140 140 140));
-	/* One red for both: white on the error banner is 4.6:1, where a brighter dark red would be 3.1:1 */
-	--accent: rgb(217 56 30);
+	/* One red for both, so white on the error banner reads the same in either appearance */
+	--accent: rgb(210 4 45);
 	--info: light-dark(rgb(30 80 200), rgb(80 140 255));
 	/* The update banner's blue, one for both like the red: white on dark mode's lighter --info would be 3.2:1 */
 	--notice: rgb(30 80 200);

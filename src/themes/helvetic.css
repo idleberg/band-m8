@@ -11,7 +11,7 @@
 	--highlight: var(--indigo);
 	--on-highlight: light-dark(rgb(255 255 255), rgb(20 20 20));
 	/* The toast's green, one for both */
-	--toast: rgb(20 100 50);
+	--toast: rgb(4 210 169);
 }
 
 /* Tabular figures keep dates, amounts and counts in line, whichever font is picked. Form controls inherit the font from
@@ -61,7 +61,7 @@
 		no-repeat;
 }
 
-/* Destructive buttons, like Disconnect, turn red on hover, keeping their usual border. White on the accent is 4.6:1. */
+/* Destructive buttons, like Disconnect, turn red on hover, keeping their usual border. White on the accent is 5.9:1. */
 :root[data-skin="helvetic"] button.destructive:hover:not(:disabled) {
 	background: var(--accent);
 	color: white;
