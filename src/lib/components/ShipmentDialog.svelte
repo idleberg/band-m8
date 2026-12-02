@@ -130,7 +130,7 @@
 			{/if}
 			<div class="buttons">
 				<button type="button" onclick={() => dialog.close()}>Cancel</button>
-				<button type="submit" disabled={busy || blocked !== ''}>Mark shipped</button>
+				<button type="submit" class="primary" disabled={busy || blocked !== ''}>Mark shipped</button>
 			</div>
 		</footer>
 	</form>

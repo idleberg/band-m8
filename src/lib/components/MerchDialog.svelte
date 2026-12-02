@@ -134,7 +134,7 @@
 			{/if}
 			<div class="buttons">
 				<button type="button" onclick={() => dialog.close()}>Cancel</button>
-				<button type="submit" disabled={busy || blocked !== ''}>{changed || failure ? 'Retry' : 'Save'}</button>
+				<button type="submit" class="primary" disabled={busy || blocked !== ''}>{changed || failure ? 'Retry' : 'Save'}</button>
 			</div>
 		</footer>
 	</form>

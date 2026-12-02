@@ -148,7 +148,7 @@
 	<div class="buttons">
 		<button type="button" onclick={() => history.back()}>Back</button>
 		{#if first && physical.length > 0}
-			<button type="button" onclick={(event) => {
+			<button type="button" class="primary" onclick={(event) => {
 				ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
 			}}>Mark order shipped</button>
 		{/if}

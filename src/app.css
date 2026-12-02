@@ -86,6 +86,24 @@ button:where(:hover:not(:disabled, .plain)) {
 	background: color-mix(in srgb, currentColor 12%, transparent);
 }
 
+/* The form's confirming action: the status bar's indigo with white text in both appearances, darker on hover. Disabled
+   it is faded rather than grey, which is unreadable on indigo. */
+button.primary {
+	border-color: var(--status);
+	background: var(--status);
+	color: white;
+}
+
+button.primary:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--status) 80%, black);
+	background: color-mix(in srgb, var(--status) 80%, black);
+}
+
+button.primary:disabled {
+	color: white;
+	opacity: 0.5;
+}
+
 button[aria-pressed="true"],
 button[aria-current="page"] {
 	border-color: var(--ink);

@@ -294,7 +294,7 @@
 				<input id="client-secret" type="password" autocomplete="off" required bind:value={secret} />
 				<span></span>
 				<div class="buttons">
-					<button type="submit" disabled={busy}>Connect</button>
+					<button type="submit" class="primary" disabled={busy}>Connect</button>
 					{#if busy}
 						<span class="muted">connecting…</span>
 					{/if}
