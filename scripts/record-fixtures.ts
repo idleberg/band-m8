@@ -38,19 +38,27 @@ const myBands = unwrap(await api.getMyBands(token));
 const year = 365 * 24 * 60 * 60 * 1000;
 const since = new Date(Date.now() - year);
 const orders: Record<string, unknown>[] = [];
+const report: Record<string, unknown>[] = [];
 const merch: unknown[] = [];
 
-// A label's calls cover its member bands
+// A label's orders and merch cover its member bands. Its sales report doesn't, and a member band can't fetch one.
 for (const { band_id } of myBands.bands) {
 	orders.push(...unwrap(await api.getOrders(token, { band_id, start_time: since })).items);
+	report.push(...unwrap(await api.getSalesReport(token, { band_id, start_time: since })).report);
 	merch.push(
 		...unwrap(await api.getMerchDetails(token, { band_id, start_time: '2000-01-01' })).items,
 	);
 }
 
+// One pass over both, so a buyer keeps one stand-in across their order items and report rows
+const anonymized = anonymize([...orders, ...report]);
+
 save('my_bands', myBands);
-save('get_orders', { success: true, items: anonymize(orders) });
+save('get_orders', { success: true, items: anonymized.slice(0, orders.length) });
+save('get_sales_report', { report: anonymized.slice(orders.length) });
 save('get_merch_details', { success: true, items: merch });
 save('get_shipping_origin_details', unwrap(await api.getShippingOriginDetails(token)));
 
-console.info(`Recorded ${orders.length} order items and ${merch.length} merch items`);
+console.info(
+	`Recorded ${orders.length} order items, ${report.length} sales report rows and ${merch.length} merch items`,
+);

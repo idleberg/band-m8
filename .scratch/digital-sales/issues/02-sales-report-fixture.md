@@ -8,7 +8,7 @@ Record the same span as the orders fixture, so a mixed cart appears in both. Ano
 
 **Status:** ready-for-agent
 
-- [ ] Recording fixtures saves an anonymized sales report next to the orders
-- [ ] Dev mode answers a sales report request from the fixture
-- [ ] No buyer details survive in the recorded fixture
-- [ ] The anonymizing test covers the sales report's buyer fields
+- [x] Recording fixtures saves an anonymized sales report next to the orders
+- [x] Dev mode answers a sales report request from the fixture
+- [x] No buyer details survive in the recorded fixture
+- [x] The anonymizing test covers the sales report's buyer fields

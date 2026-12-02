@@ -60,6 +60,41 @@ it('gives the same buyer the same stand-in, and another buyer another', () => {
 	expect(third?.buyer_email).not.toBe(first?.buyer_email);
 });
 
+it("replaces the sales report's buyer details, and keeps the IDs that link a row to its order", () => {
+	const [row] = anonymize([
+		{
+			...buyer,
+			bandcamp_transaction_id: 10,
+			bandcamp_transaction_item_id: 1,
+			item_type: 'package',
+			paypal_transaction_id: '9XY12345AB678901C',
+			country: 'Germany',
+			country_code: 'DE',
+			region_or_state: 'Brandenburg',
+			city: 'Potsdam',
+		},
+	]);
+	const json = JSON.stringify(row);
+
+	for (const value of [
+		'Jane',
+		'jane@real.example',
+		'Realstraße',
+		'9XY12345AB678901C',
+		'Brandenburg',
+		'Potsdam',
+	]) {
+		expect(json).not.toContain(value);
+	}
+
+	expect(row).toMatchObject({
+		bandcamp_transaction_id: 10,
+		bandcamp_transaction_item_id: 1,
+		country: 'Germany',
+		country_code: 'DE',
+	});
+});
+
 it('keeps what the tables need, and keeps missing details missing', () => {
 	const [first, , third] = anonymize(items);
 

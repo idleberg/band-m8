@@ -1,4 +1,5 @@
-/** Every order item field that names, reaches or locates a buyer. Country stays: the tables filter by it. */
+/** Every order item and sales report field that names, reaches or locates a buyer. Country stays: the tables filter
+ * by it. */
 const replacements = {
 	buyer_name: (n: number) => `Buyer ${n}`,
 	buyer_email: (n: number) => `buyer${n}@example.com`,
@@ -13,10 +14,13 @@ const replacements = {
 	ship_to_zip: () => '00000',
 	ship_to_phone: () => '+1 555 0100',
 	paypal_id: (n: number) => `PAYPAL${n}`,
+	paypal_transaction_id: (n: number) => `PAYPAL${n}`,
+	region_or_state: () => 'EX',
+	city: () => 'Exampletown',
 } as const;
 
-/** Replaces buyer details in recorded order items. One buyer, by email, keeps one stand-in across orders. A detail
- * that was empty stays empty, so the fixtures keep the gaps real data has. */
+/** Replaces buyer details in recorded order items and sales report rows. One buyer, by email, keeps one stand-in
+ * across them. A detail that was empty stays empty, so the fixtures keep the gaps real data has. */
 export function anonymize<T extends Record<string, unknown>>(items: T[]): T[] {
 	const buyers = new Map<unknown, number>();
 

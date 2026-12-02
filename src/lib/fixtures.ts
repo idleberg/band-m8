@@ -1,5 +1,6 @@
 import merchDetails from './fixtures/get_merch_details.json' with { type: 'json' };
 import orders from './fixtures/get_orders.json' with { type: 'json' };
+import salesReport from './fixtures/get_sales_report.json' with { type: 'json' };
 import shippingOrigins from './fixtures/get_shipping_origin_details.json' with { type: 'json' };
 import myBands from './fixtures/my_bands.json' with { type: 'json' };
 
@@ -19,6 +20,7 @@ const responses: Record<string, unknown> = {
 	'/api/merchorders/get_orders': orders,
 	'/api/merchorders/get_merch_details': merchDetails,
 	'/api/merchorders/get_shipping_origin_details': shippingOrigins,
+	'/api/sales/sales_report': salesReport,
 };
 
 /** Stands in for Bandcamp in dev mode, answering from the recorded fixtures. Unknown endpoints answer 404. */
