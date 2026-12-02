@@ -356,6 +356,9 @@
 {/snippet}
 
 <!-- Open orders, then one table per year, sharing one sort -->
+{#if open.length === 0}
+	<p class="none">No open orders</p>
+{/if}
 {#each sections as section (section.name)}
 	<h2 data-section={section.name} class={{ above: section.name === above, below: section.name === below }} style:top="calc({pinnedHeight}px - var(--gutter))" bind:offsetHeight={headingHeight}>
 		<button type="button" class="plain" onclick={jump}>{section.name}</button>
@@ -437,6 +440,15 @@
 
 	.muted {
 		color: var(--muted);
+	}
+
+	/* In place of the open orders table, the size of the year headings */
+	.none {
+		margin: 0;
+		padding: 1rem 0 0.5rem;
+		color: var(--muted);
+		font-size: 1.25rem;
+		text-transform: var(--case);
 	}
 
 	/* Stuck below the pinned block or at the bottom once scrolled past. Flush on its table and the block or table above,
