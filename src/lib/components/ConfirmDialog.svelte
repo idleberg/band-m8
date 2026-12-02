@@ -49,7 +49,7 @@
 		<p>{confirmation.question?.message}</p>
 		<footer class="buttons">
 			<button type="submit" value="cancel" bind:this={cancel}>Cancel</button>
-			<button type="submit" class="destructive" value="confirm">{confirmation.question?.action}</button>
+			<button type="submit" class="danger" value="confirm">{confirmation.question?.action}</button>
 		</footer>
 	</form>
 </dialog>

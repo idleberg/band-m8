@@ -104,6 +104,23 @@ button.primary:disabled {
 	opacity: 0.5;
 }
 
+/* Confirms a destructive or irreversible action: like primary, in the error banner's red */
+button.danger {
+	border-color: var(--accent);
+	background: var(--accent);
+	color: white;
+}
+
+button.danger:hover:not(:disabled) {
+	border-color: color-mix(in srgb, var(--accent) 80%, black);
+	background: color-mix(in srgb, var(--accent) 80%, black);
+}
+
+button.danger:disabled {
+	color: white;
+	opacity: 0.5;
+}
+
 button[aria-pressed="true"],
 button[aria-current="page"] {
 	border-color: var(--ink);
