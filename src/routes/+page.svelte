@@ -40,7 +40,7 @@
 
 	const paymentStates: PaymentState[] = ['pending', 'paid', 'failed', 'refunded'];
 
-	/** Opens on the work still to do, or on the order or band the palette opened. */
+	/** Opens on every order item, or on the order or band the palette opened. The open orders table shows the work to do. */
 	function opened(params: Pick<URLSearchParams, 'get'>): Filters {
 		const order = params.get('order');
 		const band = params.get('band');
@@ -49,7 +49,7 @@
 			return { paymentId: Number(order) };
 		}
 
-		return band ? { bandId: Number(band) } : { shipped: false };
+		return band ? { bandId: Number(band) } : {};
 	}
 
 	let filters = $state<Filters>(opened(page.url.searchParams));
@@ -61,7 +61,19 @@
 
 	let sort = $state(defaultSort);
 	let rows = $state<OrderRow[]>([]);
-	const years = $derived(byYear(rows, sort));
+
+	/** Physical order items still to ship, in a table of their own above the years, which show the rest. */
+	const isOpen = (row: OrderRow) => !row.digital && !row.ship_date;
+	const open = $derived(rows.filter(isOpen));
+
+	/** The open orders table, if there are any, then one table per year. Named by their headings. */
+	const sections = $derived([
+		...(open.length > 0 ? [{ name: 'Open', label: 'Open orders', rows: open }] : []),
+		...byYear(
+			rows.filter((row) => !isOpen(row)),
+			sort,
+		).map(([year, yearRows]) => ({ name: String(year), label: `${title} ${year}`, rows: yearRows })),
+	]);
 	let options = $state<Awaited<ReturnType<typeof filterOptions>>>({ bands: [], countries: [] });
 
 	/** Ticked order items, by sale item ID. Only those shown are shipped in bulk. */
@@ -115,17 +127,17 @@
 			.catch(errors.report);
 	});
 
-	/** The pinned block, whose bottom edge is where the year headings stick at the top. */
+	/** The pinned block, whose bottom edge is where the headings stick at the top. */
 	let pinned = $state<HTMLElement>();
 	let pinnedHeight = $state(0);
 
-	/** The year headings' height, all the same, which the tables' heading rows stick below. */
+	/** The headings' height, all the same, which the tables' heading rows stick below. */
 	let headingHeight = $state(0);
 
-	/** The years of the headings nearest out of view above and below. Every heading sticks at the top or the bottom once
+	/** The names of the headings nearest out of view above and below. Every heading sticks at the top or the bottom once
 	 * it's scrolled past; these two are painted over the others stuck there. */
-	let above = $state<number>();
-	let below = $state<number>();
+	let above = $state<string>();
+	let below = $state<string>();
 
 	/** Sticky headings show where they're stuck, so each one's place in the flow is read off the top of its table. */
 	function locate() {
@@ -137,18 +149,18 @@
 
 		const top = pinned.getBoundingClientRect().bottom;
 		const end = main.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(main).paddingBottom);
-		let nearestAbove: number | undefined;
-		let nearestBelow: number | undefined;
+		let nearestAbove: string | undefined;
+		let nearestBelow: string | undefined;
 
-		for (const heading of main.querySelectorAll<HTMLElement>('h2[data-year]')) {
+		for (const heading of main.querySelectorAll<HTMLElement>('h2[data-section]')) {
 			const flowBottom = heading.nextElementSibling?.getBoundingClientRect().top ?? 0;
 			const flowTop = flowBottom - heading.offsetHeight;
 
 			// Once it reaches the heading stuck at the top it slides over it. A pixel's slack, since a jump can land a fraction short.
 			if (flowTop < top + heading.offsetHeight - 1) {
-				nearestAbove = Number(heading.dataset.year);
+				nearestAbove = heading.dataset.section;
 			} else if (flowBottom > end) {
-				nearestBelow ??= Number(heading.dataset.year);
+				nearestBelow ??= heading.dataset.section;
 			}
 		}
 
@@ -156,7 +168,7 @@
 		below = nearestBelow;
 	}
 
-	/** Scrolls a year's heading to just below the one stuck at the top, and focuses it, so Tab goes on into its table. */
+	/** Scrolls a table's heading to just below the one stuck at the top, and focuses it, so Tab goes on into its table. */
 	function jump(event: MouseEvent & { currentTarget: HTMLButtonElement }) {
 		const heading = event.currentTarget.parentElement;
 		const main = heading?.closest('main');
@@ -184,7 +196,7 @@
 	// Again whenever the tables change, since the headings move with them
 	$effect(() => {
 		// biome-ignore lint/suspicious/noUnusedExpressions: read so the headings follow the tables
-		years;
+		sections;
 		locate();
 	});
 
@@ -343,15 +355,15 @@
 	</Flyout>
 {/snippet}
 
-<!-- One table per year, sharing one sort -->
-{#each years as [year, yearRows] (year)}
-	<h2 data-year={year} class={{ above: year === above, below: year === below }} style:top="calc({pinnedHeight}px - var(--gutter))" bind:offsetHeight={headingHeight}>
-		<button type="button" class="plain" onclick={jump}>{year}</button>
+<!-- Open orders, then one table per year, sharing one sort -->
+{#each sections as section (section.name)}
+	<h2 data-section={section.name} class={{ above: section.name === above, below: section.name === below }} style:top="calc({pinnedHeight}px - var(--gutter))" bind:offsetHeight={headingHeight}>
+		<button type="button" class="plain" onclick={jump}>{section.name}</button>
 	</h2>
 	<Table
-		label="{title} {year}"
+		label={section.label}
 		{columns}
-		rows={yearRows}
+		rows={section.rows}
 		key={(row) => row.sale_item_id}
 		group={(row) => row.payment_id}
 		{selected}
