@@ -1,11 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { DatabaseSync, type SQLInputValue } from 'node:sqlite';
 import type Bandcamp from '@nutriot/bandcamp-api';
 import { describe, expect, it } from 'vitest';
 import {
 	check,
 	checkDue,
-	type Db,
 	deleteMirrored,
 	type Filters,
 	filterOptions,
@@ -15,25 +12,7 @@ import {
 	type OrderItem,
 	sync,
 } from './orders';
-
-const migration = readFileSync(
-	new URL('../../src-tauri/migrations/0001_orders.sql', import.meta.url),
-	'utf8',
-);
-
-/** The real schema in memory, behind the same two methods tauri-plugin-sql's `Database` has. */
-function database(): Db {
-	const db = new DatabaseSync(':memory:');
-
-	db.exec(migration);
-
-	return {
-		execute: (sql, params = []) =>
-			Promise.resolve(db.prepare(sql).run(...(params as SQLInputValue[]))),
-		select: <T>(sql: string, params: unknown[] = []) =>
-			Promise.resolve(db.prepare(sql).all(...(params as SQLInputValue[])) as T),
-	};
-}
+import { database } from './testing';
 
 let nextId = 1;
 

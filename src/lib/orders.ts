@@ -36,7 +36,7 @@ export type OrderRow = OrderItem & { band_id: number; band: string; shipment: Sh
 
 /** Earlier than any Bandcamp sale, so a band's first sync, and every sync's unshipped order items, reach back to its
  * first sale, whatever `get_orders` does without a start time. */
-const beginning = '2000-01-01 00:00:00';
+export const beginning = '2000-01-01 00:00:00';
 
 /** How far back a later sync fetches every order item, shipped or not. */
 const recentDays = 90;
@@ -280,7 +280,7 @@ async function rebuildSearch(db: Db) {
 
 /** "Delete all mirrored data" in Settings. App-owned data stays, and the next sync fetches every band's whole history. */
 export async function deleteMirrored(db: Db) {
-	for (const table of ['order_search', 'order_items', 'bands']) {
+	for (const table of ['order_search', 'order_items', 'merch', 'shipping_origins', 'bands']) {
 		await db.execute(`DELETE FROM ${table}`);
 	}
 }

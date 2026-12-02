@@ -58,7 +58,8 @@
 				"vite.config.js",
 				// Run by Node, not the webview
 				"scripts/**",
-				"**/*.test.ts"
+				"**/*.test.ts",
+				"src/lib/testing.ts"
 			],
 			"linter": {
 				"rules": {

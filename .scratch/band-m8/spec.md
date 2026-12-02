@@ -51,7 +51,7 @@ See `GLOSSARY.md` for the terms used here and `docs/adr/` for the decisions behi
 ## To Verify Against the Live API
 
 - Whether `getOrders` without `start_time` returns the whole history
-- How `updateQuantities` rejects an edit whose `quantity_sold` is out of date
+- How `updateQuantities` rejects an edit whose `quantity_sold` is out of date. The Merch tab doesn't depend on it: an edit stops itself when a re-sync shows the numbers changed (issue 06)
 - Bandcamp's rate limits
 - Whether a label's member bands need calls of their own
 - Whether a client's grant ever expires or can be revoked. A client with an active grant gets no new token from its ID and secret ("multiple active grants"), so connecting again after Disconnect may fail (see issue 02).

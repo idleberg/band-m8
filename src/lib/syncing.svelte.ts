@@ -2,12 +2,10 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { db } from './db';
 import { errors } from './errors.svelte';
+import { syncMerch } from './merch';
 import { network } from './network.svelte';
 import { checkDue, deleteMirrored, check as findNewOrders, notifications, sync } from './orders';
 import { session } from './session';
-import { toast } from './toast.svelte';
-
-const dismiss = { label: 'Dismiss', run: () => undefined };
 
 /** When the last order check started (ISO 8601), and how it went, for Settings. A sync counts as one. */
 export interface LastCheck {
@@ -59,7 +57,7 @@ class Syncing {
 
 	// Arrow functions, so they can be passed as callbacks
 
-	/** A failure keeps the previous data, and shows Bandcamp's message until dismissed. Offline, it doesn't start. */
+	/** A failure keeps the previous data, and shows Bandcamp's message in the error banner. Offline, it doesn't start. */
 	run = async ({ full = false } = {}) => {
 		if (this.disabled) {
 			return;
@@ -71,9 +69,12 @@ class Syncing {
 
 		try {
 			await sync(db, session.call, { full });
+
+			// Merch is always fetched in full, after the orders left the bands it's fetched for
+			await syncMerch(db, session.call);
 			this.#checked(at, 'synced');
 		} catch (e) {
-			toast.show(`Sync failed: ${message(e)}`, null, dismiss);
+			errors.report(`Sync failed: ${message(e)}`);
 			this.#checked(at, `sync failed: ${message(e)}`);
 		} finally {
 			this.running = false;

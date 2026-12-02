@@ -51,12 +51,20 @@ fn delete_credentials() -> Result<(), String> {
 
 /// The schema, shared with the webview's tests, which run the same SQL in Node.
 fn migrations() -> Vec<Migration> {
-    vec![Migration {
-        version: 1,
-        description: "orders",
-        sql: include_str!("../migrations/0001_orders.sql"),
-        kind: MigrationKind::Up,
-    }]
+    vec![
+        Migration {
+            version: 1,
+            description: "orders",
+            sql: include_str!("../migrations/0001_orders.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 2,
+            description: "merch",
+            sql: include_str!("../migrations/0002_merch.sql"),
+            kind: MigrationKind::Up,
+        },
+    ]
 }
 
 /// Shows a notification about new orders. The webview decides what's new; a click opens the Orders tab.
