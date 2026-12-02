@@ -32,22 +32,35 @@
 </script>
 
 <script lang="ts">
+	import { getVersion } from '@tauri-apps/api/app';
+	import { errors } from '#lib/errors.svelte';
 	import { network } from '#lib/network.svelte';
 	import { syncing } from '#lib/syncing.svelte';
 
 	const text = $derived(statusText({ task: syncing.task, online: network.online, lastCheck: syncing.lastCheck }));
+
+	let version = $state('');
+
+	getVersion()
+		.then((v) => {
+			version = v;
+		})
+		.catch(errors.report);
 </script>
 
 <footer>
-	<span aria-live="polite">{text}</span>
-	<button type="button" class="plain" class:spinning={syncing.task === 'sync'} disabled={syncing.disabled} onclick={() => syncing.run()}>
+	<!-- Spins while a sync runs, so it doubles as the sync's progress indicator -->
+	<button type="button" class="plain" class:spinning={syncing.task === 'sync'} aria-label="Sync now" title="Sync now" disabled={syncing.disabled} onclick={() => syncing.run()}>
 		<!-- Feather's refresh-cw -->
 		<svg viewBox="0 0 24 24" data-icon="refresh" aria-hidden="true">
 			<path d="M23 4v6h-6M1 20v-6h6" />
 			<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
 		</svg>
-		Sync now
 	</button>
+	<span aria-live="polite">{text}</span>
+	{#if version}
+		<span class="version">Version {version}</span>
+	{/if}
 </footer>
 
 <style>
@@ -65,14 +78,11 @@
 		color: white;
 	}
 
-	/* Borderless, so it reads as part of the bar. Pale, and white on hover, icon and text alike, like the tabs. */
+	/* Borderless, so it reads as part of the bar. Pale, and white on hover, like the tabs. */
 	button {
 		display: inline-flex;
 		flex-shrink: 0;
-		gap: 0.5ch;
-		align-items: center;
 		color: var(--on-status);
-		white-space: nowrap;
 	}
 
 	button:where(:hover:not(:disabled)) {
@@ -86,12 +96,21 @@
 		opacity: 0.6;
 	}
 
-	/* Cut off in a narrow window rather than pushing the button out */
+	/* Cut off in a narrow window rather than pushing the version out */
 	span {
 		overflow: hidden;
 		color: var(--on-status);
 		text-overflow: ellipsis;
 		white-space: nowrap;
+	}
+
+	/* Takes the free space, so the version sits at the right end */
+	span[aria-live] {
+		flex: 1;
+	}
+
+	.version {
+		flex-shrink: 0;
 	}
 
 	/* Feather draws on a 24-unit grid, the other icons on 16, so this keeps the stroke as thick as theirs */
