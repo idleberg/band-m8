@@ -265,12 +265,13 @@ const searched = [
 	.join(', ');
 
 // ponytail: rebuilt whole after each sync, which takes milliseconds for thousands of order items. Triggers if it doesn't.
-/** Fills the table search's index from the order items and their shipments' tracking codes. */
+/** Fills the table search's index from the order items, their band's name, which the table leaves to the filter, and
+ * their shipments' tracking codes. */
 export async function rebuildSearch(db: Db) {
 	await db.execute('DELETE FROM order_search');
 	await db.execute(
 		`INSERT INTO order_search (rowid, text)
-		SELECT o.sale_item_id, concat_ws(char(10), ${searched}, (
+		SELECT o.sale_item_id, concat_ws(char(10), ${searched}, (SELECT name FROM bands b WHERE b.band_id = o.band_id), (
 			SELECT group_concat(s.tracking_code, char(10)) FROM shipment_items si JOIN shipments s ON s.id = si.shipment_id
 			WHERE si.sale_item_id = o.sale_item_id
 		))
@@ -297,6 +298,16 @@ export const shippingAddress = (orderItem: OrderItem) =>
 	]
 		.filter(Boolean)
 		.join('\n');
+
+/** Bandcamp's "$release by $artist" item name as its title and artist. Split at the artist, so a title with " by " in
+ * it stays whole; a name that doesn't end in the artist is all title. */
+export function splitItemName(name: string, artist: string | null) {
+	const ending = ` by ${artist}`;
+
+	return artist && name.endsWith(ending) && name.length > ending.length
+		? { title: name.slice(0, -ending.length), artist }
+		: { title: name, artist: null };
+}
 
 /** One order's part of a "mark shipped": which of its order items, and their tracking. */
 export interface ShipmentDraft {
@@ -510,13 +521,11 @@ function where({
 /** What each sortable column sorts by. Text ignores case; amounts and quantities are numbers. */
 const sortable = {
 	date: 'o.order_date',
-	band: 'b.name COLLATE NOCASE',
 	buyer: 'o.buyer_name COLLATE NOCASE',
 	item: 'o.item_name COLLATE NOCASE',
 	quantity: 'o.quantity',
 	amount: 'o.order_total',
 	payment: 'o.payment_state',
-	country: 'o.ship_to_country COLLATE NOCASE',
 	shipped: 'o.ship_date',
 };
 

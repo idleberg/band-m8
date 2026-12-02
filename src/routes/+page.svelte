@@ -15,6 +15,7 @@
 		type PaymentState,
 		type SortColumn,
 		shippingAddress,
+		splitItemName,
 	} from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
@@ -23,13 +24,11 @@
 
 	const columns: TableColumn<SortColumn>[] = [
 		{ key: 'date', label: 'Date', grouped: true },
-		{ key: 'band', label: 'Band', grouped: true },
 		{ key: 'buyer', label: 'Buyer', grouped: true },
 		{ key: 'item', label: 'Item', grow: true },
 		{ key: 'quantity', label: 'Qty', numeric: true },
 		{ key: 'amount', label: 'Amount', numeric: true },
 		{ key: 'payment', label: 'Payment', grouped: true },
-		{ key: 'country', label: 'Ship to', grouped: true },
 		{ key: 'shipped', label: 'Shipped' },
 	];
 
@@ -206,20 +205,20 @@
 	{#snippet cell(row, column)}
 		{#if column === 'date'}
 			{formatDate(row.order_date)}
-		{:else if column === 'band'}
-			{row.band}
 		{:else if column === 'buyer'}
 			{row.buyer_name}
 		{:else if column === 'item'}
-			{row.item_name}{#if row.option}<span class="muted"> ({row.option})</span>{/if}
+			{@const name = splitItemName(row.item_name, row.artist)}
+			<div class="line">{name.title}{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
+			{#if name.artist}
+				<div class="line muted">{name.artist}</div>
+			{/if}
 		{:else if column === 'quantity'}
 			{formatNumber(row.quantity)}
 		{:else if column === 'amount'}
 			{formatMoney(row.order_total, row.currency)}
 		{:else if column === 'payment'}
 			{row.payment_state}
-		{:else if column === 'country'}
-			{row.ship_to_country}
 		{:else if column === 'shipped'}
 			{#if !row.ship_date}
 				no

@@ -162,6 +162,8 @@
 		background: linear-gradient(to right, currentColor 60%, transparent 0) left bottom / 1ch 1px repeat-x;
 		/* One more pixel below, since the line sits inside the padding, so a focused button is as far from it as from the row above */
 		padding-bottom: calc(0.25rem + 1px);
+		/* On the first line's baseline, where a cell has two */
+		vertical-align: baseline;
 	}
 
 	/* Within a group, the shared cells drop their line, so they read as one cell spanning the group's rows */
@@ -192,6 +194,12 @@
 
 	td.grow {
 		max-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	/* A cell snippet's lines, such as a title over its artist, each truncating on its own */
+	td.grow :global(.line) {
 		overflow: hidden;
 		text-overflow: ellipsis;
 	}

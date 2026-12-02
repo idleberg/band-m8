@@ -1,26 +1,27 @@
 // In the system's locale, which `undefined` picks
 
-const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' });
 const numbers = new Intl.NumberFormat();
 
-export const formatDate = (iso: string) => dates.format(new Date(iso));
+const millisecondsPerMinute = 60_000;
+
+/** The day in the system's time zone, as `YYYY-MM-DD`. */
+const isoDay = (date: Date) =>
+	new Date(date.getTime() - date.getTimezoneOffset() * millisecondsPerMinute)
+		.toISOString()
+		.slice(0, 10);
+
+/** As `YYYY-MM-DD`, whatever the locale, so dates line up and sort as text. */
+export const formatDate = (iso: string) => isoDay(new Date(iso));
 
 export const formatNumber = (value: number) => numbers.format(value);
 
-/** With its own currency code, since amounts in different currencies share a column. */
+/** With its currency's symbol, which the locale spells out where it alone would be ambiguous, such as US$ next to A$. */
 export const formatMoney = (amount: number, currency: string) =>
-	new Intl.NumberFormat(undefined, { style: 'currency', currency, currencyDisplay: 'code' }).format(
-		amount,
-	);
+	new Intl.NumberFormat(undefined, { style: 'currency', currency }).format(amount);
 
 const times = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 export const formatDateTime = (iso: string) => times.format(new Date(iso));
 
-const millisecondsPerMinute = 60_000;
-
 /** Today in the system's time zone, as `YYYY-MM-DD`. */
-export const today = () =>
-	new Date(Date.now() - new Date().getTimezoneOffset() * millisecondsPerMinute)
-		.toISOString()
-		.slice(0, 10);
+export const today = () => isoDay(new Date());

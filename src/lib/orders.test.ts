@@ -10,6 +10,7 @@ import {
 	markShipped,
 	notifications,
 	type OrderItem,
+	splitItemName,
 	sync,
 } from './orders';
 import { database } from './testing';
@@ -584,6 +585,25 @@ describe('table search', () => {
 		expect(await search(text)).toContain(found);
 	});
 
+	it("finds an order item by its band's name, which the table doesn't show", async () => {
+		const db = database();
+		const labelled = item();
+		const other = item();
+		const { call } = bandcamp((body) => {
+			if (body.band_id === 3) {
+				return [other];
+			}
+
+			return body.band_id === 1 && body.member_band_id === undefined ? [labelled] : [];
+		});
+
+		await sync(db, call, { now });
+
+		const rows = await listOrderItems(db, { search: 'label' });
+
+		expect(rows.map((row) => row.sale_item_id)).toEqual([labelled.sale_item_id]);
+	});
+
 	it('leaves out order items without the text', async () => {
 		const { search, found } = await searchable();
 
@@ -736,5 +756,36 @@ describe('sorting', () => {
 		const rows = await listOrderItems(db, {}, { column: 'buyer', ascending: true });
 
 		expect(rows.map((row) => row.buyer_name)).toEqual(['alpha', 'Mike', 'Zed']);
+	});
+});
+
+describe('item names', () => {
+	it('splits "$release by $artist" into the title and the artist', () => {
+		expect(splitItemName('Night Moves by The Band', 'The Band')).toEqual({
+			title: 'Night Moves',
+			artist: 'The Band',
+		});
+	});
+
+	it('keeps " by " inside the title', () => {
+		expect(splitItemName('Stand by Me by The Band', 'The Band')).toEqual({
+			title: 'Stand by Me',
+			artist: 'The Band',
+		});
+	});
+
+	it('keeps " by " inside the artist', () => {
+		expect(splitItemName('Night Moves by Stand by Me', 'Stand by Me')).toEqual({
+			title: 'Night Moves',
+			artist: 'Stand by Me',
+		});
+	});
+
+	it.each([
+		{ name: 'Tote bag', artist: 'The Band' },
+		{ name: 'Night Moves by Someone Else', artist: 'The Band' },
+		{ name: 'Night Moves by The Band', artist: '' },
+	])('keeps $name whole when it doesn\'t end in " by $artist"', ({ name, artist }) => {
+		expect(splitItemName(name, artist)).toEqual({ title: name, artist: null });
 	});
 });
