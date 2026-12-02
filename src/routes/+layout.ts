@@ -1,5 +1,11 @@
 import '@fontsource/mulish/400.css';
 import '@fontsource/mulish/700.css';
+import '@fontsource/sofia-sans/400.css';
+import '@fontsource/sofia-sans/700.css';
+import '@fontsource/lextrall/400.css';
+import '@fontsource/lextrall/700.css';
+import '@fontsource/epilogue/400.css';
+import '@fontsource/epilogue/700.css';
 import '../app.css';
 import '../themes/helvetic.css';
 import { redirect } from '@sveltejs/kit';

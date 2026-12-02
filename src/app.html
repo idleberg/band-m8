@@ -5,15 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Band M8</title>
     <script>'use strict';
-      // The appearance, set before the first paint. Helvetic is the only theme, so data-skin is fixed above.
+      // The appearance and font, set before the first paint. Helvetic is the only theme, so data-skin is fixed above.
       try {
         const theme = localStorage.getItem('theme');
+        const font = localStorage.getItem('font');
 
         if (theme === 'light' || theme === 'dark') {
           document.documentElement.dataset.theme = theme;
         }
+
+        // Helvetic has a rule for each other font, so any other value keeps Sofia Sans
+        if (font) {
+          document.documentElement.dataset.font = font;
+        }
       } catch {
-        // No storage: follow the system appearance
+        // No storage: follow the system appearance, in Sofia Sans
       }
     </script>
     %sveltekit.head%

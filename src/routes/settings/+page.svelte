@@ -106,6 +106,18 @@
 		syncing.version += 1;
 	}
 
+	/** A to Z. Helvetic has a rule for each but Sofia Sans, its own. */
+	const fonts = ['Epilogue', 'Lextrall', 'Mulish', 'Sofia Sans'];
+
+	/** Kept as data-font, which app.html sets from storage before the first paint. An unknown one shows as Sofia Sans. */
+	let font = $state(fonts.find((name) => name === document.documentElement.dataset.font) ?? 'Sofia Sans');
+
+	function setFont(name: string) {
+		font = name;
+		document.documentElement.dataset.font = name;
+		localStorage.setItem('font', name);
+	}
+
 	// Not fetched at launch, so they're listed once Settings opens
 	if (session.connected && session.bands.length === 0) {
 		run(session.loadBands);
@@ -123,6 +135,14 @@
 			<dt>Appearance</dt>
 			<dd>
 				<AppearanceToggle />
+			</dd>
+			<dt><label for="font">Font</label></dt>
+			<dd>
+				<select id="font" value={font} onchange={(event) => setFont(event.currentTarget.value)}>
+					{#each fonts as name (name)}
+						<option value={name}>{name}</option>
+					{/each}
+				</select>
 			</dd>
 			<dt><label for="order-checks">Order checks</label></dt>
 			<dd>

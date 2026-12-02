@@ -1,4 +1,4 @@
-/* Helvetic: Base in Mulish, on off-white and near-black, between Rinse M8's Swizz, Facetypes and iA Writer. Tables are
+/* Helvetic: Base in Sofia Sans, on off-white and near-black, between Rinse M8's Swizz, Facetypes and iA Writer. Tables are
    ruled like Swizz's, and the content gets more room around it while the rows stay tight. Keeps Graphix's orange for
    hovered tabs and flyout entries, its green toast and inverted dialog title bar. Destructive buttons turn red on hover. */
 
@@ -17,11 +17,25 @@
 	--toast: rgb(20 100 50);
 }
 
-/* Tabular figures keep dates, amounts and counts in line. Mulish's are tabular already, other fonts' may not be. Form
-   controls inherit the font from app.css. */
+/* Tabular figures keep dates, amounts and counts in line, whichever font is picked. Form controls inherit the font from
+   app.css. Mulish fills in what the others lack: Sofia Sans has no Vietnamese, Lextrall only Latin, Epilogue no
+   Cyrillic. */
 :root[data-skin="helvetic"] body {
-	font-family: Mulish, sans-serif;
+	font-family: "Sofia Sans", Mulish, sans-serif;
 	font-variant-numeric: tabular-nums;
+}
+
+/* The other fonts in Settings, kept to compare against Sofia Sans */
+:root[data-skin="helvetic"][data-font="Mulish"] body {
+	font-family: Mulish, sans-serif;
+}
+
+:root[data-skin="helvetic"][data-font="Lextrall"] body {
+	font-family: Lextrall, Mulish, sans-serif;
+}
+
+:root[data-skin="helvetic"][data-font="Epilogue"] body {
+	font-family: Epilogue, Mulish, sans-serif;
 }
 
 /* More room around the content. The banners follow, so their text still lines up with it. The prefix outranks the

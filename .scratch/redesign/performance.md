@@ -19,3 +19,22 @@ The files ship inside the app, so loading them reads from disk, with no network 
 Mulish's figures are tabular already: every digit is 600 units wide, and the font has no `tnum` feature. `font-variant-numeric: tabular-nums` on `body` costs nothing with it, and keeps figures in line for fonts that need the feature.
 
 Space Mono is gone, so the bundle loses its files rather than carrying both.
+
+## Font setting (03)
+
+Sofia Sans, Lextrall and Epilogue join Mulish, from Fontsource like it, in 400 and 700 only. Their files ship in the bundle whichever font is picked, but the webview loads a face only for text set in it, so at runtime the cost is the picked font's Latin subset in regular and bold, as with Mulish.
+
+| Font       | Subsets                                       | Latin WOFF2, 400 / 700 | All WOFF2 |
+| ---------- | --------------------------------------------- | ---------------------- | --------- |
+| Mulish     | Latin, Latin Ext., Cyrillic, Cyr. Ext., Viet. | 13 / 13 KB             | 94 KB     |
+| Sofia Sans | Latin, Latin Ext., Cyrillic, Cyr. Ext., Greek | 15 / 16 KB             | 82 KB     |
+| Lextrall   | Latin                                         | 46 / 46 KB             | 91 KB     |
+| Epilogue   | Latin, Latin Ext., Vietnamese                 | 14 / 15 KB             | 69 KB     |
+
+The three add 242 KB of WOFF2 to the bundle, plus 339 KB of the WOFF fallbacks Fontsource also lists, which the webview never loads. Vite inlines Sofia Sans' two Cyrillic Extended files, under 2 KB each, into the CSS. Lextrall's Latin subset is three times Mulish's, so it's the one that loads noticeably more.
+
+Mulish stays in each font's stack, so it fills in what the others lack, such as a Vietnamese name in Sofia Sans or a Cyrillic one in Epilogue or Lextrall. That loads the Mulish subset as well.
+
+The font is set before the first paint: app.html reads it from storage alongside the appearance and sets `data-font` on the root, and Helvetic has a rule for each font but its default. A stored value without a rule keeps the default. Since Fontsource uses `font-display: swap`, the first frames can still show the fallback while the face is read from disk.
+
+Sofia Sans became the default, and the setting stays, so all four families keep shipping.
