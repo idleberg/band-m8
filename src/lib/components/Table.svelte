@@ -14,6 +14,20 @@
 		column: Key;
 		ascending: boolean;
 	}
+
+	/** Ticks every key in `keys`, or unticks them all when each one already is, leaving other keys in `selected` alone. */
+	export function toggleAll(selected: Set<string | number>, keys: (string | number)[]) {
+		// Read once up front, since unticking the first key would otherwise make the rest look partly ticked
+		const allSelected = keys.length > 0 && keys.every((key) => selected.has(key));
+
+		for (const key of keys) {
+			if (allSelected) {
+				selected.delete(key);
+			} else {
+				selected.add(key);
+			}
+		}
+	}
 </script>
 
 <script lang="ts" generics="Row, Key extends string">
@@ -66,15 +80,7 @@
 		<tr>
 			{#if selected}
 				<th>
-					<input type="checkbox" aria-label="Select all" checked={allSelected} onchange={() => {
-						for (const row of rows) {
-							if (allSelected) {
-								selected.delete(key(row));
-							} else {
-								selected.add(key(row));
-							}
-						}
-					}} />
+					<input type="checkbox" aria-label="Select all" checked={allSelected} disabled={rows.length === 0} onchange={() => toggleAll(selected, rows.map(key))} />
 				</th>
 			{/if}
 			{#each columns as column (column.key)}
