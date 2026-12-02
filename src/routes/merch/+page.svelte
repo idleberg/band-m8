@@ -54,6 +54,9 @@
 	/** The row and field the edit dialog is open for. */
 	let editing = $state<{ row: MerchRow; field: 'stock' | 'sku' } | null>(null);
 
+	/** The pinned block's height, which the table's heading row sticks below. */
+	let pinnedHeight = $state(0);
+
 	/** Counts queries, so an answer that arrives after a newer query's is dropped. */
 	let latest = 0;
 
@@ -91,7 +94,7 @@
 <h1 class="visually-hidden">Merch</h1>
 
 <!-- Pinned above the table while it scrolls -->
-<div class="pinned">
+<div class="pinned" bind:offsetHeight={pinnedHeight}>
 	<search class="filters">
 		<input type="search" spellcheck="false" aria-label="Search merch" placeholder="Search merch" bind:value={filters.search} />
 		<label>
@@ -137,6 +140,7 @@
 	key={(row) => `${row.origin_id}:${row.package_id}:${row.option_id}`}
 	group={(row) => `${row.origin_id}:${row.package_id}`}
 	bind:sort
+	headTop="calc({pinnedHeight}px - var(--gutter))"
 >
 	{#snippet cell(row, column)}
 		{#if column === 'band'}
@@ -177,12 +181,12 @@
 
 <style>
 	/* Over <main>'s padding, so it sits flush with the top and covers the rows right up to the edges as they scroll under.
-	   Sticky offsets count from inside that padding, hence the negative top. Above focused buttons in the rows, which are
-	   lifted to 1. */
+	   Sticky offsets count from inside that padding, hence the negative top. Above the table's heading row, at 2, which
+	   comes later and would otherwise slide over it as the table scrolls away. */
 	.pinned {
 		position: sticky;
 		top: calc(-1 * var(--gutter));
-		z-index: 2;
+		z-index: 3;
 		margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
 		padding: var(--gutter) var(--gutter) 0.5rem;
 		background: var(--paper);

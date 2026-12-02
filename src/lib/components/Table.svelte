@@ -46,6 +46,7 @@
 		sort = $bindable(),
 		cell,
 		actions,
+		headTop = '0px',
 	}: {
 		/** The table's accessible name. */
 		label: string;
@@ -66,6 +67,8 @@
 		cell: Snippet<[Row, Key]>;
 		/** The last cell, which holds the flyout trigger. */
 		actions?: Snippet<[Row]>;
+		/** Where the heading row sticks while the rows scroll under it, such as below a pinned block. A CSS length. */
+		headTop?: string;
 	} = $props();
 
 	const direction = $derived(sort.ascending ? 'ascending' : 'descending');
@@ -83,7 +86,7 @@
 		group !== undefined && rows[other] !== undefined && group(rows[index] as Row) === group(rows[other]);
 </script>
 
-<table aria-label={label}>
+<table aria-label={label} style:--head-top={headTop}>
 	<thead>
 		<tr>
 			{#if selected}
@@ -160,10 +163,17 @@
 		white-space: nowrap;
 	}
 
-	/* Room for a focused sort button's outline, which sits 4px outside it, so it clears both lines by 3px like a focused button in a row */
+	/* Stuck at the top while the rows scroll under it, so sorting stays in reach. Above focused buttons in the rows, which
+	   are lifted to 1. The line is a shadow, since a collapsed border stays behind in the table when its cell sticks.
+	   Room for a focused sort button's outline, which sits 4px outside it, so it clears both lines by 3px like a focused
+	   button in a row, with one more pixel below for the line inside the padding. */
 	th {
-		padding-block: calc(0.25rem + 3px);
-		border-bottom: 1px solid currentColor;
+		position: sticky;
+		top: var(--head-top);
+		z-index: 2;
+		padding-block: calc(0.25rem + 3px) calc(0.25rem + 4px);
+		background: var(--paper);
+		box-shadow: inset 0 -1px currentColor;
 		font-weight: 700;
 	}
 

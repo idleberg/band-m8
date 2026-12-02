@@ -119,6 +119,9 @@
 	let pinned = $state<HTMLElement>();
 	let pinnedHeight = $state(0);
 
+	/** The year headings' height, all the same, which the tables' heading rows stick below. */
+	let headingHeight = $state(0);
+
 	/** The years of the headings nearest out of view above and below. Every heading sticks at the top or the bottom once
 	 * it's scrolled past; these two are painted over the others stuck there. */
 	let above = $state<number>();
@@ -342,7 +345,7 @@
 
 <!-- One table per year, sharing one sort -->
 {#each years as [year, yearRows] (year)}
-	<h2 data-year={year} class={{ above: year === above, below: year === below }} style:top="calc({pinnedHeight}px - var(--gutter))">
+	<h2 data-year={year} class={{ above: year === above, below: year === below }} style:top="calc({pinnedHeight}px - var(--gutter))" bind:offsetHeight={headingHeight}>
 		<button type="button" class="plain" onclick={jump}>{year}</button>
 	</h2>
 	<Table
@@ -357,6 +360,7 @@
 		bind:sort
 		{cell}
 		{actions}
+		headTop="calc({pinnedHeight + headingHeight}px - var(--gutter))"
 	/>
 {/each}
 
@@ -372,12 +376,12 @@
 
 <style>
 	/* Over <main>'s padding, so it sits flush with the top and covers the rows right up to the edges as they scroll under.
-	   Sticky offsets count from inside that padding, hence the negative top. Above focused buttons in the rows, which are
-	   lifted to 1. */
+	   Sticky offsets count from inside that padding, hence the negative top. Above the tables' heading rows, at 2, which
+	   come later and would otherwise slide over it as their table scrolls away. */
 	.pinned {
 		position: sticky;
 		top: calc(-1 * var(--gutter));
-		z-index: 2;
+		z-index: 3;
 		margin: calc(-1 * var(--gutter)) calc(-1 * var(--gutter)) 0;
 		padding: var(--gutter) var(--gutter) 0.5rem;
 		background: var(--paper);
@@ -423,14 +427,16 @@
 		color: var(--muted);
 	}
 
-	/* Stuck below the pinned block or at the bottom once scrolled past. Flush on its table, with the gap inside, so the
-	   table's top is where the heading sits in the flow. Over <main>'s side padding, so rows don't show beside it. */
+	/* Stuck below the pinned block or at the bottom once scrolled past. Flush on its table and the block or table above,
+	   with the gaps inside, so the table's top is where the heading sits in the flow, and the first one doesn't move
+	   when it sticks. Over <main>'s side padding, so rows don't show beside it. Above the tables' heading rows, like the
+	   pinned block. */
 	h2 {
 		position: sticky;
 		bottom: 0;
-		z-index: 2;
-		margin: 1rem calc(-1 * var(--gutter)) 0;
-		padding: 0 var(--gutter) 0.5rem;
+		z-index: 3;
+		margin: 0 calc(-1 * var(--gutter));
+		padding: 1rem var(--gutter) 0.5rem;
 		background: var(--paper);
 		font-size: 1.25rem;
 		text-transform: var(--case);
@@ -442,12 +448,12 @@
 	}
 
 	h2.above {
-		z-index: 3;
+		z-index: 4;
 	}
 
 	/* Covers <main>'s bottom padding too, so rows don't show below it */
 	h2.below {
-		z-index: 3;
+		z-index: 4;
 		box-shadow: 0 var(--gutter) var(--paper);
 	}
 </style>
