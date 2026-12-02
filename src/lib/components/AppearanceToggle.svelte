@@ -25,4 +25,15 @@
 	button + button {
 		border-left: none;
 	}
+
+	/* One rounded box: the buttons meet on square corners */
+	button:not(:first-child) {
+		border-start-start-radius: 0;
+		border-end-start-radius: 0;
+	}
+
+	button:not(:last-child) {
+		border-start-end-radius: 0;
+		border-end-end-radius: 0;
+	}
 </style>
