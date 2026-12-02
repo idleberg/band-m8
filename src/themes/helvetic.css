@@ -68,7 +68,7 @@
 }
 
 /* Green, so it sits with the blue update banner. Redefined like the banner's tokens, so the text is the light paper in
-   both appearances and the hovered button inverts to it on green. */
+   both appearances and the hovered button's tint is too. */
 :root[data-skin="helvetic"] .toast {
 	--ink: var(--toast);
 	--paper: rgb(246 245 242);

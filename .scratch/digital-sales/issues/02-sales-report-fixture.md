@@ -6,7 +6,7 @@ Record the same span as the orders fixture, so a mixed cart appears in both. Ano
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Recording fixtures saves an anonymized sales report next to the orders
 - [x] Dev mode answers a sales report request from the fixture

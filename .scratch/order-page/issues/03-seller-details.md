@@ -10,7 +10,7 @@ Seller addresses are app-owned data (ADR 0003): they live in the database, not i
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] Seller addresses can be added, changed, made the default and deleted in Settings
 - [x] They survive a restart, a sync and a full resync

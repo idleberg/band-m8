@@ -191,13 +191,6 @@
 		margin-left: 1ch;
 	}
 
-	/* The global hover fills with ink, which is the toast's background here, so it fills with paper instead */
-	.toast button:where(:hover) {
-		border-color: var(--paper);
-		background: var(--paper);
-		color: var(--ink);
-	}
-
 	.error-banner {
 		display: flex;
 		gap: 1rem;
@@ -205,7 +198,7 @@
 		justify-content: space-between;
 		margin: 0;
 		padding: 0.5rem 1rem;
-		/* Redefined, so hovered buttons invert to white on red */
+		/* Redefined, so the text and tint are white on red */
 		--ink: white;
 		--paper: var(--accent);
 		background: var(--paper);

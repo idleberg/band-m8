@@ -28,7 +28,7 @@
 		gap: 1rem;
 		align-items: center;
 		padding: 0.5rem 1rem;
-		/* Redefined, so hovered buttons invert to white on blue */
+		/* Redefined, so the text and tint are white on blue */
 		--ink: white;
 		--paper: var(--notice);
 		background: var(--paper);

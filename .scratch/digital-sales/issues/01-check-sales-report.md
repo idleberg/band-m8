@@ -16,7 +16,7 @@ Record the answers under "To Verify Against the Live API" in the Band M8 spec. I
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 - [x] The check can only call get-only endpoints, and prints no buyer details
 - [x] Each question above has an answer recorded in the spec

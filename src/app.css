@@ -79,10 +79,15 @@ button:disabled {
 	cursor: not-allowed;
 }
 
-/* Hover previews the pressed look. Kept at zero extra specificity, so components that restyle their pressed state (repeat-one, love) still win. */
-button[aria-pressed="true"],
-button[aria-current="page"],
+/* Hover tints the button with its own text colour, so it reads as grey on paper and as a lighter shade on the coloured
+   surfaces. Zero extra specificity, so pressed and current-page buttons stay inverted, and components that restyle
+   them (repeat-one, love) still win. */
 button:where(:hover:not(:disabled, .plain)) {
+	background: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+button[aria-pressed="true"],
+button[aria-current="page"] {
 	border-color: var(--ink);
 	background: var(--ink);
 	color: var(--paper);
@@ -115,6 +120,11 @@ select {
 		calc(100% - 0.5ch) 55% / 0.3em 0.3em no-repeat;
 	text-transform: var(--case);
 	cursor: pointer;
+}
+
+/* Only the colour, so the `v` stays. A hovered select is tinted like a button, unless its menu is open. */
+select:where(:hover:not(:disabled, :open)) {
+	background-color: color-mix(in srgb, currentColor 12%, transparent);
 }
 
 /* The open menu drawn like the flyout, where the webview supports it (Safari 27, Chromium 135). Others keep the native
