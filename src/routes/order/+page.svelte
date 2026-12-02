@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { type SellerAddress, sellerAddresses } from '#lib/appOwned';
 	import PackingSlip from '#lib/components/PackingSlip.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
@@ -47,6 +48,32 @@
 
 	/** Every order item has the order's own fields; only a physical one has the address and notes. */
 	const first = $derived(physical[0] ?? order?.items[0]);
+
+	let addresses = $state<SellerAddress[]>([]);
+
+	$effect(() => {
+		// biome-ignore lint/suspicious/noUnusedExpressions: read so an import's addresses show
+		syncing.version;
+
+		sellerAddresses(db)
+			.then((loaded) => {
+				addresses = loaded;
+			})
+			.catch(errors.report);
+	});
+
+	/** The seller address last picked for each band's orders, by band ID, kept in storage like the font. */
+	let picks = $state<Record<number, number>>(JSON.parse(localStorage.getItem('seller-addresses') ?? '{}'));
+
+	/** The band's last pick, or the default, which stands in for a pick since deleted too. */
+	const sender = $derived(
+		addresses.find((address) => first && address.id === picks[first.band_id]) ?? addresses[0],
+	);
+
+	function pick(bandId: number, id: number) {
+		picks[bandId] = id;
+		localStorage.setItem('seller-addresses', JSON.stringify(picks));
+	}
 
 	/** The orders the shipment dialog is open for. */
 	let shipping = $state<ShippingOrder[] | null>(null);
@@ -108,6 +135,15 @@
 		<button type="button" onclick={() => {
 			Promise.resolve(window.print()).catch(errors.report);
 		}}>Packing slip</button>
+		{#if sender}
+			<select aria-label="Seller address" value={sender.id} onchange={(event) => pick(first.band_id, Number(event.currentTarget.value))}>
+				{#each addresses as address (address.id)}
+					<option value={address.id}>{address.label}</option>
+				{/each}
+			</select>
+		{:else}
+			<a href="/settings">Add a seller address</a>
+		{/if}
 	{/if}
 </div>
 
@@ -166,7 +202,7 @@
 		</ul>
 	{/if}
 
-	<PackingSlip {order} />
+	<PackingSlip {order} {sender} />
 {/if}
 
 {#if shipping}

@@ -1,5 +1,6 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
+import type { SellerAddress } from '../appOwned';
 import type { Order, OrderRow } from '../orders';
 import PackingSlip from './PackingSlip.svelte';
 
@@ -61,8 +62,8 @@ function order(items: OrderRow[]): Order {
 const prices = /61[.,]50|7[.,]25|68[.,]75|€/u;
 
 /** The slip's text, without markup or runs of whitespace. */
-function slipText(items: OrderRow[]) {
-	const { body } = render(PackingSlip, { props: { order: order(items) } });
+function slipText(items: OrderRow[], sender?: SellerAddress) {
+	const { body } = render(PackingSlip, { props: { order: order(items), sender } });
 
 	return body
 		.replaceAll(/<[^>]*>/gu, ' ')
@@ -79,6 +80,26 @@ describe('packing slip', () => {
 		expect(text).toContain('2026/11/01');
 		expect(text).toContain('4242');
 		expect(text).toContain('Please wrap it');
+	});
+
+	it('shows the seller address as the sender, with the band name when it has none', () => {
+		const sender = {
+			id: 1,
+			label: 'Warehouse',
+			name: 'Engine Records Ltd',
+			address: '1 Analytical Row\nLondon',
+			footer: 'Thank you!',
+			is_default: true,
+		};
+		const text = slipText([row()], sender);
+
+		expect(text).toContain('Engine Records Ltd 1 Analytical Row London Packing slip');
+		expect(text).not.toContain('Warehouse');
+		expect(text).not.toContain('Difference Engine');
+		expect(text).not.toContain('Thank you');
+		expect(slipText([row()], { ...sender, name: '' })).toContain(
+			'Difference Engine 1 Analytical Row London Packing slip',
+		);
 	});
 
 	it('lists each physical order item with its option, SKU and quantity', () => {

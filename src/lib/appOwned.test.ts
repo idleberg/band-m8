@@ -3,13 +3,15 @@ import { describe, expect, it } from 'vitest';
 import {
 	type AppOwned,
 	deleteLearnedAbbreviation,
-	deleteSellerDetails,
+	deleteSellerAddress,
 	deleteShipment,
 	exportAppOwned,
 	importAppOwned,
+	makeDefaultAddress,
 	orphans,
-	saveSellerDetails,
-	sellerDetails,
+	type SellerAddress,
+	saveSellerAddress,
+	sellerAddresses,
 } from './appOwned';
 import {
 	type Call,
@@ -47,7 +49,15 @@ function bandcamp(items: OrderItem[]): Call {
 
 const entry = (key: string) => ({ key }) as PaletteEntry;
 
-/** A synced database with two shipments, one of them split, two learned abbreviations and seller details. */
+/** A seller address with nothing but its label. */
+const address = (label: string) => ({ label, name: '', address: '', footer: '' });
+
+/** The labels of the seller addresses, the default marked with a star. */
+const labels = async (db: ReturnType<typeof database>) =>
+	(await sellerAddresses(db)).map((saved) => (saved.is_default ? `${saved.label}*` : saved.label));
+
+/** A synced database with two shipments, one of them split, two learned abbreviations and two seller addresses, the
+ * default not first by label. */
 async function seeded() {
 	const db = database();
 	const call = bandcamp([item(1, 10), item(2, 10), item(3, 20)]);
@@ -67,34 +77,74 @@ async function seeded() {
 
 	await palette.learn(db, 'ann', entry('order:10'));
 	await palette.learn(db, 'sy', entry('command:sync'));
-	await saveSellerDetails(db, {
-		band_id: 1,
+	await saveSellerAddress(db, {
+		label: 'Warehouse',
 		name: 'Band Ltd',
-		address: '1 High St',
-		footer: 'Thanks!',
+		address: '1 High St\nLondon',
+		footer: 'Thank you!',
 	});
+	await saveSellerAddress(db, address('Home'));
 
 	return { db, call };
 }
 
-describe('seller details', () => {
-	const details = { band_id: 1, name: 'Band Ltd', address: '1 High St\nLondon', footer: '' };
+describe('seller addresses', () => {
+	it('makes the first one added the default, and another one when asked', async () => {
+		const db = database();
 
-	it('are kept through a sync, a full resync and deleting mirrored data', async () => {
+		await saveSellerAddress(db, address('Home'));
+		await saveSellerAddress(db, address('Away'));
+
+		expect(await labels(db)).toEqual(['Home*', 'Away']);
+
+		const [, away] = await sellerAddresses(db);
+
+		await makeDefaultAddress(db, away?.id as number);
+
+		expect(await labels(db)).toEqual(['Away*', 'Home']);
+	});
+
+	it('changes one by its ID, and keeps them through a sync, a full resync and deleting mirrored data', async () => {
 		const { db, call } = await seeded();
+		const [warehouse] = (await sellerAddresses(db)) as [SellerAddress];
 
-		await saveSellerDetails(db, details);
-		await saveSellerDetails(db, { ...details, footer: 'Thank you!' });
+		await saveSellerAddress(db, { ...warehouse, label: 'Depot', footer: '' });
 		await sync(db, call);
 		await sync(db, call, { full: true });
 		await deleteMirrored(db);
 
-		expect(await sellerDetails(db)).toEqual([{ ...details, footer: 'Thank you!' }]);
+		expect(await sellerAddresses(db)).toEqual([
+			{ ...warehouse, label: 'Depot', footer: '' },
+			{ id: 2, ...address('Home'), is_default: false },
+		]);
+	});
+
+	it.each([
+		['a label already taken, in any case', ' home '],
+		['an empty label', ' '],
+	])('refuses %s', async (_, label) => {
+		const { db } = await seeded();
+
+		await expect(saveSellerAddress(db, address(label))).rejects.toThrow();
+		expect(await labels(db)).toEqual(['Warehouse*', 'Home']);
+	});
+
+	it('makes another one the default when the default is deleted', async () => {
+		const { db } = await seeded();
+		const [warehouse, home] = (await sellerAddresses(db)) as SellerAddress[];
+
+		await deleteSellerAddress(db, warehouse?.id as number);
+
+		expect(await labels(db)).toEqual(['Home*']);
+
+		await deleteSellerAddress(db, home?.id as number);
+
+		expect(await labels(db)).toEqual([]);
 	});
 });
 
 describe('export and import', () => {
-	it('restores the shipments, learned abbreviations and seller details into an empty database', async () => {
+	it('restores the shipments, learned abbreviations and seller addresses into an empty database', async () => {
 		const { db } = await seeded();
 		const exported = await exportAppOwned(db);
 		const empty = database();
@@ -126,18 +176,27 @@ describe('export and import', () => {
 				{ input: 'ann', entry: 'order:10' },
 				{ input: 'sy', entry: 'command:sync' },
 			],
-			seller_details: [{ band_id: 1, name: 'Band Ltd', address: '1 High St', footer: 'Thanks!' }],
+			seller_addresses: [
+				{
+					label: 'Warehouse',
+					name: 'Band Ltd',
+					address: '1 High St\nLondon',
+					footer: 'Thank you!',
+					is_default: true,
+				},
+				{ ...address('Home'), is_default: false },
+			],
 		});
 	});
 
-	it('imports an export from before seller details', async () => {
+	it('imports an export from before seller addresses', async () => {
 		const { db } = await seeded();
-		const { seller_details: _, ...exported } = await exportAppOwned(db);
+		const { seller_addresses: _, ...exported } = await exportAppOwned(db);
 		const empty = database();
 
 		await importAppOwned(empty, JSON.stringify({ ...exported, version: 1 }));
 
-		expect(await exportAppOwned(empty)).toEqual({ ...exported, seller_details: [] });
+		expect(await exportAppOwned(empty)).toEqual({ ...exported, version: 2, seller_addresses: [] });
 	});
 
 	it('shows imported shipments with their order items, found by their tracking codes', async () => {
@@ -152,20 +211,24 @@ describe('export and import', () => {
 		expect(found.map((row) => [row.sale_item_id, row.shipment?.carrier])).toEqual([[1, 'DHL']]);
 	});
 
-	it('adds nothing when imported again, and keeps what was learned or set since', async () => {
+	it('adds nothing when imported again, and keeps what was learned or changed since', async () => {
 		const { db } = await seeded();
 		const exported = await exportAppOwned(db);
-		const changed = { band_id: 1, name: 'Band GmbH', address: '', footer: '' };
+		const [warehouse, home] = (await sellerAddresses(db)) as SellerAddress[];
 
 		await new Palette().learn(db, 'ann', entry('command:sync'));
-		await saveSellerDetails(db, changed);
+		await saveSellerAddress(db, { ...(home as SellerAddress), name: 'Band GmbH' });
+		await makeDefaultAddress(db, home?.id as number);
 		await importAppOwned(db, JSON.stringify(exported));
 
 		const after = await exportAppOwned(db);
 
 		expect(after.shipments).toEqual(exported.shipments);
 		expect(after.learned_abbreviations).toContainEqual({ input: 'ann', entry: 'command:sync' });
-		expect(after.seller_details).toEqual([changed]);
+		expect(await sellerAddresses(db)).toEqual([
+			{ ...home, name: 'Band GmbH', is_default: true },
+			{ ...warehouse, is_default: false },
+		]);
 	});
 
 	/** A valid export whose first shipment has `change` applied. */
@@ -177,9 +240,23 @@ describe('export and import', () => {
 		['something else', () => JSON.stringify({ orders: [] })],
 		['a later version', (valid) => JSON.stringify({ ...valid, version: 3 })],
 		[
-			'seller details without an address',
+			'a seller address without a label',
 			(valid) =>
-				JSON.stringify({ ...valid, seller_details: [{ band_id: 1, name: 'Band', footer: '' }] }),
+				JSON.stringify({
+					...valid,
+					seller_addresses: [{ ...valid.seller_addresses[0], label: '' }],
+				}),
+		],
+		[
+			'two seller addresses with the same label',
+			(valid) =>
+				JSON.stringify({
+					...valid,
+					seller_addresses: [
+						valid.seller_addresses[0],
+						{ ...valid.seller_addresses[1], label: 'WAREHOUSE' },
+					],
+				}),
 		],
 		[
 			'a tracking URL that is not a web link',
@@ -202,37 +279,33 @@ describe('export and import', () => {
 			version: 2,
 			shipments: [],
 			learned_abbreviations: [],
-			seller_details: [],
+			seller_addresses: [],
 		});
 	});
 });
 
 describe('orphans', () => {
-	/** The seeded database after Bandcamp stopped returning order 20 and band 7, with abbreviations learned for an order
-	 * and a command that are gone. */
+	/** The seeded database after Bandcamp stopped returning order 20, and abbreviations learned for an order and a
+	 * command that are gone. */
 	async function orphaned() {
 		const { db } = await seeded();
 		const palette = new Palette();
 
 		await palette.learn(db, 'gone', entry('order:99'));
 		await palette.learn(db, 'old', entry('command:removed'));
-		await saveSellerDetails(db, { band_id: 7, name: 'Old Band', address: '', footer: '' });
 		await deleteMirrored(db);
 		await sync(db, bandcamp([item(1, 10), item(2, 10)]));
 
 		return db;
 	}
 
-	it('lists shipments whose order items are gone, abbreviations whose entry is, and seller details whose band is', async () => {
+	it('lists shipments whose order items are gone, and abbreviations whose entry is', async () => {
 		const found = await orphans(await orphaned());
 
 		expect(found.shipments.map((shipment) => shipment.payment_id)).toEqual([20]);
 		expect(found.learnedAbbreviations).toEqual([
 			{ input: 'gone', entry: 'order:99' },
 			{ input: 'old', entry: 'command:removed' },
-		]);
-		expect(found.sellerDetails).toEqual([
-			{ band_id: 7, name: 'Old Band', address: '', footer: '' },
 		]);
 	});
 
@@ -241,11 +314,7 @@ describe('orphans', () => {
 
 		await deleteMirrored(db);
 
-		expect(await orphans(db)).toEqual({
-			shipments: [],
-			learnedAbbreviations: [],
-			sellerDetails: [],
-		});
+		expect(await orphans(db)).toEqual({ shipments: [], learnedAbbreviations: [] });
 	});
 
 	it('deletes one orphan at a time, and nothing else', async () => {
@@ -254,14 +323,12 @@ describe('orphans', () => {
 
 		await deleteShipment(db, shipment?.id as number);
 		await deleteLearnedAbbreviation(db, 'gone');
-		await deleteSellerDetails(db, 7);
 
 		const kept = await exportAppOwned(db);
 
 		expect(await orphans(db)).toEqual({
 			shipments: [],
 			learnedAbbreviations: [{ input: 'old', entry: 'command:removed' }],
-			sellerDetails: [],
 		});
 		expect(kept.shipments.map((left) => left.payment_id)).toEqual([10]);
 		expect(kept.learned_abbreviations.map((learned) => learned.input)).toEqual([
@@ -269,6 +336,5 @@ describe('orphans', () => {
 			'old',
 			'sy',
 		]);
-		expect(kept.seller_details.map((details) => details.band_id)).toEqual([1]);
 	});
 });

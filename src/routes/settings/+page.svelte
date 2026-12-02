@@ -2,16 +2,16 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import {
 		deleteLearnedAbbreviation,
-		deleteSellerDetails,
+		deleteSellerAddress,
 		deleteShipment,
 		exportAppOwned,
 		importAppOwned,
+		makeDefaultAddress,
 		orphans,
-		type SellerDetails,
-		saveSellerDetails,
-		sellerDetails,
+		type SellerAddress,
+		saveSellerAddress,
+		sellerAddresses,
 	} from '#lib/appOwned';
-	import type { Band } from '#lib/bandcamp.svelte';
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
@@ -64,38 +64,62 @@
 		}
 	}
 
-	/** The listed orphans and the saved seller details by band, loaded again whenever the database changed. */
-	let found = $state<Awaited<ReturnType<typeof orphans>>>({
-		shipments: [],
-		learnedAbbreviations: [],
-		sellerDetails: [],
-	});
-	const orphanCount = $derived(
-		found.shipments.length + found.learnedAbbreviations.length + found.sellerDetails.length,
-	);
-	let saved = $state<Record<number, SellerDetails>>({});
+	/** The listed orphans and the seller addresses, loaded again whenever the database changed. */
+	let found = $state<Awaited<ReturnType<typeof orphans>>>({ shipments: [], learnedAbbreviations: [] });
+	const orphanCount = $derived(found.shipments.length + found.learnedAbbreviations.length);
+	let addresses = $state<SellerAddress[]>([]);
 
 	$effect(() => {
 		// biome-ignore lint/suspicious/noUnusedExpressions: read so the list reloads after each sync, import or deletion
 		syncing.version;
 
-		Promise.all([orphans(db), sellerDetails(db)])
-			.then(([loaded, details]) => {
+		Promise.all([orphans(db), sellerAddresses(db)])
+			.then(([loaded, saved]) => {
 				found = loaded;
-				saved = Object.fromEntries(details.map((band) => [band.band_id, band]));
+				addresses = saved;
 			})
 			.catch(errors.report);
 	});
 
-	/** A band's seller details as saved, or, until they are, its name and nothing else. */
-	const detailsOf = (band: Band): SellerDetails =>
-		saved[band.band_id] ?? { band_id: band.band_id, name: band.name, address: '', footer: '' };
+	/** Changes the seller addresses, then shows them as saved, whether or not the change was refused. */
+	async function changeAddresses(change: () => Promise<void>) {
+		await run(async () => {
+			try {
+				await change();
+			} finally {
+				addresses = await sellerAddresses(db);
+			}
+		});
+	}
 
-	function setDetail(band: Band, field: 'name' | 'address' | 'footer', value: string) {
-		const details = { ...detailsOf(band), [field]: value };
+	/** Saves a field as it's changed, then shows it as saved: trimmed, or as it was when refused. */
+	async function setField(
+		address: SellerAddress,
+		field: 'label' | 'name' | 'address' | 'footer',
+		input: HTMLInputElement | HTMLTextAreaElement,
+	) {
+		await changeAddresses(() => saveSellerAddress(db, { ...address, [field]: input.value }));
 
-		saved[band.band_id] = details;
-		run(() => saveSellerDetails(db, details));
+		input.value = addresses.find((saved) => saved.id === address.id)?.[field] ?? input.value;
+	}
+
+	/** A new seller address under a label not yet taken, named after the first band. */
+	async function addAddress() {
+		const taken = new Set(addresses.map((address) => address.label.toLowerCase()));
+		let number = addresses.length + 1;
+
+		while (taken.has(`address ${number}`)) {
+			number += 1;
+		}
+
+		await changeAddresses(() =>
+			saveSellerAddress(db, {
+				label: `Address ${number}`,
+				name: session.bands[0]?.name ?? '',
+				address: '',
+				footer: '',
+			}),
+		);
 	}
 
 	let picker: HTMLInputElement;
@@ -233,33 +257,51 @@
 			</form>
 		{/if}
 	</section>
-	{#if session.connected && session.bands.length > 0}
-		<section class="seller">
-			<h2>Seller details</h2>
-			{#each session.bands as band (band.band_id)}
-				{@const details = detailsOf(band)}
-				{@const id = `seller-${band.band_id}`}
-				<section>
-					<h3>{band.name}</h3>
-					<dl>
-						<dt><label for="{id}-name">Name</label></dt>
-						<dd>
-							<input id="{id}-name" autocomplete="off" value={details.name} onchange={(event) => setDetail(band, 'name', event.currentTarget.value)} />
-						</dd>
-						<dt><label for="{id}-address">Address</label></dt>
-						<dd>
-							<textarea id="{id}-address" rows="4" value={details.address} onchange={(event) => setDetail(band, 'address', event.currentTarget.value)}></textarea>
-						</dd>
-						<dt><label for="{id}-footer">Footer</label></dt>
-						<dd>
-							<textarea id="{id}-footer" rows="2" value={details.footer} onchange={(event) => setDetail(band, 'footer', event.currentTarget.value)}></textarea>
-							<span class="muted">a tax note, a thank-you or terms</span>
-						</dd>
-					</dl>
-				</section>
-			{/each}
-		</section>
-	{/if}
+	<section class="addresses">
+		<h2>Seller addresses</h2>
+		<dl>
+			<dt>Addresses</dt>
+			<dd>
+				<button type="button" disabled={busy} onclick={addAddress}>Add address</button>
+				<span class="muted">who receipts and packing slips are from, picked on the order page</span>
+			</dd>
+		</dl>
+		{#each addresses as address (address.id)}
+			{@const id = `address-${address.id}`}
+			<section>
+				<div class="heading">
+					<h3>{address.label}{#if address.is_default} <span class="muted">default</span>{/if}</h3>
+					<div class="buttons">
+						{#if !address.is_default}
+							<button type="button" disabled={busy} onclick={() => changeAddresses(() => makeDefaultAddress(db, address.id))}>Make default</button>
+						{/if}
+						<button type="button" class="destructive" disabled={busy} aria-label="Delete {address.label}" onclick={() => changeAddresses(() => deleteSellerAddress(db, address.id))}>Delete</button>
+					</div>
+				</div>
+				<dl>
+					<dt><label for="{id}-label">Label</label></dt>
+					<dd>
+						<input id="{id}-label" autocomplete="off" required value={address.label} onchange={(event) => setField(address, 'label', event.currentTarget)} />
+						<span class="muted">not printed</span>
+					</dd>
+					<dt><label for="{id}-name">Name</label></dt>
+					<dd>
+						<input id="{id}-name" autocomplete="off" value={address.name} onchange={(event) => setField(address, 'name', event.currentTarget)} />
+						<span class="muted">the band's name when empty</span>
+					</dd>
+					<dt><label for="{id}-address">Address</label></dt>
+					<dd>
+						<textarea id="{id}-address" rows="4" value={address.address} onchange={(event) => setField(address, 'address', event.currentTarget)}></textarea>
+					</dd>
+					<dt><label for="{id}-footer">Footer</label></dt>
+					<dd>
+						<textarea id="{id}-footer" rows="2" value={address.footer} onchange={(event) => setField(address, 'footer', event.currentTarget)}></textarea>
+						<span class="muted">a tax note, a thank-you or terms</span>
+					</dd>
+				</dl>
+			</section>
+		{/each}
+	</section>
 	<section>
 		<h2>Data</h2>
 		<dl>
@@ -282,7 +324,7 @@
 					<button type="button" disabled={busy} onclick={() => picker.click()}>Import…</button>
 				</div>
 				<input type="file" accept=".json,application/json" hidden bind:this={picker} onchange={importData} />
-				<span class="muted">shipments, learned abbreviations and seller details, as JSON. The database is also copied daily, the last 7 kept.</span>
+				<span class="muted">shipments, learned abbreviations and seller addresses, as JSON. The database is also copied daily, the last 7 kept.</span>
 			</dd>
 			<dt>Orphans</dt>
 			<dd>
@@ -300,13 +342,6 @@
 									<span class="muted">{[shipment.carrier, shipment.tracking_code].filter(Boolean).join(' ')}</span>
 								</span>
 								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteShipment(db, shipment.id))}>Delete</button>
-							</li>
-						{/each}
-						{#each found.sellerDetails as details (details.band_id)}
-							{@const name = `Seller details “${details.name}”`}
-							<li>
-								<span>{name} <span class="muted">band {details.band_id}</span></span>
-								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteSellerDetails(db, details.band_id))}>Delete</button>
 							</li>
 						{/each}
 						{#each found.learnedAbbreviations as learned (learned.input)}
@@ -348,8 +383,15 @@
 		margin-top: 1rem;
 	}
 
-	h3 {
+	/* An address's label with its buttons, across both columns */
+	.heading {
+		display: flex;
 		grid-column: 1 / -1;
+		gap: 2ch;
+		align-items: baseline;
+	}
+
+	h3 {
 		margin: 0;
 		font-size: 1rem;
 	}
@@ -387,8 +429,8 @@
 	}
 
 	form input,
-	.seller input,
-	.seller textarea {
+	.addresses input,
+	.addresses textarea {
 		width: 40ch;
 		max-width: 100%;
 		border: none;

@@ -1,9 +1,10 @@
 <script lang="ts">
+	import type { SellerAddress } from '#lib/appOwned';
 	import { formatDate, formatNumber } from '#lib/format';
 	import { type Order, shippingAddress, splitItemName } from '#lib/orders';
 
-	/** One order, so batch printing can render a slip per order. */
-	let { order }: { order: Order } = $props();
+	/** One order, so batch printing can render a slip per order, from the seller address picked for it, if any. */
+	let { order, sender }: { order: Order; sender?: SellerAddress } = $props();
 
 	const physical = $derived(order.items.filter((row) => !row.digital));
 
@@ -14,7 +15,8 @@
 <!-- Print only: what goes in the parcel, without prices or digital sales -->
 {#if first}
 	<article class="packing-slip" aria-label="Packing slip">
-		<p class="sender">{first.band}</p>
+		<!-- The band's name stands in for an empty one -->
+		<address class="sender"><strong>{sender?.name || first.band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
 		<h1>Packing slip</h1>
 		<dl>
 			<dt>Ship to</dt>
@@ -95,9 +97,11 @@
 		}
 	}
 
+	/* The address on as many lines as it has */
 	.sender {
 		margin: 0;
-		font-weight: 700;
+		font-style: normal;
+		white-space: pre-line;
 	}
 
 	h1 {

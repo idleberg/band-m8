@@ -10,35 +10,96 @@ export interface LearnedAbbreviation {
 	entry: string;
 }
 
-/** Who a band's receipts and packing slips are from. A band without them prints with its own name. */
-export interface SellerDetails {
-	band_id: number;
+/** Who receipts and packing slips are from, shared by all bands. The label tells them apart and isn't printed. */
+export interface SellerAddress {
+	id: number;
+	label: string;
 	name: string;
 	address: string;
 	footer: string;
+	is_default: boolean;
 }
 
-/** Every band's seller details that were saved, orphans included. */
-export const sellerDetails = (db: Db) =>
-	db.select<SellerDetails[]>(
-		'SELECT band_id, name, address, footer FROM seller_details ORDER BY band_id',
-	);
-
-/** Sets a band's seller details, from Settings. */
-export async function saveSellerDetails(db: Db, details: SellerDetails) {
-	await db.execute(
-		`INSERT INTO seller_details (band_id, name, address, footer) VALUES (?, ?, ?, ?)
-		ON CONFLICT (band_id) DO UPDATE SET name = excluded.name, address = excluded.address, footer = excluded.footer`,
-		[details.band_id, details.name, details.address, details.footer],
-	);
-}
+/** A seller address as exported, without its ID. */
+export type ExportedSellerAddress = Omit<SellerAddress, 'id'>;
 
 /** Everything only Band M8 holds (ADR 0003), as Settings exports it. */
 export interface AppOwned {
 	version: 2;
 	shipments: ExportedShipment[];
 	learned_abbreviations: LearnedAbbreviation[];
-	seller_details: SellerDetails[];
+	seller_addresses: ExportedSellerAddress[];
+}
+
+/** The seller addresses, the default first, then by label. */
+export async function sellerAddresses(db: Db): Promise<SellerAddress[]> {
+	const rows = await db.select<(Omit<SellerAddress, 'is_default'> & { is_default: number })[]>(
+		'SELECT id, label, name, address, footer, is_default FROM seller_addresses ORDER BY is_default DESC, label',
+	);
+
+	return rows.map((row) => ({ ...row, is_default: row.is_default === 1 }));
+}
+
+/** Makes one seller address the default when none is, so there's always one while any exist: the one labelled
+ * `preferred`, if any, or else the first by label. */
+const keepDefault = (db: Db, preferred = '') =>
+	db.execute(
+		`UPDATE seller_addresses SET is_default = true
+		WHERE id = (SELECT id FROM seller_addresses ORDER BY label = ? DESC, label LIMIT 1)
+		AND NOT EXISTS (SELECT 1 FROM seller_addresses WHERE is_default)`,
+		[preferred],
+	);
+
+/** Adds a seller address from Settings, or changes the one with `id`. The first one added becomes the default. Its
+ * label is trimmed, and refused when empty or another one's already, in any case. */
+export async function saveSellerAddress(
+	db: Db,
+	{ id, ...fields }: Omit<ExportedSellerAddress, 'is_default'> & { id?: number },
+) {
+	const label = fields.label.trim();
+
+	if (!label) {
+		throw new Error('A seller address needs a label');
+	}
+
+	const taken = await db.select<unknown[]>(
+		'SELECT 1 FROM seller_addresses WHERE label = ? AND id IS NOT ?',
+		[label, id ?? null],
+	);
+
+	if (taken.length > 0) {
+		throw new Error(`There's already a seller address labelled “${label}”`);
+	}
+
+	const values = [label, fields.name, fields.address, fields.footer];
+
+	if (id === undefined) {
+		await db.execute(
+			'INSERT INTO seller_addresses (label, name, address, footer) VALUES (?, ?, ?, ?)',
+			values,
+		);
+	} else {
+		await db.execute(
+			'UPDATE seller_addresses SET label = ?, name = ?, address = ?, footer = ? WHERE id = ?',
+			[...values, id],
+		);
+	}
+
+	await keepDefault(db);
+}
+
+/** Makes a seller address the default instead of the one that was. */
+export async function makeDefaultAddress(db: Db, id: number) {
+	await db.execute(
+		'UPDATE seller_addresses SET is_default = (id = ?) WHERE EXISTS (SELECT 1 FROM seller_addresses WHERE id = ?)',
+		[id, id],
+	);
+}
+
+/** Deletes a seller address from Settings. When it was the default, the first left by label becomes it. */
+export async function deleteSellerAddress(db: Db, id: number) {
+	await db.execute('DELETE FROM seller_addresses WHERE id = ?', [id]);
+	await keepDefault(db);
 }
 
 /** The shipments with their order items, oldest first. */
@@ -64,7 +125,7 @@ export async function exportAppOwned(db: Db): Promise<AppOwned> {
 		version: 2,
 		shipments: (await listShipments(db)).map(({ id: _, ...shipment }) => shipment),
 		learned_abbreviations: learned,
-		seller_details: await sellerDetails(db),
+		seller_addresses: (await sellerAddresses(db)).map(({ id: _, ...address }) => address),
 	};
 }
 
@@ -97,21 +158,23 @@ const isAbbreviation = (value: unknown) => {
 	return typeof input === 'string' && typeof entry === 'string';
 };
 
-const isSellerDetails = (value: unknown) => {
-	const details = (value ?? {}) as Partial<Record<keyof SellerDetails, unknown>>;
+const isSellerAddress = (value: unknown) => {
+	const address = (value ?? {}) as Partial<Record<keyof ExportedSellerAddress, unknown>>;
 
 	return (
-		isId(details.band_id) &&
-		typeof details.name === 'string' &&
-		typeof details.address === 'string' &&
-		typeof details.footer === 'string'
+		typeof address.label === 'string' &&
+		address.label.trim() !== '' &&
+		typeof address.name === 'string' &&
+		typeof address.address === 'string' &&
+		typeof address.footer === 'string' &&
+		typeof address.is_default === 'boolean'
 	);
 };
 
-/** An export as read for import. Version 1 came before seller details. */
-type Imported = Omit<AppOwned, 'version' | 'seller_details'> & {
+/** An export as read for import. Version 1 came before seller addresses. */
+type Imported = Omit<AppOwned, 'version' | 'seller_addresses'> & {
 	version: 1 | 2;
-	seller_details?: SellerDetails[];
+	seller_addresses?: ExportedSellerAddress[];
 };
 
 /** Whether a file read for import is an export this version can read. */
@@ -120,7 +183,7 @@ function isAppOwned(data: unknown): data is Imported {
 		version,
 		shipments,
 		learned_abbreviations,
-		seller_details: details = [],
+		seller_addresses: addresses = [],
 	} = (data ?? {}) as Partial<Record<keyof AppOwned, unknown>>;
 
 	return (
@@ -129,22 +192,24 @@ function isAppOwned(data: unknown): data is Imported {
 		shipments.every(isShipment) &&
 		Array.isArray(learned_abbreviations) &&
 		learned_abbreviations.every(isAbbreviation) &&
-		Array.isArray(details) &&
-		details.every(isSellerDetails)
+		Array.isArray(addresses) &&
+		addresses.every(isSellerAddress) &&
+		// Labels are unique in any case, as in the database
+		new Set(addresses.map((address) => address.label.trim().toLowerCase())).size ===
+			addresses.length
 	);
 }
 
 /** App-owned data whose mirrored counterpart Bandcamp no longer returns: shipments none of whose order items are
- * mirrored, learned abbreviations whose palette entry is gone, and seller details whose band is. None before a sync
- * filled the mirror, which a sync does for every band at once or not at all, so nothing turns orphan just because the
- * mirror was deleted. */
+ * mirrored, and learned abbreviations whose palette entry is gone. None before a sync filled the mirror, which a sync
+ * does for every band at once or not at all, so nothing turns orphan just because the mirror was deleted. */
 export async function orphans(db: Db) {
 	const synced = await db.select<unknown[]>(
 		'SELECT 1 FROM bands WHERE synced_at IS NOT NULL LIMIT 1',
 	);
 
 	if (synced.length === 0) {
-		return { shipments: [], learnedAbbreviations: [], sellerDetails: [] };
+		return { shipments: [], learnedAbbreviations: [] };
 	}
 
 	const learnedAbbreviations = await db.select<LearnedAbbreviation[]>(
@@ -163,10 +228,6 @@ export async function orphans(db: Db) {
 			'WHERE NOT EXISTS (SELECT 1 FROM shipment_items i JOIN order_items USING (sale_item_id) WHERE i.shipment_id = s.id)',
 		),
 		learnedAbbreviations,
-		sellerDetails: await db.select<SellerDetails[]>(
-			`SELECT band_id, name, address, footer FROM seller_details WHERE band_id NOT IN (SELECT band_id FROM bands)
-			ORDER BY band_id`,
-		),
 	};
 }
 
@@ -181,11 +242,6 @@ export async function deleteLearnedAbbreviation(db: Db, input: string) {
 	await db.execute('DELETE FROM learned_abbreviations WHERE input = ?', [input]);
 }
 
-/** Deletes an orphan band's seller details from Settings. */
-export async function deleteSellerDetails(db: Db, bandId: number) {
-	await db.execute('DELETE FROM seller_details WHERE band_id = ?', [bandId]);
-}
-
 /** A shipment's fields in a fixed order, so equal shipments compare equal. */
 const same = ({
 	payment_id,
@@ -198,8 +254,9 @@ const same = ({
 	JSON.stringify([payment_id, sale_item_ids, carrier, tracking_code, tracking_url, ship_date]);
 
 /** Adds an export's app-owned data to what's there, so importing the same file twice changes nothing. A learned
- * abbreviation already there keeps its entry, since it was learned later than an export of a backup, and a band's
- * seller details already there are kept the same way. A file that isn't a readable export is refused whole. */
+ * abbreviation already there keeps its entry, since it was learned later than an export of a backup, and a seller
+ * address already there by its label is kept the same way, along with the default. A file that isn't a readable export
+ * is refused whole. */
 export async function importAppOwned(db: Db, file: string) {
 	let data: unknown;
 
@@ -249,12 +306,15 @@ export async function importAppOwned(db: Db, file: string) {
 		[JSON.stringify(data.learned_abbreviations)],
 	);
 
+	const addresses = data.seller_addresses ?? [];
+
 	await db.execute(
-		`INSERT INTO seller_details (band_id, name, address, footer)
-		SELECT value ->> 'band_id', value ->> 'name', value ->> 'address', value ->> 'footer' FROM json_each(?) WHERE true
-		ON CONFLICT (band_id) DO NOTHING`,
-		[JSON.stringify(data.seller_details ?? [])],
+		`INSERT INTO seller_addresses (label, name, address, footer)
+		SELECT trim(value ->> 'label'), value ->> 'name', value ->> 'address', value ->> 'footer' FROM json_each(?) WHERE true
+		ON CONFLICT (label) DO NOTHING`,
+		[JSON.stringify(addresses)],
 	);
+	await keepDefault(db, addresses.find((address) => address.is_default)?.label.trim());
 
 	await rebuildSearch(db);
 }
