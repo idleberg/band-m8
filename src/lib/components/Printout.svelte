@@ -2,7 +2,7 @@
 	import type { Snippet } from 'svelte';
 	import type { SellerAddress } from '#lib/appOwned';
 
-	/** A page printed for one order, such as a packing slip or a receipt: who it's from, its title, then the rest. */
+	/** A page printed for one order, such as a receipt: who it's from, its title, then the rest. */
 	let {
 		title,
 		band,

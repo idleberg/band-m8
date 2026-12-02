@@ -263,7 +263,7 @@
 			<dt>Addresses</dt>
 			<dd>
 				<button type="button" disabled={busy} onclick={addAddress}>Add address</button>
-				<span class="muted">who receipts and packing slips are from, picked on the order page</span>
+				<span class="muted">who receipts are from, picked on the order page</span>
 			</dd>
 		</dl>
 		{#each addresses as address (address.id)}

@@ -10,7 +10,7 @@ export interface LearnedAbbreviation {
 	entry: string;
 }
 
-/** Who receipts and packing slips are from, shared by all bands. The label tells them apart and isn't printed. */
+/** Who receipts are from, shared by all bands. The label tells them apart and isn't printed. */
 export interface SellerAddress {
 	id: number;
 	label: string;
