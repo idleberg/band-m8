@@ -183,22 +183,39 @@
 
 		const top = pinned.getBoundingClientRect().bottom;
 		const end = main.getBoundingClientRect().bottom - Number.parseFloat(getComputedStyle(main).paddingBottom);
-		let nearestAbove: string | undefined;
+		let nearestAbove: HTMLElement | undefined;
+		let nearestAboveTop = 0;
+		/** The heading stuck at the top before nearestAbove, which that one pushes out as it comes in */
+		let outgoing: HTMLElement | undefined;
 		let nearestBelow: string | undefined;
 
 		for (const heading of main.querySelectorAll<HTMLElement>('h2[data-section]')) {
 			const flowBottom = heading.nextElementSibling?.getBoundingClientRect().top ?? 0;
 			const flowTop = flowBottom - heading.offsetHeight;
 
+			heading.style.transform = '';
+			heading.style.clipPath = '';
+
 			// Once it reaches the heading stuck at the top it slides over it. A pixel's slack, since a jump can land a fraction short.
 			if (flowTop < top + heading.offsetHeight - 1) {
-				nearestAbove = heading.dataset.section;
+				outgoing = nearestAbove;
+				nearestAbove = heading;
+				nearestAboveTop = flowTop;
 			} else if (flowBottom > end) {
 				nearestBelow ??= heading.dataset.section;
 			}
 		}
 
-		above = nearestAbove;
+		// While the new heading slides into place, the old one rides up on top of it and is cut off at the pinned block's
+		// edge, so it looks pushed out under the filters instead of covered
+		const overlap = nearestAbove ? top + nearestAbove.offsetHeight - nearestAboveTop : 0;
+
+		if (outgoing && nearestAbove && overlap < nearestAbove.offsetHeight) {
+			outgoing.style.transform = `translateY(${-overlap}px)`;
+			outgoing.style.clipPath = `inset(${overlap}px 0 0)`;
+		}
+
+		above = nearestAbove?.dataset.section;
 		below = nearestBelow;
 	}
 
