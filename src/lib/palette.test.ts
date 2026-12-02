@@ -60,6 +60,23 @@ describe('the palette', () => {
 		expect(keys(found.search('202'))).toEqual(['order:202']);
 	});
 
+	it("leaves out digital sales, which Orders doesn't show", async () => {
+		const db = await synced();
+
+		await db.execute('INSERT INTO order_items (sale_item_id, band_id, data) VALUES (?, ?, ?)', [
+			4,
+			1,
+			JSON.stringify({
+				sale_item_id: 4,
+				payment_id: 303,
+				buyer_name: 'Ida Digital',
+				digital: true,
+			}),
+		]);
+
+		expect(keys((await palette(db)).search('o:'))).toEqual(['order:202', 'order:101']);
+	});
+
 	it('finds merch items by title, album and SKU, one entry per merch item', async () => {
 		const found = await palette();
 

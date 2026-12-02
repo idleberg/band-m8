@@ -21,6 +21,7 @@
 
 	const tabs = [
 		['/', 'Orders'],
+		['/sales', 'Sales (testing)'],
 		['/merch', 'Merch'],
 		['/settings', 'Settings'],
 	] as const;

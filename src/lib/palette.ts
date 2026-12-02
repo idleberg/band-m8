@@ -73,7 +73,7 @@ export class Palette {
 		const [orders, merch, bands, learned] = await Promise.all([
 			db.select<{ payment_id: number; buyer_name: string; email: string }[]>(
 				`SELECT payment_id, buyer_name, data ->> 'buyer_email' AS email FROM order_items
-				GROUP BY payment_id ORDER BY max(order_date) DESC`,
+				WHERE NOT digital GROUP BY payment_id ORDER BY max(order_date) DESC`,
 			),
 			db.select<{ package_id: number; title: string; album_title: string | null; skus: string }[]>(
 				`SELECT package_id, title, album_title, json_group_array(DISTINCT sku) FILTER (WHERE sku != '') AS skus

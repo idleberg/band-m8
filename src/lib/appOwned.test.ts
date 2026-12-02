@@ -34,6 +34,7 @@ function bandcamp(items: OrderItem[]): Call {
 	const api = {
 		getMyBands: () => Promise.resolve({ bands: [{ band_id: 1, name: 'Band', subdomain: 'band' }] }),
 		getOrders: () => Promise.resolve({ success: true, items }),
+		getSalesReport: () => Promise.resolve({ report: [] }),
 		updateShipped: () => Promise.resolve({ success: true }),
 	};
 

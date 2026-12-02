@@ -11,6 +11,7 @@ import {
 	markShipped,
 	notifications,
 	type OrderItem,
+	type ReportRow,
 	splitItemName,
 	sync,
 } from './orders';
@@ -65,6 +66,70 @@ function item(fields: Partial<OrderItem> = {}): OrderItem {
 
 type Body = Parameters<Bandcamp['getOrders']>[1];
 
+type ReportBody = Parameters<Bandcamp['getSalesReport']>[1];
+
+/** A sales report row: a digital album unless `fields` say otherwise. */
+function reportRow(fields: Partial<ReportRow> = {}): ReportRow {
+	const id = nextId++;
+
+	return {
+		bandcamp_transaction_id: id,
+		bandcamp_transaction_item_id: id,
+		bandcamp_related_transaction_id: null,
+		date: '01 Nov 2026 10:12:00 GMT',
+		paid_to: 'PayPal',
+		item_type: 'album',
+		item_name: `Album ${id}`,
+		artist: 'Artist',
+		currency: 'EUR',
+		item_price: 7,
+		quantity: 1,
+		discount_code: null,
+		sub_total: 7,
+		additional_fan_contribution: null,
+		seller_tax: null,
+		marketplace_tax: null,
+		tax_rate: null,
+		collection_society_share: null,
+		shipping: null,
+		ship_from_country_name: null,
+		transaction_fee: 0.35,
+		fee_type: 'paypal',
+		item_total: 7,
+		amount_you_received: 6.65,
+		paypal_transaction_id: 'PAYPAL',
+		net_amount: 6.65,
+		package: '',
+		option: null,
+		item_url: 'https://example.bandcamp.com/album/album',
+		catalog_number: null,
+		upc: '',
+		isrc: '',
+		buyer_name: `Buyer ${id}`,
+		buyer_email: `buyer${id}@example.com`,
+		buyer_phone: null,
+		buyer_note: null,
+		ship_to_name: null,
+		ship_to_street: '',
+		ship_to_street_2: '',
+		ship_to_city: null,
+		ship_to_state: null,
+		ship_to_zip: null,
+		ship_to_country: null,
+		ship_to_country_code: null,
+		ship_date: null,
+		ship_notes: null,
+		country: 'Japan',
+		country_code: 'JP',
+		region_or_state: '',
+		city: null,
+		referer: 'bandcamp',
+		referer_url: null,
+		sku: null,
+		...fields,
+	};
+}
+
 const myBands = {
 	bands: [
 		{
@@ -79,16 +144,23 @@ const myBands = {
 
 type ShippedItems = Parameters<Bandcamp['updateShipped']>[1];
 
-/** Bandcamp as far as a sync and shipping need it. `orders(body)` answers each `get_orders` request, and `ship(items)`
- * each `update_shipped` one; both are recorded. */
+/** Bandcamp as far as a sync and shipping need it. `orders(body)` answers each `get_orders` request, `ship(items)`
+ * each `update_shipped` one, and `report(body)` each `sales_report` one; all are recorded. */
 function bandcamp(
 	orders: (body: Body) => OrderItem[],
 	ship: (items: ShippedItems) => void = () => undefined,
+	report: (body: ReportBody) => ReportRow[] = () => [],
 ) {
 	const requests: Body[] = [];
 	const shipped: ShippedItems[] = [];
+	const reports: ReportBody[] = [];
 	const api = {
 		getMyBands: () => Promise.resolve(myBands),
+		getSalesReport: (_token: string, body: ReportBody) => {
+			reports.push(body);
+
+			return Promise.try(() => ({ report: report(body) }));
+		},
 		getOrders: (_token: string, body: Body) => {
 			requests.push(body);
 
@@ -110,7 +182,7 @@ function bandcamp(
 	const call = (<T>(request: (api: Bandcamp, token: string) => Promise<T>) =>
 		request(api as unknown as Bandcamp, 'token')) as Parameters<typeof sync>[1];
 
-	return { call, requests, shipped };
+	return { call, requests, shipped, reports };
 }
 
 const now = new Date('2026-12-01T12:00:00Z');
@@ -220,6 +292,143 @@ describe('a later sync', () => {
 	});
 });
 
+describe('digital sales', () => {
+	it("are written from each band's sales report, without its package rows", async () => {
+		const db = database();
+		const physical = item();
+		const album = reportRow({ item_type: 'album', item_name: 'Night Moves' });
+		const track = reportRow({ item_type: 'track', date: '28 Oct 2026 18:40:00 GMT' });
+		const shippedPackage = reportRow({
+			item_type: 'package',
+			bandcamp_transaction_id: physical.payment_id,
+			bandcamp_transaction_item_id: physical.sale_item_id,
+		});
+		const { call } = bandcamp(
+			(body) => (body.band_id === 3 ? [physical] : []),
+			undefined,
+			(body) => (body.band_id === 3 ? [album, track, shippedPackage] : []),
+		);
+
+		await sync(db, call, { now });
+		const rows = await listOrderItems(db, {});
+
+		expect(rows).toHaveLength(3);
+		expect(rows.find((row) => row.sale_item_id === physical.sale_item_id)).toMatchObject({
+			digital: false,
+		});
+		expect(
+			rows.find((row) => row.sale_item_id === album.bandcamp_transaction_item_id),
+		).toMatchObject({
+			payment_id: album.bandcamp_transaction_id,
+			order_date: '2026-11-01T10:12:00.000Z',
+			item_name: 'Night Moves by Artist',
+			payment_state: 'paid',
+			order_total: 7,
+			ship_date: null,
+			band: 'Artist',
+			digital: true,
+		});
+		expect(
+			rows.find((row) => row.sale_item_id === track.bandcamp_transaction_item_id),
+		).toMatchObject({ order_date: '2026-10-28T18:40:00.000Z', digital: true });
+	});
+
+	it('are fetched for bands without a label, over the same span as their orders', async () => {
+		const db = database();
+		const { call, reports } = bandcamp(() => []);
+
+		await sync(db, call, { now });
+		await sync(db, call, { now });
+		await sync(db, call, { now, full: true });
+
+		expect(reports).toEqual([
+			{ band_id: 1, start_time: '2000-01-01 00:00:00' },
+			{ band_id: 3, start_time: '2000-01-01 00:00:00' },
+			{ band_id: 1, start_time: '2026-09-02 12:00:00' },
+			{ band_id: 3, start_time: '2026-09-02 12:00:00' },
+			{ band_id: 1, start_time: '2000-01-01 00:00:00' },
+			{ band_id: 3, start_time: '2000-01-01 00:00:00' },
+		]);
+	});
+
+	/** A physical order item, a digital sale in the same cart, and one on its own, synced. */
+	async function mixed() {
+		const db = database();
+		const physical = item({ buyer_name: 'Ada Lovelace', order_date: '01 Nov 2026 12:00:00 GMT' });
+		const sameCart = reportRow({
+			buyer_name: 'Ada Lovelace',
+			bandcamp_transaction_id: physical.payment_id,
+			date: physical.order_date,
+		});
+		const alone = reportRow({ item_name: 'Analytical Engine', date: '01 Oct 2026 12:00:00 GMT' });
+		const bc = bandcamp(
+			(body) => (body.band_id === 3 ? [physical] : []),
+			undefined,
+			(body) => (body.band_id === 3 ? [sameCart, alone] : []),
+		);
+
+		await sync(db, bc.call, { now });
+
+		const ids = async (filters: Filters) =>
+			(await listOrderItems(db, filters)).map((row) => row.sale_item_id).sort(byNumber);
+
+		return {
+			db,
+			...bc,
+			ids,
+			physical: physical.sale_item_id,
+			sameCart: sameCart.bandcamp_transaction_item_id,
+			alone: alone.bandcamp_transaction_item_id,
+			paymentId: physical.payment_id,
+		};
+	}
+
+	it('share an order with the physical order items of the same cart', async () => {
+		const { db, physical, sameCart, alone, paymentId } = await mixed();
+		const rows = await listOrderItems(db, {});
+
+		expect(rows.map((row) => [row.sale_item_id, row.payment_id])).toEqual([
+			[Math.min(physical, sameCart), paymentId],
+			[Math.max(physical, sameCart), paymentId],
+			[alone, expect.any(Number)],
+		]);
+	});
+
+	it('are never sent to Bandcamp as shipped with the rest of their order', async () => {
+		const { db, call, shipped, physical, paymentId } = await mixed();
+
+		await markShipped(db, call, [{ paymentId }], {
+			shipDate: '2026-11-30',
+			notify: false,
+		});
+		await markShipped(db, call, [{ paymentId }], {
+			shipDate: '2026-11-30',
+			notify: false,
+		});
+
+		expect(shipped.map((sent) => sent.map((one) => one.id))).toEqual([[physical], [physical]]);
+	});
+
+	it('are left out of Unshipped and Shipped', async () => {
+		const { ids, physical } = await mixed();
+
+		expect(await ids({ shipped: false })).toEqual([physical]);
+		expect(await ids({ shipped: true })).toEqual([]);
+	});
+
+	it('narrow by type, with the other filters and the table search', async () => {
+		const { ids, physical, sameCart, alone } = await mixed();
+
+		expect(await ids({})).toEqual([physical, sameCart, alone].sort(byNumber));
+		expect(await ids({ type: 'physical' })).toEqual([physical]);
+		expect(await ids({ type: 'digital' })).toEqual([sameCart, alone].sort(byNumber));
+		expect(await ids({ type: 'digital', search: 'lovelace' })).toEqual([sameCart]);
+		expect(await ids({ type: 'digital', search: 'analytical' })).toEqual([alone]);
+		expect(await ids({ type: 'digital', from: '2026-10-15' })).toEqual([sameCart]);
+		expect(await ids({ type: 'physical', search: 'analytical' })).toEqual([]);
+	});
+});
+
 describe('an order check', () => {
 	it("fetches each band's orders from a day before its newest known one", async () => {
 		const db = database();
@@ -274,6 +483,49 @@ describe('an order check', () => {
 			newPaid.payment_id,
 		]);
 		expect(second).toEqual([]);
+	});
+
+	it("fetches orders only, from a day before the band's newest physical order", async () => {
+		const db = database();
+		const { call, requests, reports } = bandcamp(
+			(body) =>
+				body.band_id === 3 && body.start_time === '2000-01-01 00:00:00'
+					? [item({ order_date: '20 Nov 2026 08:30:00 GMT' })]
+					: [],
+			undefined,
+			(body) => (body.band_id === 3 ? [reportRow({ date: '30 Nov 2026 08:30:00 GMT' })] : []),
+		);
+
+		await sync(db, call, { now });
+		requests.length = 0;
+		reports.length = 0;
+		await check(db, call);
+
+		expect(requests.find((body) => body.band_id === 3)).toEqual({
+			band_id: 3,
+			start_time: '2026-11-19 08:30:00',
+		});
+		expect(reports).toEqual([]);
+	});
+
+	it('reports a cart whose physical order items turn paid, though its digital sales read paid', async () => {
+		const db = database();
+		const pending = item({ payment_state: 'pending' });
+		const digital = reportRow({ bandcamp_transaction_id: pending.payment_id });
+		const synced = bandcamp(
+			(body) => (body.band_id === 3 ? [pending] : []),
+			undefined,
+			(body) => (body.band_id === 3 ? [digital] : []),
+		);
+		const checked = bandcamp((body) =>
+			body.band_id === 3 ? [{ ...pending, payment_state: 'paid' as const }] : [],
+		);
+
+		await sync(db, synced.call, { now });
+
+		expect(
+			(await check(db, checked.call)).map((order) => order.map((one) => one.sale_item_id)),
+		).toEqual([[pending.sale_item_id]]);
 	});
 
 	it('writes what it fetched, so the table shows it', async () => {

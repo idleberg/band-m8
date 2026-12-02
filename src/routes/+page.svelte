@@ -23,6 +23,11 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
+	/** As the Sales tab, for testing: digital sales too, with a Type filter. Orders shows physical order items only. */
+	let { sales = false }: { sales?: boolean } = $props();
+
+	const title = $derived(sales ? 'Sales' : 'Orders');
+
 	const columns: TableColumn<SortColumn>[] = [
 		{ key: 'date', label: 'Date', grouped: true },
 		{ key: 'buyer', label: 'Buyer', grouped: true },
@@ -82,7 +87,7 @@
 	let latest = 0;
 
 	$effect(() => {
-		const query = $state.snapshot(filters);
+		const query: Filters = sales ? $state.snapshot(filters) : { ...$state.snapshot(filters), type: 'physical' };
 		const order = $state.snapshot(sort);
 		latest += 1;
 		const current = latest;
@@ -196,12 +201,12 @@
 <svelte:window onresize={locate} />
 
 <!-- The active tab shows the name already -->
-<h1 class="visually-hidden">Orders</h1>
+<h1 class="visually-hidden">{title}</h1>
 
 <!-- Pinned above the table while it scrolls -->
 <div class="pinned" bind:this={pinned} bind:offsetHeight={pinnedHeight}>
 	<search class="filters">
-		<input type="search" spellcheck="false" aria-label="Search orders" placeholder="Search orders" bind:value={filters.search} />
+		<input type="search" spellcheck="false" aria-label="Search {title.toLowerCase()}" placeholder="Search {title.toLowerCase()}" bind:value={filters.search} />
 		<label>
 			Band
 			<select bind:value={filters.bandId}>
@@ -228,6 +233,16 @@
 				<option value={true}>Shipped</option>
 			</select>
 		</label>
+		{#if sales}
+			<label>
+				Type
+				<select bind:value={filters.type}>
+					<option value={undefined}>All</option>
+					<option value="physical">Physical</option>
+					<option value="digital">Digital</option>
+				</select>
+			</label>
+		{/if}
 		<label>
 			From
 			<input type="date" bind:value={filters.from} />
@@ -288,7 +303,9 @@
 	{:else if column === 'payment'}
 		{row.payment_state}
 	{:else if column === 'shipped'}
-		{#if !row.ship_date}
+		{#if row.digital}
+			digital
+		{:else if !row.ship_date}
 			no
 		{:else}
 			{formatDate(row.ship_date)}
@@ -306,15 +323,20 @@
 {/snippet}
 
 {#snippet actions(row: OrderRow)}
+	<!-- A digital sale has nothing to ship, so nothing here can send it to Bandcamp as shipped -->
 	<Flyout>
-		<button type="button" role="menuitem" onclick={() => {
-			shipping = [{ paymentId: row.payment_id, name: `${row.buyer_name}'s order` }];
-		}}>Mark order shipped</button>
-		<button type="button" role="menuitem" onclick={() => {
-			shipping = [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: itemName(row) }];
-		}}>Mark item shipped</button>
+		{#if !row.digital}
+			<button type="button" role="menuitem" onclick={() => {
+				shipping = [{ paymentId: row.payment_id, name: `${row.buyer_name}'s order` }];
+			}}>Mark order shipped</button>
+			<button type="button" role="menuitem" onclick={() => {
+				shipping = [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: itemName(row) }];
+			}}>Mark item shipped</button>
+		{/if}
 		<button type="button" role="menuitem" onclick={() => copy(row.buyer_email, 'Buyer email')}>Copy buyer email</button>
-		<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}>Copy address</button>
+		{#if !row.digital}
+			<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}>Copy address</button>
+		{/if}
 	</Flyout>
 {/snippet}
 
@@ -324,12 +346,13 @@
 		<button type="button" class="plain" onclick={jump}>{year}</button>
 	</h2>
 	<Table
-		label="Orders {year}"
+		label="{title} {year}"
 		{columns}
 		rows={yearRows}
 		key={(row) => row.sale_item_id}
 		group={(row) => row.payment_id}
 		{selected}
+		selectable={(row) => !row.digital}
 		rowName={itemName}
 		bind:sort
 		{cell}

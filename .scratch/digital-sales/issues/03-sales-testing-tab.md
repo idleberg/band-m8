@@ -16,17 +16,23 @@ Order checks stay as they are: they fetch orders only and notify about new paid 
 
 **Blocked by:** 02
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] A sync writes digital album and track sales, and leaves out the report's package rows
-- [ ] Orders is unchanged and shows no digital sales
-- [ ] The Sales tab, marked as for testing, lists physical and digital order items together by date
-- [ ] A cart with both kinds shows as one order
-- [ ] A digital sale shows "digital" under Shipped, with no checkbox and no ship or address actions
-- [ ] Select-all ticks only order items that can be shipped
-- [ ] Unshipped leaves digital sales out
-- [ ] The Type filter shows all, only physical or only digital order items, combined with the other filters and the table search
-- [ ] The table search finds digital sales
-- [ ] Refunds and pending payments show as 01 found them
-- [ ] Order checks don't notify about digital sales
-- [ ] Tests cover writing digital sales, the mixed cart, Unshipped, the Type filter and the order check
+- [x] A sync writes digital album and track sales, and leaves out the report's package rows
+- [x] Orders is unchanged and shows no digital sales
+- [x] The Sales tab, marked as for testing, lists physical and digital order items together by date
+- [x] A cart with both kinds shows as one order
+- [x] A digital sale shows "digital" under Shipped, with no checkbox and no ship or address actions
+- [x] Select-all ticks only order items that can be shipped
+- [x] Unshipped leaves digital sales out
+- [x] The Type filter shows all, only physical or only digital order items, combined with the other filters and the table search
+- [x] The table search finds digital sales
+- [x] Refunds and pending payments show as 01 found them
+- [x] Order checks don't notify about digital sales
+- [x] Tests cover writing digital sales, the mixed cart, Unshipped, the Type filter and the order check
+
+## Comments
+
+- A label's member bands get no digital sales: the label's report leaves them out, and theirs can't be fetched (01).
+- A mixed cart shows as one order only if its digital rows share the order's transaction ID, which 01 couldn't verify. If they don't, the cart shows as two orders.
+- Migration 0004 clears every band's `synced_at`, so the next sync fetches the whole history once, digital sales included. Until that sync, order checks skip every band.

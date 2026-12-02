@@ -31,8 +31,13 @@ export interface Shipment {
 }
 
 /** An order item as the table shows it: dates in ISO 8601, the name of its band, and its latest shipment. One shipped
- * on bandcamp.com has a ship date but no shipment. */
-export type OrderRow = OrderItem & { band_id: number; band: string; shipment: Shipment | null };
+ * on bandcamp.com has a ship date but no shipment. A digital sale has neither, and nothing to ship. */
+export type OrderRow = OrderItem & {
+	band_id: number;
+	band: string;
+	shipment: Shipment | null;
+	digital: boolean;
+};
 
 /** Earlier than any Bandcamp sale, so a band's first sync, and every sync's unshipped order items, reach back to its
  * first sale, whatever `get_orders` does without a start time. */
@@ -106,6 +111,47 @@ async function fetchOrderItems(
 	}
 }
 
+type ReportBody = Parameters<Bandcamp['getSalesReport']>[1];
+
+/** Pins `getSalesReport` to its v4 overload, whose rows are typed. */
+const getSalesReport = (api: Bandcamp, token: string, body: ReportBody) =>
+	api.getSalesReport(token, body);
+
+/** One row of a sales report: a digital sale, or a package row standing for an order item. */
+export type ReportRow = Extract<
+	Awaited<ReturnType<typeof getSalesReport>>,
+	{ report: unknown }
+>['report'][number];
+
+/** Fetches a band's digital sales into `items`, shaped as order items, from its sales report since `start`. The
+ * report's package rows are the order items `get_orders` returns, so they're left out. Paid, since the report has no
+ * payment state: a refunded or pending digital sale looks paid. A label's report leaves out its member bands, and
+ * theirs can't be fetched, so it's never asked for. */
+async function fetchDigitalSales(call: Call, bandId: number, start: string, items: FetchedItems) {
+	const { report } = await call((api, token) =>
+		getSalesReport(api, token, { band_id: bandId, start_time: start }),
+	);
+
+	for (const row of report.filter((reported) => reported.item_type !== 'package')) {
+		// ponytail: the report's empty shipping fields are null where an order item's are text. Only the address reads
+		// them, which a digital sale doesn't offer. Map each field if 04 keeps digital sales.
+		items.set(row.bandcamp_transaction_item_id, {
+			...row,
+			sale_item_id: row.bandcamp_transaction_item_id,
+			payment_id: row.bandcamp_transaction_id,
+			order_date: isoTime(row.date) as string,
+			paypal_id: row.paypal_transaction_id,
+			payment_state: 'paid',
+			// Named like an order item, so the table splits off the artist
+			item_name: `${row.item_name} by ${row.artist}`,
+			tax: row.seller_tax ?? 0,
+			order_total: row.item_total,
+			band_id: bandId,
+			digital: true,
+		} as unknown as OrderItem & { band_id: number });
+	}
+}
+
 /** Inserts the order items, or replaces what Bandcamp changed. */
 async function writeOrderItems(db: Db, items: FetchedItems) {
 	await db.execute(
@@ -141,6 +187,10 @@ export async function sync(db: Db, call: Call, { full = false, now = new Date() 
 
 		await fetchOrderItems(call, band, bodies, items);
 
+		if (!band.label_id) {
+			await fetchDigitalSales(call, band.band_id, whole ? beginning : recent, items);
+		}
+
 		if (whole) {
 			fullySynced.push(band.band_id);
 		}
@@ -168,12 +218,13 @@ export async function sync(db: Db, call: Call, { full = false, now = new Date() 
  * paid since is fetched again, and writes them. Returns the order items of each order that is paid now but wasn't
  * known as paid, grouped by order. Written before they're returned, so a crash can drop a notification but never
  * repeat one. A band never synced waits for the next sync, which notifies about nothing. Labels go first, so a member
- * band's own request decides the band, as in a sync. */
+ * band's own request decides the band, as in a sync. Digital sales wait for the next sync too, and count neither as
+ * known orders nor as known paid, even when they share a cart. */
 export async function check(db: Db, call: Call): Promise<OrderItem[][]> {
 	const bands = await db.select<
 		{ band_id: number; label_id: number | null; newest: string | null }[]
 	>(
-		`SELECT b.band_id, b.label_id, max(o.order_date) AS newest FROM bands b LEFT JOIN order_items o USING (band_id)
+		`SELECT b.band_id, b.label_id, max(o.order_date) AS newest FROM bands b LEFT JOIN order_items o ON o.band_id = b.band_id AND NOT o.digital
 		WHERE b.synced_at IS NOT NULL GROUP BY b.band_id ORDER BY b.label_id IS NOT NULL, b.band_id`,
 	);
 	const items: FetchedItems = new Map();
@@ -189,7 +240,7 @@ export async function check(db: Db, call: Call): Promise<OrderItem[][]> {
 		(
 			await db.select<{ payment_id: number }[]>(
 				`SELECT DISTINCT payment_id FROM order_items
-				WHERE payment_state = 'paid' AND payment_id IN (SELECT value FROM json_each(?))`,
+				WHERE payment_state = 'paid' AND NOT digital AND payment_id IN (SELECT value FROM json_each(?))`,
 				[JSON.stringify(paid.map((fetched) => fetched.payment_id))],
 			)
 		).map((known) => known.payment_id),
@@ -335,10 +386,10 @@ export const webLink = /^https?:\/\//iu;
 
 /** What marking a whole order shipped covers: its unshipped order items, so a split shipment doesn't send the earlier
  * parcel's items again. Once all are shipped, all of them, so tracking can be added to an order shipped on
- * bandcamp.com. */
+ * bandcamp.com. Never its digital sales, which have nothing to ship. */
 async function orderItemsToShip(db: Db, paymentId: number) {
 	const items = await db.select<{ sale_item_id: number; ship_date: string | null }[]>(
-		'SELECT sale_item_id, ship_date FROM order_items WHERE payment_id = ? ORDER BY sale_item_id',
+		'SELECT sale_item_id, ship_date FROM order_items WHERE payment_id = ? AND NOT digital ORDER BY sale_item_id',
 		[paymentId],
 	);
 	const unshipped = items.filter((item) => item.ship_date === null);
@@ -434,7 +485,10 @@ export interface Filters {
 	paymentId?: number;
 	bandId?: number;
 	paymentState?: PaymentState;
+	/** Either way, it leaves out digital sales, which have nothing to ship. */
 	shipped?: boolean;
+	/** Physical order items from `get_orders`, or digital sales from the sales report. */
+	type?: 'physical' | 'digital';
 	/** Order dates as `YYYY-MM-DD` in the system's time zone, both days included. */
 	from?: string;
 	to?: string;
@@ -461,6 +515,7 @@ function where({
 	bandId,
 	paymentState,
 	shipped,
+	type,
 	from,
 	to,
 	country,
@@ -487,7 +542,11 @@ function where({
 	}
 
 	if (shipped !== undefined) {
-		add(`o.ship_date IS ${shipped ? 'NOT ' : ''}NULL`);
+		add(`o.ship_date IS ${shipped ? 'NOT ' : ''}NULL AND NOT o.digital`);
+	}
+
+	if (type) {
+		add(`${type === 'physical' ? 'NOT ' : ''}o.digital`);
 	}
 
 	if (from) {
@@ -546,8 +605,10 @@ export async function listOrderItems(
 	sort = defaultSort,
 ): Promise<OrderRow[]> {
 	const { sql, params } = where(filters);
-	const rows = await db.select<{ data: string; band: string; shipment: string | null }[]>(
-		`SELECT o.data, b.name AS band, (
+	const rows = await db.select<
+		{ data: string; band: string; shipment: string | null; digital: number }[]
+	>(
+		`SELECT o.data, o.digital, b.name AS band, (
 			SELECT json_object('carrier', s.carrier, 'tracking_code', s.tracking_code, 'tracking_url', s.tracking_url, 'ship_date', s.ship_date)
 			FROM shipment_items si JOIN shipments s ON s.id = si.shipment_id
 			WHERE si.sale_item_id = o.sale_item_id ORDER BY s.id DESC LIMIT 1
@@ -561,6 +622,7 @@ export async function listOrderItems(
 		...JSON.parse(row.data),
 		band: row.band,
 		shipment: row.shipment ? JSON.parse(row.shipment) : null,
+		digital: Boolean(row.digital),
 	}));
 }
 

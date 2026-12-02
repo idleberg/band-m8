@@ -41,6 +41,7 @@
 		key,
 		group,
 		selected,
+		selectable = () => true,
 		rowName,
 		sort = $bindable(),
 		cell,
@@ -56,6 +57,8 @@
 		group?: (row: Row) => unknown;
 		/** The keys of the rows ticked in a first column of checkboxes, which shows only when this is set. */
 		selected?: SvelteSet<string | number>;
+		/** Whether a row has a checkbox. Select all ticks only those that do. */
+		selectable?: (row: Row) => boolean;
 		/** Names a row for its checkbox, such as by its item. */
 		rowName?: (row: Row) => string;
 		/** Set by clicking a heading: the same one flips the direction, another sorts ascending. */
@@ -67,8 +70,13 @@
 
 	const direction = $derived(sort.ascending ? 'ascending' : 'descending');
 
-	/** Whether every row shown is ticked, which the heading's checkbox shows and toggles. */
-	const allSelected = $derived(rows.length > 0 && rows.every((row) => selected?.has(key(row))));
+	/** The rows shown that can be ticked, by key. */
+	const selectableKeys = $derived(rows.filter(selectable).map(key));
+
+	/** Whether every one of them is ticked, which the heading's checkbox shows and toggles. */
+	const allSelected = $derived(
+		selectableKeys.length > 0 && selectableKeys.every((rowKey) => selected?.has(rowKey)),
+	);
 
 	/** Whether the row at `index` belongs to the same group as the one at `other`. */
 	const sameGroup = (index: number, other: number) =>
@@ -80,7 +88,7 @@
 		<tr>
 			{#if selected}
 				<th>
-					<input type="checkbox" aria-label="Select all" checked={allSelected} disabled={rows.length === 0} onchange={() => toggleAll(selected, rows.map(key))} />
+					<input type="checkbox" aria-label="Select all" checked={allSelected} disabled={selectableKeys.length === 0} onchange={() => toggleAll(selected, selectableKeys)} />
 				</th>
 			{/if}
 			{#each columns as column (column.key)}
@@ -106,13 +114,15 @@
 			<tr class={{ continues: sameGroup(i, i + 1) }}>
 				{#if selected}
 					<td>
-						<input type="checkbox" aria-label="Select {rowName?.(row) ?? 'row'}" checked={selected.has(key(row))} onchange={(event) => {
-							if (event.currentTarget.checked) {
-								selected.add(key(row));
-							} else {
-								selected.delete(key(row));
-							}
-						}} />
+						{#if selectable(row)}
+							<input type="checkbox" aria-label="Select {rowName?.(row) ?? 'row'}" checked={selected.has(key(row))} onchange={(event) => {
+								if (event.currentTarget.checked) {
+									selected.add(key(row));
+								} else {
+									selected.delete(key(row));
+								}
+							}} />
+						{/if}
 					</td>
 				{/if}
 				{#each columns as column (column.key)}
