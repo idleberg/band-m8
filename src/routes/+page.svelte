@@ -110,6 +110,71 @@
 			.catch(errors.report);
 	});
 
+	/** The pinned block, whose bottom edge is where the scrolled tables show from. */
+	let pinned = $state<HTMLElement>();
+
+	/** The bar pinned below while there's a year further down, whose top edge is where the tables stop showing. */
+	let footer = $state<HTMLElement>();
+
+	/** The nearest years whose headings are scrolled out of view above and below, which the jump links go to. */
+	let above = $state<number>();
+	let below = $state<number>();
+
+	function locate() {
+		const main = pinned?.closest('main');
+
+		if (!main || !pinned) {
+			return;
+		}
+
+		const top = pinned.getBoundingClientRect().bottom;
+		const end = footer?.getBoundingClientRect().top ?? main.getBoundingClientRect().bottom;
+		let nearestAbove: number | undefined;
+		let nearestBelow: number | undefined;
+
+		for (const heading of main.querySelectorAll<HTMLElement>('h2[data-year]')) {
+			const headingTop = heading.getBoundingClientRect().top;
+
+			// A pixel's slack, since a jump can land a fraction short of the edge
+			if (headingTop < top - 1) {
+				nearestAbove = Number(heading.dataset.year);
+			} else if (headingTop >= end) {
+				nearestBelow ??= Number(heading.dataset.year);
+			}
+		}
+
+		above = nearestAbove;
+		below = nearestBelow;
+	}
+
+	/** Scrolls a year's heading up to the pinned block and focuses it, so Tab goes on into its table. */
+	function jump(year: number) {
+		const main = pinned?.closest('main');
+		const heading = main?.querySelector<HTMLElement>(`h2[data-year="${year}"]`);
+
+		if (!main || !pinned || !heading) {
+			return;
+		}
+
+		main.scrollBy({ top: heading.getBoundingClientRect().top - pinned.getBoundingClientRect().bottom });
+		heading.focus({ preventScroll: true });
+	}
+
+	$effect(() => {
+		const main = pinned?.closest('main');
+
+		main?.addEventListener('scroll', locate, { passive: true });
+
+		return () => main?.removeEventListener('scroll', locate);
+	});
+
+	// Again whenever the tables or the bar below change, since the headings move with them
+	$effect(() => {
+		// biome-ignore lint/suspicious/noUnusedExpressions: read so the links follow the tables
+		years;
+		locate();
+	});
+
 	async function copy(text: string, what: string) {
 		try {
 			await navigator.clipboard.writeText(text);
@@ -123,11 +188,13 @@
 	}
 </script>
 
+<svelte:window onresize={locate} />
+
 <!-- The active tab shows the name already -->
 <h1 class="visually-hidden">Orders</h1>
 
 <!-- Pinned above the table while it scrolls -->
-<div class="pinned">
+<div class="pinned" bind:this={pinned}>
 	<search class="filters">
 		<input type="search" spellcheck="false" aria-label="Search orders" placeholder="Search orders" bind:value={filters.search} />
 		<label>
@@ -191,6 +258,10 @@
 				}}>Mark selected shipped</button>
 			{/if}
 		</div>
+		{#if above !== undefined}
+			{@const year = above}
+			<button type="button" class="plain jump" aria-label="Up to {year}" onclick={() => jump(year)}><span aria-hidden="true">↑</span> {year}</button>
+		{/if}
 	</div>
 </div>
 
@@ -244,7 +315,7 @@
 
 <!-- One table per year, sharing one sort -->
 {#each years as [year, yearRows] (year)}
-	<h2>{year}</h2>
+	<h2 data-year={year} tabindex="-1">{year}</h2>
 	<Table
 		label="Orders {year}"
 		{columns}
@@ -258,6 +329,14 @@
 		{actions}
 	/>
 {/each}
+
+<!-- Pinned below the tables while there's a year further down -->
+{#if below !== undefined}
+	{@const year = below}
+	<div class="footer" bind:this={footer}>
+		<button type="button" class="plain" aria-label="Down to {year}" onclick={() => jump(year)}><span aria-hidden="true">↓</span> {year}</button>
+	</div>
+{/if}
 
 {#if shipping}
 	<ShipmentDialog orders={shipping} onclose={(shipped) => {
@@ -326,5 +405,20 @@
 		margin: 1rem 0 0.5rem;
 		font-size: 1.25rem;
 		text-transform: var(--case);
+	}
+
+	/* At the count row's far end, where it adds no height, so the pinned block doesn't shift the rows as it comes and goes */
+	.jump {
+		margin-left: auto;
+	}
+
+	/* Over <main>'s bottom padding, like .pinned over its top */
+	.footer {
+		position: sticky;
+		bottom: calc(-1 * var(--gutter));
+		z-index: 2;
+		margin: 0 calc(-1 * var(--gutter)) calc(-1 * var(--gutter));
+		padding: 0.5rem var(--gutter) var(--gutter);
+		background: var(--paper);
 	}
 </style>
