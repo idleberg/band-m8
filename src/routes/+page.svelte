@@ -363,14 +363,6 @@
 			</select>
 		</label>
 		<label>
-			From
-			<input type="date" bind:value={filters.from} />
-		</label>
-		<label>
-			To
-			<input type="date" bind:value={filters.to} />
-		</label>
-		<label>
 			Ship to
 			<select bind:value={filters.country}>
 				<option value={undefined}>All</option>

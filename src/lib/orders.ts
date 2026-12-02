@@ -491,20 +491,8 @@ export interface Filters {
 	shipped?: boolean;
 	/** Physical order items from `get_orders`, or digital sales from the sales report. */
 	type?: 'physical' | 'digital';
-	/** Order dates as `YYYY-MM-DD` in the system's time zone, both days included. */
-	from?: string;
-	to?: string;
 	/** A ship-to country code. */
 	country?: string;
-}
-
-/** The start of a `YYYY-MM-DD` day in the system's time zone, `days` later, in ISO 8601. */
-function startOfDay(date: string, days = 0) {
-	const start = new Date(`${date}T00:00`);
-
-	start.setDate(start.getDate() + days);
-
-	return start.toISOString();
 }
 
 /** Trigrams can't match text shorter than three characters. */
@@ -518,8 +506,6 @@ function where({
 	paymentState,
 	shipped,
 	type,
-	from,
-	to,
 	country,
 }: Filters) {
 	const conditions: string[] = [];
@@ -549,14 +535,6 @@ function where({
 
 	if (type) {
 		add(`${type === 'physical' ? 'NOT ' : ''}o.digital`);
-	}
-
-	if (from) {
-		add('o.order_date >= ?', startOfDay(from));
-	}
-
-	if (to) {
-		add('o.order_date < ?', startOfDay(to, 1));
 	}
 
 	if (country) {

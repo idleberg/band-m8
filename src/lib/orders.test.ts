@@ -427,7 +427,6 @@ describe('digital sales', () => {
 		expect(await ids({ type: 'digital' })).toEqual([sameCart, alone].sort(byNumber));
 		expect(await ids({ type: 'digital', search: 'lovelace' })).toEqual([sameCart]);
 		expect(await ids({ type: 'digital', search: 'analytical' })).toEqual([alone]);
-		expect(await ids({ type: 'digital', from: '2026-10-15' })).toEqual([sameCart]);
 		expect(await ids({ type: 'physical', search: 'analytical' })).toEqual([]);
 	});
 });
@@ -1008,15 +1007,6 @@ describe('filters', () => {
 
 		expect(await ids({ shipped: true })).toEqual([shipped]);
 		expect(await ids({ shipped: false })).toEqual([member, refunded, american].sort(byNumber));
-	});
-
-	it('narrows to an order date range, both days included', async () => {
-		const { ids, member, shipped, american } = await filterable();
-
-		expect(await ids({ from: '2026-10-01', to: '2026-10-31' })).toEqual(
-			[member, shipped].sort(byNumber),
-		);
-		expect(await ids({ from: '2026-10-16' })).toEqual([shipped, american].sort(byNumber));
 	});
 
 	it('narrows to a ship-to country', async () => {

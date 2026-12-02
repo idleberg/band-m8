@@ -145,6 +145,10 @@ class Syncing {
 		}
 
 		await deleteMirrored(db);
+
+		// Nothing left to have checked, which is also what brings back the welcome view when disconnected
+		this.lastCheck = null;
+		localStorage.removeItem('lastCheck');
 		this.version += 1;
 	};
 }
