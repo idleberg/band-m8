@@ -13,6 +13,7 @@
 		sellerAddresses,
 	} from '#lib/appOwned';
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
+	import { confirm } from '#lib/confirm.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { formatDate, formatDateTime, today } from '#lib/format';
@@ -49,6 +50,30 @@
 			errors.report(e);
 		} finally {
 			busy = false;
+		}
+	}
+
+	async function disconnect() {
+		const confirmed = await confirm({
+			title: 'Disconnect',
+			message: 'Disconnect from Bandcamp? The client ID and secret have to be entered again to connect.',
+			action: 'Disconnect',
+		});
+
+		if (confirmed) {
+			await run(session.disconnect);
+		}
+	}
+
+	async function deleteMirrored() {
+		const confirmed = await confirm({
+			title: 'Delete mirrored data',
+			message: 'Delete all mirrored data? A full resync fetches it again.',
+			action: 'Delete',
+		});
+
+		if (confirmed) {
+			await run(syncing.deleteMirrored);
 		}
 	}
 
@@ -103,6 +128,18 @@
 		input.value = addresses.find((saved) => saved.id === address.id)?.[field] ?? input.value;
 	}
 
+	async function deleteAddress(address: SellerAddress) {
+		const confirmed = await confirm({
+			title: 'Delete address',
+			message: `Delete the seller address “${address.label}”?`,
+			action: 'Delete',
+		});
+
+		if (confirmed) {
+			await changeAddresses(() => deleteSellerAddress(db, address.id));
+		}
+	}
+
 	/** A new seller address under a label not yet taken, named after the first band. */
 	async function addAddress() {
 		const taken = new Set(addresses.map((address) => address.label.toLowerCase()));
@@ -148,8 +185,16 @@
 		});
 	}
 
-	/** Reloads the tables, the palette and the list. */
-	async function deleteOrphan(remove: () => Promise<void>) {
+	/** Asks first, naming the orphan, then reloads the tables, the palette and the list. */
+	async function deleteOrphan(name: string, remove: () => Promise<void>) {
+		// Only the first letter, so a learned abbreviation's own text keeps its case
+		const message = `Delete the ${name[0]?.toLowerCase()}${name.slice(1)}?`;
+		const confirmed = await confirm({ title: 'Delete orphan', message, action: 'Delete' });
+
+		if (!confirmed) {
+			return;
+		}
+
 		await run(remove);
 		syncing.version += 1;
 	}
@@ -238,7 +283,7 @@
 					{#if fixtures}
 						<span class="muted">fixtures (dev mode)</span>
 					{/if}
-					<button type="button" class="destructive" disabled={busy} onclick={() => run(session.disconnect)}>Disconnect</button>
+					<button type="button" class="destructive" disabled={busy} onclick={disconnect}>Disconnect</button>
 				</dd>
 			</dl>
 		{:else}
@@ -275,7 +320,7 @@
 						{#if !address.is_default}
 							<button type="button" disabled={busy} onclick={() => changeAddresses(() => makeDefaultAddress(db, address.id))}>Make default</button>
 						{/if}
-						<button type="button" class="destructive" disabled={busy} aria-label="Delete {address.label}" onclick={() => changeAddresses(() => deleteSellerAddress(db, address.id))}>Delete</button>
+						<button type="button" class="destructive" disabled={busy} aria-label="Delete {address.label}" onclick={() => deleteAddress(address)}>Delete</button>
 					</div>
 				</div>
 				<dl>
@@ -309,7 +354,7 @@
 			<dd>
 				<div class="buttons">
 					<button type="button" disabled={syncing.disabled} onclick={() => syncing.run({ full: true })}>Full resync</button>
-					<button type="button" class="destructive" disabled={syncing.running} onclick={() => run(syncing.deleteMirrored)}>Delete all mirrored data</button>
+					<button type="button" class="destructive" disabled={syncing.running} onclick={deleteMirrored}>Delete all mirrored data</button>
 				</div>
 				{#if !network.online}
 					<span class="muted">Offline: a resync needs a connection</span>
@@ -341,14 +386,14 @@
 									{name}, {formatDate(`${shipment.ship_date}T12:00`)}
 									<span class="muted">{[shipment.carrier, shipment.tracking_code].filter(Boolean).join(' ')}</span>
 								</span>
-								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteShipment(db, shipment.id))}>Delete</button>
+								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(name, () => deleteShipment(db, shipment.id))}>Delete</button>
 							</li>
 						{/each}
 						{#each found.learnedAbbreviations as learned (learned.input)}
 							{@const name = `Learned abbreviation “${learned.input}”`}
 							<li>
 								<span>{name} <span class="muted">{learned.entry}</span></span>
-								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(() => deleteLearnedAbbreviation(db, learned.input))}>Delete</button>
+								<button type="button" class="destructive" aria-label="Delete {name.toLowerCase()}" onclick={() => deleteOrphan(name, () => deleteLearnedAbbreviation(db, learned.input))}>Delete</button>
 							</li>
 						{/each}
 					</ul>

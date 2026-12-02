@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
+	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
 	import Palette from '#lib/components/Palette.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import UpdateBanner from '#lib/components/UpdateBanner.svelte';
@@ -107,6 +108,9 @@
 
 <!-- Opened with ⌘P / Ctrl+P from any tab, or ⇧⌘P / Ctrl+Shift+P for the commands -->
 <Palette />
+
+<!-- Asks before a destructive action, one question at a time -->
+<ConfirmDialog />
 
 <!-- Always in the page, so screen readers announce a new message -->
 <p class="toast" role="status" hidden={!toast.message}>
