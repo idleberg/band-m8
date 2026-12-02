@@ -57,7 +57,7 @@
    specific. */
 :root[data-skin="helvetic"] td {
 	background:
-		linear-gradient(color-mix(in srgb, currentColor 30%, transparent) 0 0) left bottom / 100% 1px
+		linear-gradient(var(--line) 0 0) left bottom / 100% 1px
 		no-repeat;
 }
 

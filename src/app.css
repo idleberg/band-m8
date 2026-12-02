@@ -19,6 +19,10 @@
 	--indigo: light-dark(rgb(79 70 229), rgb(129 140 248));
 	/* The element's text colour, resolved where it's used: ink on most, but paper on idle tabs, where ink is the bar */
 	--focus: currentColor;
+	/* The element's text colour at 30%: Helvetic's table hairlines, and the borders of buttons, selects and menus */
+	--line: color-mix(in srgb, currentColor 30%, transparent);
+	/* Buttons, selects, the open select menu and the flyout */
+	--radius: 4px;
 }
 
 /* Set from localStorage by the inline script in app.html, so the first paint is already right */
@@ -62,7 +66,8 @@ textarea {
 }
 
 button {
-	border: 1px solid currentColor;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
 	padding: 0 0.5ch;
 	background: none;
 	text-transform: var(--case);
@@ -90,8 +95,8 @@ td button {
 /* Still a native select, with a `v` drawn from two diagonal strokes in the text colour, so it follows the theme */
 select {
 	appearance: none;
-	border: 1px solid currentColor;
-	border-radius: 0;
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
 	padding: 0 calc(1em + 1ch) 0 0.5ch;
 	background:
 		linear-gradient(
@@ -131,11 +136,12 @@ select {
 		display: none;
 	}
 
-	/* Overlaps the select's bottom border, so the two share one line */
+	/* A small gap below the select, since rounded corners can't share a line. Clips the entries to the corners. */
 	::picker(select) {
-		margin-top: -1px;
-		border: 1px solid currentColor;
-		border-radius: 0;
+		margin-top: var(--radius);
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		overflow: hidden;
 		padding: 0;
 		background: var(--paper);
 		box-shadow: none;
@@ -288,23 +294,18 @@ input[type="search"] {
 	outline-offset: 2px;
 }
 
-/* Thickens the border instead: covers the 1px border and adds 1px outside, so nothing moves.
-   Lifted so neighbours that touch it, like the theme toggle's or the nav's, can't paint over it. */
+/* The ring follows the control's rounded corners. Lifted so neighbours that touch it, like the theme toggle's or the
+   nav's, can't paint over it. */
 button:focus-visible,
 select:focus-visible {
 	position: relative;
 	z-index: 1;
-	outline-offset: -1px;
 }
 
-/* A button that reads as text, with no border for the focus to thicken */
+/* A button that reads as text */
 button.plain {
 	border: none;
 	padding: 0;
-}
-
-button.plain:focus-visible {
-	outline-offset: 2px;
 }
 
 /* Reorderable rows. The drop line is an inset shadow, so it sits over the dashed row line instead of replacing it. */

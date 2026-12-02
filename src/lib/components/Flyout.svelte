@@ -104,7 +104,9 @@
 	[popover] {
 		inset: auto;
 		margin: 0;
-		border: 1px solid currentColor;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		overflow: hidden;
 		padding: 0;
 		background: var(--paper);
 		color: var(--ink);
@@ -119,9 +121,15 @@
 	/* Each entry is a full-width line of text */
 	[popover] :global(button) {
 		border: none;
+		border-radius: 0;
 		padding: 0 1ch;
 		text-align: left;
 		white-space: nowrap;
+	}
+
+	/* Inside the entry, since the flyout clips a ring around it */
+	[popover] :global(button:focus-visible) {
+		outline-offset: -2px;
 	}
 
 	/* Inverted while hovered like any button, unless the theme sets a highlight. The state is in :where(), so themes can
