@@ -15,7 +15,7 @@
 	import { confirm } from '#lib/confirm.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
-	import { formatDate, formatDateTime, today } from '#lib/format';
+	import { formatDate, today } from '#lib/format';
 	import { network } from '#lib/network.svelte';
 	import { checkIntervals } from '#lib/orders';
 	import { fixtures, session } from '#lib/session';
@@ -218,10 +218,6 @@
 				</select>
 				<span class="muted">notify about new paid orders</span>
 			</dd>
-			{#if syncing.lastCheck}
-				<dt>Last check</dt>
-				<dd>{formatDateTime(syncing.lastCheck.at)}: {syncing.lastCheck.result}</dd>
-			{/if}
 			<dt><label for="keep-running">Keep running</label></dt>
 			<dd>
 				<input id="keep-running" type="checkbox" checked={syncing.keepRunning} onchange={(event) => syncing.setKeepRunning(event.currentTarget.checked)} />
