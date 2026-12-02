@@ -59,10 +59,21 @@
 	});
 </script>
 
-<!-- With Tauri's file drop off, a dropped file would otherwise open in the window -->
+<!-- With Tauri's file drop off, a dropped file would otherwise open in the window. ⌘K / Ctrl+K focus the page's
+     search, but not over a dialog, which holds focus of its own. -->
 <svelte:window
 	ondragover={(event) => event.dataTransfer?.types.includes('Files') && event.preventDefault()}
 	ondrop={(event) => event.dataTransfer?.types.includes('Files') && event.preventDefault()}
+	onkeydown={(event) => {
+		const mac = navigator.userAgent.includes('Mac');
+		const search = document.querySelector<HTMLInputElement>('main input[type="search"]');
+
+		if ((mac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'k' && search && !document.querySelector('dialog[open]')) {
+			event.preventDefault();
+			search.focus();
+			search.select();
+		}
+	}}
 />
 
 <!-- Above the tabs, which sit right on the page. White on one red in both appearances. -->
