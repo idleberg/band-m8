@@ -328,49 +328,51 @@
 <div class="pinned" bind:this={pinned} bind:offsetHeight={pinnedHeight}>
 	<search class="filters">
 		<input type="search" spellcheck="false" aria-label="Search orders" placeholder="Search orders" bind:value={filters.search} />
-		<label>
-			Band
-			<select bind:value={filters.bandId}>
-				<option value={undefined}>All</option>
-				{#each options.bands as band (band.band_id)}
-					<option value={band.band_id}>{band.name}</option>
-				{/each}
-			</select>
-		</label>
-		<label>
-			Payment
-			<select bind:value={filters.paymentState}>
-				<option value={undefined}>All</option>
-				{#each paymentStates as state (state)}
-					<option value={state}>{state}</option>
-				{/each}
-			</select>
-		</label>
-		<label>
-			Shipped
-			<select bind:value={filters.shipped}>
-				<option value={undefined}>All</option>
-				<option value={false}>Unshipped</option>
-				<option value={true}>Shipped</option>
-			</select>
-		</label>
-		<label>
-			Type
-			<select bind:value={filters.type}>
-				<option value={undefined}>All</option>
-				<option value="physical">Physical</option>
-				<option value="digital">Digital</option>
-			</select>
-		</label>
-		<label>
-			Ship to
-			<select bind:value={filters.country}>
-				<option value={undefined}>All</option>
-				{#each options.countries as country (country.code)}
-					<option value={country.code}>{country.name}</option>
-				{/each}
-			</select>
-		</label>
+		<div class="selects">
+			<label>
+				Band
+				<select bind:value={filters.bandId}>
+					<option value={undefined}>All</option>
+					{#each options.bands as band (band.band_id)}
+						<option value={band.band_id}>{band.name}</option>
+					{/each}
+				</select>
+			</label>
+			<label>
+				Payment
+				<select bind:value={filters.paymentState}>
+					<option value={undefined}>All</option>
+					{#each paymentStates as state (state)}
+						<option value={state}>{state}</option>
+					{/each}
+				</select>
+			</label>
+			<label>
+				Shipped
+				<select bind:value={filters.shipped}>
+					<option value={undefined}>All</option>
+					<option value={false}>Unshipped</option>
+					<option value={true}>Shipped</option>
+				</select>
+			</label>
+			<label>
+				Type
+				<select bind:value={filters.type}>
+					<option value={undefined}>All</option>
+					<option value="physical">Physical</option>
+					<option value="digital">Digital</option>
+				</select>
+			</label>
+			<label>
+				Ship to
+				<select bind:value={filters.country}>
+					<option value={undefined}>All</option>
+					{#each options.countries as country (country.code)}
+						<option value={country.code}>{country.name}</option>
+					{/each}
+				</select>
+			</label>
+		</div>
 	</search>
 
 	<div class="count">
@@ -520,6 +522,12 @@
 		margin: 0 0 1rem;
 	}
 
+	.selects {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 2ch;
+	}
+
 	label {
 		display: flex;
 		gap: 1ch;
@@ -535,7 +543,7 @@
 	}
 
 	input[type="search"] {
-		width: 24ch;
+		flex: 1 1 24ch;
 	}
 
 	.count {

@@ -97,32 +97,34 @@
 <div class="pinned" bind:offsetHeight={pinnedHeight}>
 	<search class="filters">
 		<input type="search" spellcheck="false" aria-label="Search merch" placeholder="Search merch" bind:value={filters.search} />
-		<label>
-			Band
-			<select bind:value={filters.bandId}>
-				<option value={undefined}>All</option>
-				{#each options.bands as band (band.band_id)}
-					<option value={band.band_id}>{band.name}</option>
-				{/each}
-			</select>
-		</label>
-		<label>
-			Ships from
-			<select bind:value={filters.originId}>
-				<option value={undefined}>All</option>
-				{#each options.origins as origin (origin.origin_id)}
-					<option value={origin.origin_id}>{origin.name}</option>
-				{/each}
-			</select>
-		</label>
-		<label>
-			Stock
-			<select bind:value={filters.inStock}>
-				<option value={undefined}>All</option>
-				<option value={true}>In stock</option>
-				<option value={false}>Sold out</option>
-			</select>
-		</label>
+		<div class="selects">
+			<label>
+				Band
+				<select bind:value={filters.bandId}>
+					<option value={undefined}>All</option>
+					{#each options.bands as band (band.band_id)}
+						<option value={band.band_id}>{band.name}</option>
+					{/each}
+				</select>
+			</label>
+			<label>
+				Ships from
+				<select bind:value={filters.originId}>
+					<option value={undefined}>All</option>
+					{#each options.origins as origin (origin.origin_id)}
+						<option value={origin.origin_id}>{origin.name}</option>
+					{/each}
+				</select>
+			</label>
+			<label>
+				Stock
+				<select bind:value={filters.inStock}>
+					<option value={undefined}>All</option>
+					<option value={true}>In stock</option>
+					<option value={false}>Sold out</option>
+				</select>
+			</label>
+		</div>
 	</search>
 
 	<div class="count">
@@ -199,6 +201,12 @@
 		margin: 0 0 1rem;
 	}
 
+	.selects {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 2ch;
+	}
+
 	label {
 		display: flex;
 		gap: 1ch;
@@ -207,7 +215,7 @@
 	}
 
 	input {
-		width: 24ch;
+		flex: 1 1 24ch;
 		border: none;
 		border-bottom: 1px solid currentColor;
 		padding: 0;
