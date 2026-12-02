@@ -14,6 +14,10 @@ export default defineConfig(async () => ({
 		sveltekit({ adapter: adapter({ fallback: 'index.html' }), compilerOptions: { runes: true } }),
 	],
 
+	// Pre-bundling copies wasm-bindgen's glue while the .wasm keeps importing the original, so the instance the .wasm
+	// calls back into is never initialised and the app fails to start
+	optimizeDeps: { exclude: ['nucleo-matcher-wasm'] },
+
 	test: {
 		include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
 	},
