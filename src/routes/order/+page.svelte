@@ -75,6 +75,9 @@
 		localStorage.setItem('seller-addresses', JSON.stringify(picks));
 	}
 
+	/** The order whose receipt is previewed, so another order the palette opens shows its page, not the preview. */
+	let previewing = $state<number>();
+
 	/** Shows the receipt in the print dialog. */
 	async function print() {
 		// On macOS Tauri swaps window.print() for a command that returns a promise; Windows' WebView2 prints itself
@@ -131,84 +134,98 @@
 	{/if}
 {/snippet}
 
-<div class="buttons">
-	<button type="button" onclick={() => history.back()}>Back</button>
-	{#if first && physical.length > 0}
-		<button type="button" onclick={(event) => {
-			ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
-		}}>Mark order shipped</button>
-	{/if}
-	<!-- An order of only digital sales gets a receipt too -->
-	{#if first}
-		<button type="button" onclick={() => print().catch(errors.report)}>Receipt</button>
-		{#if sender}
-			<select aria-label="Seller address" value={sender.id} onchange={(event) => pick(first.band_id, Number(event.currentTarget.value))}>
-				{#each addresses as address (address.id)}
-					<option value={address.id}>{address.label}</option>
-				{/each}
-			</select>
-		{:else}
-			<a href="/settings">Add a seller address</a>
-		{/if}
-	{/if}
-</div>
-
-{#if order === null}
-	<h1>Order not found</h1>
-	<p>Order {paymentId} is no longer on Bandcamp.</p>
-{:else if order && first}
-	{@const currency = first.currency}
-	<h1>Order from {first.buyer_name}</h1>
-	<dl>
-		{@render field('Band', first.band)}
-		{@render field('Buyer', [first.buyer_name, first.buyer_email, first.buyer_phone])}
-		{@render field('Ship to', physical[0] && shippingAddress(physical[0]))}
-		{@render field('Ships from', physical[0]?.ship_from_country_name)}
-		{@render field('Buyer note', first.buyer_note)}
-		{@render field('Ship notes', first.ship_notes)}
-		{@render field('Payment', first.payment_state)}
-		{@render field('Payment ID', String(first.payment_id))}
-		{@render field('Ordered', formatDate(first.order_date))}
-	</dl>
-
-	<h2>Order items</h2>
-	<Table
-		label="Order items"
-		{columns}
-		rows={order.items}
-		key={(row) => row.sale_item_id}
-		{cell}
-		actions={physical.length > 1 ? actions : undefined}
-	/>
-	<dl>
-		{@render field('Subtotal', formatMoney(order.amounts.subtotal, currency))}
-		{#if physical.length > 0}
-			{@render field('Shipping', formatMoney(order.amounts.shipping, currency))}
-		{/if}
-		{#if order.amounts.tax !== 0}
-			{@render field('Tax', formatMoney(order.amounts.tax, currency))}
-		{/if}
-		{@render field('Discount code', order.amounts.discountCodes.join(', '))}
-		{@render field('Total', formatMoney(order.amounts.total, currency))}
-	</dl>
-
-	{#if order.shipments.length > 0}
-		<h2>Shipments</h2>
-		<ul>
-			{#each order.shipments as shipment, i (i)}
-				<li>
-					{[formatDate(shipment.ship_date), shipment.carrier].filter(Boolean).join(' · ')}
-					{#if shipment.tracking_url}
-						· <a href={shipment.tracking_url} target="_blank" rel="noreferrer">{shipment.tracking_code ?? 'tracking'}</a>
-					{:else if shipment.tracking_code}
-						· {shipment.tracking_code}
-					{/if}
-				</li>
-			{/each}
-		</ul>
-	{/if}
-
+<!-- The receipt at paper size, since the print dialog's thumbnail is too small to judge it. Printed alone, without the
+     buttons. -->
+{#if order && previewing === paymentId}
+	<div class="buttons">
+		<button type="button" onclick={() => {
+			previewing = undefined;
+		}}>Back</button>
+		<button type="button" onclick={() => print().catch(errors.report)}>Print</button>
+	</div>
 	<Receipt {order} {sender} />
+{:else}
+	<div class="buttons">
+		<button type="button" onclick={() => history.back()}>Back</button>
+		{#if first && physical.length > 0}
+			<button type="button" onclick={(event) => {
+				ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
+			}}>Mark order shipped</button>
+		{/if}
+		<!-- An order of only digital sales gets a receipt too -->
+		{#if first}
+			<!-- From the top of the sheet, since <main> scrolls and keeps the order page's offset -->
+			<button type="button" onclick={() => {
+				previewing = paymentId;
+				document.querySelector('main')?.scrollTo(0, 0);
+			}}>Receipt</button>
+			{#if sender}
+				<select aria-label="Seller address" value={sender.id} onchange={(event) => pick(first.band_id, Number(event.currentTarget.value))}>
+					{#each addresses as address (address.id)}
+						<option value={address.id}>{address.label}</option>
+					{/each}
+				</select>
+			{:else}
+				<a href="/settings">Add a seller address</a>
+			{/if}
+		{/if}
+	</div>
+
+	{#if order === null}
+		<h1>Order not found</h1>
+		<p>Order {paymentId} is no longer on Bandcamp.</p>
+	{:else if order && first}
+		{@const currency = first.currency}
+		<h1>Order from {first.buyer_name}</h1>
+		<dl>
+			{@render field('Band', first.band)}
+			{@render field('Buyer', [first.buyer_name, first.buyer_email, first.buyer_phone])}
+			{@render field('Ship to', physical[0] && shippingAddress(physical[0]))}
+			{@render field('Ships from', physical[0]?.ship_from_country_name)}
+			{@render field('Buyer note', first.buyer_note)}
+			{@render field('Ship notes', first.ship_notes)}
+			{@render field('Payment', first.payment_state)}
+			{@render field('Payment ID', String(first.payment_id))}
+			{@render field('Ordered', formatDate(first.order_date))}
+		</dl>
+
+		<h2>Order items</h2>
+		<Table
+			label="Order items"
+			{columns}
+			rows={order.items}
+			key={(row) => row.sale_item_id}
+			{cell}
+			actions={physical.length > 1 ? actions : undefined}
+		/>
+		<dl>
+			{@render field('Subtotal', formatMoney(order.amounts.subtotal, currency))}
+			{#if physical.length > 0}
+				{@render field('Shipping', formatMoney(order.amounts.shipping, currency))}
+			{/if}
+			{#if order.amounts.tax !== 0}
+				{@render field('Tax', formatMoney(order.amounts.tax, currency))}
+			{/if}
+			{@render field('Discount code', order.amounts.discountCodes.join(', '))}
+			{@render field('Total', formatMoney(order.amounts.total, currency))}
+		</dl>
+
+		{#if order.shipments.length > 0}
+			<h2>Shipments</h2>
+			<ul>
+				{#each order.shipments as shipment, i (i)}
+					<li>
+						{[formatDate(shipment.ship_date), shipment.carrier].filter(Boolean).join(' · ')}
+						{#if shipment.tracking_url}
+							· <a href={shipment.tracking_url} target="_blank" rel="noreferrer">{shipment.tracking_code ?? 'tracking'}</a>
+						{:else if shipment.tracking_code}
+							· {shipment.tracking_code}
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	{/if}
 {/if}
 
 {#if shipping}

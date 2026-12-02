@@ -11,12 +11,12 @@ The order page no longer prints the receipt itself. An order with only digital s
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] The Receipt button opens a preview of the receipt
-- [ ] The preview is readable at full size in light and dark appearance
-- [ ] Back returns to the order page
-- [ ] Print opens the print dialog with the receipt alone, without the buttons
-- [ ] The preview shows the seller address picked on the order page
-- [ ] An order with only digital sales previews a receipt without an address
-- [ ] The glossary defines **Preview**
+- [x] The Receipt button opens a preview of the receipt
+- [x] The preview is readable at full size in light and dark appearance
+- [x] Back returns to the order page
+- [x] Print opens the print dialog with the receipt alone, without the buttons
+- [x] The preview shows the seller address picked on the order page
+- [x] An order with only digital sales previews a receipt without an address
+- [x] The glossary defines **Preview**

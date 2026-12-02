@@ -11,7 +11,7 @@
 	}: { title: string; band: string; sender?: SellerAddress; children: Snippet } = $props();
 </script>
 
-<!-- Print only -->
+<!-- On screen as a sheet of paper, and alone when printed -->
 <article class="printout" aria-label={title}>
 	<!-- The band's name stands in for an empty one -->
 	<address class="sender"><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
@@ -20,12 +20,29 @@
 </article>
 
 <style>
+	/* Light whatever the appearance, so dark appearance neither shows nor prints pale ink */
 	.printout {
-		display: none;
+		color-scheme: light;
+		color: black;
+		font-size: 11pt;
+	}
+
+	/* A4 at its real size, with the print margins. ponytail: A4 only, Letter (216 × 279mm) prints a little wider; size by
+	   locale if that matters. */
+	@media screen {
+		.printout {
+			box-sizing: border-box;
+			width: 210mm;
+			min-height: 297mm;
+			margin-top: 1rem;
+			padding: 15mm;
+			background: white;
+			box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
+		}
 	}
 
 	/* Nothing but the printout: every element that neither holds it nor sits in it goes, and the app's window layout
-	   lets the page flow onto paper. Light, so dark appearance doesn't print pale ink. */
+	   lets the page flow onto paper. */
 	@media print {
 		@page {
 			margin: 15mm;
@@ -51,12 +68,6 @@
 			padding: 0 !important;
 		}
 		/* biome-ignore-end lint/complexity/noImportantStyles: outranks [data-theme] and the layout's scoped rules */
-
-		.printout {
-			display: block;
-			color: black;
-			font-size: 11pt;
-		}
 	}
 
 	/* The address on as many lines as it has */

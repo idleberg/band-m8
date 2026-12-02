@@ -27,8 +27,12 @@ The page showing one whole order: its buyer, ship-to address, every order item, 
 _Avoid_: Order details, order view, order screen
 
 **Receipt**:
-The one-page printout for an order, for the parcel or a buyer who asks: its seller address, the buyer and ship-to address, order date, payment ID as its reference, every order item, digital sales included, with option, quantity and price, the order's amounts, and the seller address's footer. Receipt-style, not an invoice: no invoice number, since Band M8 can't produce a valid invoice for every seller's country. An order of only digital sales gets one without an address. Printed, or saved as PDF, from the order page through the system print dialog.
+The one-page printout for an order, for the parcel or a buyer who asks: its seller address, the buyer and ship-to address, order date, payment ID as its reference, every order item, digital sales included, with option, quantity and price, the order's amounts, and the seller address's footer. Receipt-style, not an invoice: no invoice number, since Band M8 can't produce a valid invoice for every seller's country. An order of only digital sales gets one without an address. Printed, or saved as PDF, from its preview through the system print dialog.
 _Avoid_: Invoice, bill, proof of purchase, packing slip, delivery note
+
+**Preview**:
+The receipt shown at paper size in the window before it's printed, light in either appearance, since the print dialog's thumbnail is too small to judge it. Opened with the order page's Receipt button, with the seller address picked there. Back returns to the order page; Print opens the print dialog with the receipt alone.
+_Avoid_: Print preview, proof
 
 **Shipment**:
 App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.
