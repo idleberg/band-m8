@@ -45,6 +45,7 @@
 		rowName,
 		sort = $bindable(),
 		cell,
+		foot,
 		actions,
 		headTop = '0px',
 	}: {
@@ -65,6 +66,8 @@
 		/** Set by clicking a heading: the same one flips the direction, another sorts ascending. */
 		sort: TableSort<Key>;
 		cell: Snippet<[Row, Key]>;
+		/** A footer row's cell in each column, such as a total. Without it, there's no footer. */
+		foot?: Snippet<[Key]>;
 		/** The last cell, which holds the flyout trigger. */
 		actions?: Snippet<[Row]>;
 		/** Where the heading row sticks while the rows scroll under it, such as below a pinned block. A CSS length. */
@@ -147,6 +150,21 @@
 			</tr>
 		{/each}
 	</tbody>
+	{#if foot}
+		<tfoot>
+			<tr>
+				{#if selected}
+					<td></td>
+				{/if}
+				{#each columns as column (column.key)}
+					<td class={{ numeric: column.numeric, grow: column.grow }}>{@render foot(column.key)}</td>
+				{/each}
+				{#if actions}
+					<td></td>
+				{/if}
+			</tr>
+		</tfoot>
+	{/if}
 </table>
 
 <style>
@@ -184,6 +202,12 @@
 		padding-bottom: calc(0.25rem + 1px);
 		/* On the first line's baseline, where a cell has two */
 		vertical-align: baseline;
+	}
+
+	/* Below the last row's line, set apart by weight rather than a line of its own */
+	tfoot td {
+		background: none;
+		font-weight: 700;
 	}
 
 	/* Within a group, the shared cells drop their line, so they read as one cell spanning the group's rows */

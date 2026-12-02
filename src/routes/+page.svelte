@@ -17,6 +17,7 @@
 		type SortColumn,
 		shippingAddress,
 		splitItemName,
+		totals,
 	} from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
@@ -61,13 +62,28 @@
 	const isOpen = (row: OrderRow) => !row.digital && !row.ship_date;
 	const open = $derived(rows.filter(isOpen));
 
-	/** The open orders table, if there are any, then one table per year. Named by their headings. */
+	/** Each year's total of the order items shown, its open ones included, which sit in the open orders table instead. */
+	const yearTotals = $derived(
+		new Map(
+			byYear(rows, sort).map(([year, yearRows]) => [
+				year,
+				{ amounts: totals(yearRows), quantity: yearRows.reduce((sum, row) => sum + row.quantity, 0) },
+			]),
+		),
+	);
+
+	/** The open orders table, if there are any, then one table per year with its total. Named by their headings. */
 	const sections = $derived([
-		...(open.length > 0 ? [{ name: 'Open', label: 'Open orders', rows: open }] : []),
+		...(open.length > 0 ? [{ name: 'Open', label: 'Open orders', rows: open, total: undefined }] : []),
 		...byYear(
 			rows.filter((row) => !isOpen(row)),
 			sort,
-		).map(([year, yearRows]) => ({ name: String(year), label: `Orders ${year}`, rows: yearRows })),
+		).map(([year, yearRows]) => ({
+			name: String(year),
+			label: `Orders ${year}`,
+			rows: yearRows,
+			total: yearTotals.get(year),
+		})),
 	]);
 	let options = $state<Awaited<ReturnType<typeof filterOptions>>>({ bands: [], countries: [] });
 
@@ -184,7 +200,8 @@
 	}
 
 	/** Each table sizes its columns to its own rows, so a longer name in one year would shift its columns. This widens
-	 * every column to its widest across the tables, so they line up down the page. The item column takes what's left. */
+	 * every column to its widest across the tables, so they line up down the page. The item column takes what's left.
+	 * The widths only hold in fixed layout: in auto layout, the item column's 100% shrinks the others to their content. */
 	function align() {
 		const main = pinned?.closest('main');
 
@@ -192,12 +209,18 @@
 			return;
 		}
 
-		const heads = [...main.querySelectorAll('table')].map((table) =>
+		const tables = [...main.querySelectorAll('table')];
+		const cells = tables.flatMap((table) => [...(table.tHead?.rows[0]?.cells ?? [])]);
+		const heads = tables.map((table) =>
 			[...(table.tHead?.rows[0]?.cells ?? [])].filter((cell) => !cell.classList.contains('grow')),
 		);
 
 		// Back to each table's own widths first, so the widest is measured afresh after the rows change
-		for (const cell of heads.flat()) {
+		for (const table of tables) {
+			table.style.tableLayout = '';
+		}
+
+		for (const cell of cells) {
 			cell.style.width = '';
 		}
 
@@ -213,6 +236,17 @@
 			for (const [i, cell] of cells.entries()) {
 				cell.style.width = `${widths[i]}px`;
 			}
+		}
+
+		// In fixed layout, the item column takes what's left without a width of its own
+		for (const cell of cells) {
+			if (cell.classList.contains('grow')) {
+				cell.style.width = 'auto';
+			}
+		}
+
+		for (const table of tables) {
+			table.style.tableLayout = 'fixed';
 		}
 	}
 
@@ -393,6 +427,18 @@
 	<p class="none">No open orders</p>
 {/if}
 {#each sections as section (section.name)}
+	<!-- Amounts one line per currency -->
+	{#snippet foot(column: SortColumn)}
+		{#if column === 'item'}
+			Total
+		{:else if column === 'quantity'}
+			{formatNumber(section.total?.quantity ?? 0)}
+		{:else if column === 'amount'}
+			{#each section.total?.amounts ?? [] as total (total.currency)}
+				<div>{formatMoney(total.amount, total.currency)}</div>
+			{/each}
+		{/if}
+	{/snippet}
 	<h2 data-section={section.name} class={{ above: section.name === above, below: section.name === below }} style:top="calc({pinnedHeight}px - var(--gutter))" bind:offsetHeight={headingHeight}>
 		<button type="button" class="plain" onclick={jump}>{section.name}</button>
 	</h2>
@@ -407,6 +453,7 @@
 		rowName={itemName}
 		bind:sort
 		{cell}
+		foot={section.total ? foot : undefined}
 		{actions}
 		headTop="calc({pinnedHeight + headingHeight}px - var(--gutter))"
 	/>
@@ -497,6 +544,11 @@
 		background: var(--paper);
 		font-size: 1.25rem;
 		text-transform: var(--case);
+	}
+
+	/* More room between one table and the next heading. A margin, so stuck headings stay as tall. */
+	h2 ~ h2 {
+		margin-top: 1rem;
 	}
 
 	h2 button {

@@ -14,6 +14,7 @@ import {
 	type ReportRow,
 	splitItemName,
 	sync,
+	totals,
 } from './orders';
 import { database } from './testing';
 
@@ -1083,6 +1084,19 @@ describe('years', () => {
 		expect(names(byYear(rows, { column: 'buyer', ascending: true }))).toEqual([
 			[2026, ['b', 'd']],
 			[2024, ['a', 'c']],
+		]);
+	});
+
+	it('totals the amounts per currency', () => {
+		const rows = [
+			{ order_total: 20, currency: 'USD' },
+			{ order_total: 7.5, currency: 'EUR' },
+			{ order_total: 5, currency: 'USD' },
+		];
+
+		expect(totals(rows)).toEqual([
+			{ currency: 'EUR', amount: 7.5 },
+			{ currency: 'USD', amount: 25 },
 		]);
 	});
 

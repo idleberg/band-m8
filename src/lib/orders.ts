@@ -646,6 +646,15 @@ export function byYear<Row extends { order_date: string }>(rows: Row[], sort: So
 	return years.sort(([a], [b]) => (ascending ? a - b : b - a));
 }
 
+/** What the rows' amounts add up to, one sum per currency, since bands can sell in different ones. By currency code. */
+export const totals = (rows: Pick<OrderItem, 'order_total' | 'currency'>[]) =>
+	[...Map.groupBy(rows, (row) => row.currency)]
+		.map(([currency, group]) => ({
+			currency,
+			amount: group.reduce((sum, row) => sum + row.order_total, 0),
+		}))
+		.sort((a, b) => a.currency.localeCompare(b.currency));
+
 /** What the band and ship-to country filters offer, by name. */
 export async function filterOptions(db: Db) {
 	const [bands, countries] = await Promise.all([
