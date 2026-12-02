@@ -6,12 +6,11 @@
 		deleteShipment,
 		exportAppOwned,
 		importAppOwned,
-		makeDefaultAddress,
 		orphans,
 		type SellerAddress,
-		saveSellerAddress,
 		sellerAddresses,
 	} from '#lib/appOwned';
+	import AddressDialog from '#lib/components/AddressDialog.svelte';
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
 	import { confirm } from '#lib/confirm.svelte';
 	import { db } from '#lib/db';
@@ -117,17 +116,6 @@
 		});
 	}
 
-	/** Saves a field as it's changed, then shows it as saved: trimmed, or as it was when refused. */
-	async function setField(
-		address: SellerAddress,
-		field: 'label' | 'name' | 'address' | 'footer',
-		input: HTMLInputElement | HTMLTextAreaElement,
-	) {
-		await changeAddresses(() => saveSellerAddress(db, { ...address, [field]: input.value }));
-
-		input.value = addresses.find((saved) => saved.id === address.id)?.[field] ?? input.value;
-	}
-
 	async function deleteAddress(address: SellerAddress) {
 		const confirmed = await confirm({
 			title: 'Delete address',
@@ -140,24 +128,8 @@
 		}
 	}
 
-	/** A new seller address under a label not yet taken, named after the first band. */
-	async function addAddress() {
-		const taken = new Set(addresses.map((address) => address.label.toLowerCase()));
-		let number = addresses.length + 1;
-
-		while (taken.has(`address ${number}`)) {
-			number += 1;
-		}
-
-		await changeAddresses(() =>
-			saveSellerAddress(db, {
-				label: `Address ${number}`,
-				name: session.bands[0]?.name ?? '',
-				address: '',
-				footer: '',
-			}),
-		);
-	}
+	/** The address in the dialog: one to edit, `'new'` to add one, or none when closed. */
+	let editing = $state<SellerAddress | 'new' | null>(null);
 
 	let picker: HTMLInputElement;
 
@@ -307,45 +279,28 @@
 		<dl>
 			<dt>Addresses</dt>
 			<dd>
-				<button type="button" disabled={busy} onclick={addAddress}>Add address</button>
+				<button type="button" disabled={busy} onclick={() => {
+						editing = 'new';
+					}}>Add address</button>
 				<span class="muted">who receipts are from, picked on the order page</span>
+				<ul class="address-list">
+					{#each addresses as address (address.id)}
+						<li>
+							<span class="label">{address.label}</span>
+							{#if address.is_default}
+								<span class="muted">default</span>
+							{/if}
+							<div class="buttons">
+								<button type="button" disabled={busy} aria-label="Edit {address.label}" onclick={() => {
+										editing = address;
+									}}>Edit</button>
+								<button type="button" class="destructive" disabled={busy} aria-label="Delete {address.label}" onclick={() => deleteAddress(address)}>Delete</button>
+							</div>
+						</li>
+					{/each}
+				</ul>
 			</dd>
 		</dl>
-		{#each addresses as address (address.id)}
-			{@const id = `address-${address.id}`}
-			<section>
-				<div class="heading">
-					<h3>{address.label}{#if address.is_default} <span class="muted">default</span>{/if}</h3>
-					<div class="buttons">
-						{#if !address.is_default}
-							<button type="button" disabled={busy} onclick={() => changeAddresses(() => makeDefaultAddress(db, address.id))}>Make default</button>
-						{/if}
-						<button type="button" class="destructive" disabled={busy} aria-label="Delete {address.label}" onclick={() => deleteAddress(address)}>Delete</button>
-					</div>
-				</div>
-				<dl>
-					<dt><label for="{id}-label">Label</label></dt>
-					<dd>
-						<input id="{id}-label" autocomplete="off" required value={address.label} onchange={(event) => setField(address, 'label', event.currentTarget)} />
-						<span class="muted">not printed</span>
-					</dd>
-					<dt><label for="{id}-name">Name</label></dt>
-					<dd>
-						<input id="{id}-name" autocomplete="off" value={address.name} onchange={(event) => setField(address, 'name', event.currentTarget)} />
-						<span class="muted">the band's name when empty</span>
-					</dd>
-					<dt><label for="{id}-address">Address</label></dt>
-					<dd>
-						<textarea id="{id}-address" rows="4" value={address.address} onchange={(event) => setField(address, 'address', event.currentTarget)}></textarea>
-					</dd>
-					<dt><label for="{id}-footer">Footer</label></dt>
-					<dd>
-						<textarea id="{id}-footer" rows="2" value={address.footer} onchange={(event) => setField(address, 'footer', event.currentTarget)}></textarea>
-						<span class="muted">a tax note, a thank-you or terms</span>
-					</dd>
-				</dl>
-			</section>
-		{/each}
 	</section>
 	<section>
 		<h2>Data</h2>
@@ -403,6 +358,17 @@
 	</section>
 </div>
 
+{#if editing}
+	<AddressDialog
+		address={editing === 'new' ? undefined : editing}
+		name={session.bands[0]?.name ?? ''}
+		onclose={async () => {
+			editing = null;
+			addresses = await sellerAddresses(db);
+		}}
+	/>
+{/if}
+
 <style>
 	.groups {
 		display: grid;
@@ -426,19 +392,6 @@
 
 	section:not(:first-child) h2 {
 		margin-top: 1rem;
-	}
-
-	/* An address's label with its buttons, across both columns */
-	.heading {
-		display: flex;
-		grid-column: 1 / -1;
-		gap: 2ch;
-		align-items: baseline;
-	}
-
-	h3 {
-		margin: 0;
-		font-size: 1rem;
 	}
 
 	dt,
@@ -473,9 +426,28 @@
 		align-items: baseline;
 	}
 
-	form input,
-	.addresses input,
-	.addresses textarea {
+	/* A line of its own below the button, one address per row; a long label wraps instead of pushing the buttons out */
+	.address-list {
+		flex-basis: 100%;
+		max-width: 60ch;
+	}
+
+	.address-list li {
+		display: flex;
+		gap: 2ch;
+		align-items: baseline;
+	}
+
+	.label {
+		min-width: 0;
+		overflow-wrap: anywhere;
+	}
+
+	.address-list .buttons {
+		margin-left: auto;
+	}
+
+	form input {
 		width: 40ch;
 		max-width: 100%;
 		border: none;
