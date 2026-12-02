@@ -15,9 +15,12 @@
 		type OrderRow,
 		type PaymentState,
 		type SortColumn,
+		shippingAddress,
 	} from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 
 	const columns: TableColumn<SortColumn>[] = [
 		{ key: 'date', label: 'Date', grouped: true },
@@ -33,8 +36,25 @@
 
 	const paymentStates: PaymentState[] = ['pending', 'paid', 'failed', 'refunded'];
 
-	/** Opens on the work still to do. */
-	let filters = $state<Filters>({ shipped: false });
+	/** Opens on the work still to do, or on the order or band the palette opened. */
+	function opened(params: Pick<URLSearchParams, 'get'>): Filters {
+		const order = params.get('order');
+		const band = params.get('band');
+
+		if (order) {
+			return { paymentId: Number(order) };
+		}
+
+		return band ? { bandId: Number(band) } : { shipped: false };
+	}
+
+	let filters = $state<Filters>(opened(page.url.searchParams));
+
+	// The palette opens another order on this same page, which doesn't mount it again
+	$effect(() => {
+		filters = opened(page.url.searchParams);
+	});
+
 	let sort = $state(defaultSort);
 	let rows = $state<OrderRow[]>([]);
 	let options = $state<Awaited<ReturnType<typeof filterOptions>>>({ bands: [], countries: [] });
@@ -101,18 +121,6 @@
 
 		toast.show(`${what} copied to clipboard`);
 	}
-
-	const address = (row: OrderRow) =>
-		[
-			row.ship_to_name,
-			row.ship_to_street,
-			row.ship_to_street_2,
-			[row.ship_to_zip, row.ship_to_city].filter(Boolean).join(' '),
-			row.ship_to_state,
-			row.ship_to_country,
-		]
-			.filter(Boolean)
-			.join('\n');
 </script>
 
 <div class="toolbar">
@@ -179,15 +187,20 @@
 
 <div class="count">
 	<p role="status">
-		{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}{#if selectedRows.length > 0}, {formatNumber(selectedRows.length)} selected{/if}
+		{formatNumber(rows.length)} order {rows.length === 1 ? 'item' : 'items'}{#if filters.paymentId !== undefined} of order {filters.paymentId}{/if}{#if selectedRows.length > 0}, {formatNumber(selectedRows.length)} selected{/if}
 	</p>
-	{#if selectedRows.length > 0}
-		<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
-		<button type="button" onclick={(event) => {
-			event.currentTarget.focus();
-			shipSelected();
-		}}>Mark selected shipped</button>
-	{/if}
+	<div class="buttons">
+		{#if filters.paymentId !== undefined}
+			<button type="button" onclick={() => goto('/')}>Show all</button>
+		{/if}
+		{#if selectedRows.length > 0}
+			<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
+			<button type="button" onclick={(event) => {
+				event.currentTarget.focus();
+				shipSelected();
+			}}>Mark selected shipped</button>
+		{/if}
+	</div>
 </div>
 
 <Table
@@ -243,7 +256,7 @@
 				shipping = [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: itemName(row) }];
 			}}>Mark item shipped</button>
 			<button type="button" role="menuitem" onclick={() => copy(row.buyer_email, 'Buyer email')}>Copy buyer email</button>
-			<button type="button" role="menuitem" onclick={() => copy(address(row), 'Address')}>Copy address</button>
+			<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}>Copy address</button>
 		</Flyout>
 	{/snippet}
 </Table>

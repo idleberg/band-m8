@@ -15,6 +15,8 @@
 	} from '#lib/merch';
 	import { network } from '#lib/network.svelte';
 	import { syncing } from '#lib/syncing.svelte';
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
 
 	const columns: TableColumn<MerchColumn>[] = [
 		{ key: 'band', label: 'Band', grouped: true },
@@ -27,7 +29,25 @@
 		{ key: 'sold', label: 'Sold', numeric: true },
 	];
 
-	let filters = $state<MerchFilters>({});
+	/** Every row, or the merch item or band the palette opened. */
+	function opened(params: Pick<URLSearchParams, 'get'>): MerchFilters {
+		const item = params.get('item');
+		const band = params.get('band');
+
+		if (item) {
+			return { packageId: Number(item) };
+		}
+
+		return band ? { bandId: Number(band) } : {};
+	}
+
+	let filters = $state<MerchFilters>(opened(page.url.searchParams));
+
+	// The palette opens another merch item on this same page, which doesn't mount it again
+	$effect(() => {
+		filters = opened(page.url.searchParams);
+	});
+
 	let sort = $state(defaultMerchSort);
 	let rows = $state<MerchRow[]>([]);
 	let options = $state<Awaited<ReturnType<typeof merchFilterOptions>>>({ bands: [], origins: [] });
@@ -113,7 +133,12 @@
 	</label>
 </search>
 
-<p class="count" role="status">{formatNumber(rows.length)} {rows.length === 1 ? 'row' : 'rows'}</p>
+<div class="count">
+	<p role="status">{formatNumber(rows.length)} {rows.length === 1 ? 'row' : 'rows'}{#if filters.packageId !== undefined} of one merch item{/if}</p>
+	{#if filters.packageId !== undefined}
+		<button type="button" onclick={() => goto('/merch')}>Show all</button>
+	{/if}
+</div>
 
 <Table
 	label="Merch"
@@ -198,7 +223,14 @@
 	}
 
 	.count {
-		margin: 0 0 0.5rem;
+		display: flex;
+		gap: 2ch;
+		align-items: baseline;
+		margin-bottom: 0.5rem;
+	}
+
+	.count p {
+		margin: 0;
 		color: var(--muted);
 	}
 

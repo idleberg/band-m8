@@ -644,6 +644,13 @@ describe('filters', () => {
 		expect(await ids({ bandId: 2 })).toEqual([member]);
 	});
 
+	it('narrows to one order, as the palette opens it', async () => {
+		const { db, ids, american } = await filterable();
+		const [row] = await listOrderItems(db, { search: 'United States' });
+
+		expect(await ids({ paymentId: row?.payment_id })).toEqual([american]);
+	});
+
 	it('narrows to a payment state', async () => {
 		const { ids, refunded } = await filterable();
 

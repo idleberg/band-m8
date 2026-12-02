@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
+	import Palette from '#lib/components/Palette.svelte';
 	import { errors } from '#lib/errors.svelte';
 	import { toast } from '#lib/toast.svelte';
 	import { goto } from '$app/navigation';
@@ -62,6 +63,9 @@
 <main class:inverted>
 	{@render children()}
 </main>
+
+<!-- Opened with ⌘K / Ctrl+K from any tab -->
+<Palette />
 
 <!-- Always in the page, so screen readers announce a new message. Inverted with Settings, so it stays the page's reverse. -->
 <p class="toast" class:inverted role="status" hidden={!toast.message}>

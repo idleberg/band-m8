@@ -1,25 +1,5 @@
 <script lang="ts">
-	import { getCurrentWindow } from '@tauri-apps/api/window';
-
-	type Appearance = 'light' | 'dark';
-
-	/** `undefined` follows the system appearance. Stored as `theme`, which app.html reads before the first paint. */
-	let appearance = $state(document.documentElement.dataset.theme as Appearance | undefined);
-
-	$effect(() => {
-		if (appearance) {
-			document.documentElement.dataset.theme = appearance;
-			localStorage.setItem('theme', appearance);
-		} else {
-			delete document.documentElement.dataset.theme;
-			localStorage.removeItem('theme');
-		}
-
-		// The title bar follows the window's theme, not the page's
-		getCurrentWindow()
-			.setTheme(appearance ?? null)
-			.catch(console.error);
-	});
+	import { type Appearance, appearance } from '#lib/appearance.svelte';
 
 	const options: [string, Appearance | undefined][] = [
 		['Light', 'light'],
@@ -30,9 +10,7 @@
 
 <fieldset aria-label="Appearance">
 	{#each options as [label, value] (label)}
-		<button type="button" aria-pressed={appearance === value} onclick={() => {
-			appearance = value;
-		}}>{label}</button>
+		<button type="button" aria-pressed={appearance.current === value} onclick={() => appearance.set(value)}>{label}</button>
 	{/each}
 </fieldset>
 

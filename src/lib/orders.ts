@@ -285,6 +285,19 @@ export async function deleteMirrored(db: Db) {
 	}
 }
 
+/** An order item's shipping address, one line per part, as it goes on a parcel. */
+export const shippingAddress = (orderItem: OrderItem) =>
+	[
+		orderItem.ship_to_name,
+		orderItem.ship_to_street,
+		orderItem.ship_to_street_2,
+		[orderItem.ship_to_zip, orderItem.ship_to_city].filter(Boolean).join(' '),
+		orderItem.ship_to_state,
+		orderItem.ship_to_country,
+	]
+		.filter(Boolean)
+		.join('\n');
+
 /** One order's part of a "mark shipped": which of its order items, and their tracking. */
 export interface ShipmentDraft {
 	paymentId: number;
@@ -406,6 +419,8 @@ export type PaymentState = OrderItem['payment_state'];
 /** The table's filters and search. Each one left out doesn't narrow. */
 export interface Filters {
 	search?: string;
+	/** One order, as the palette opens it. */
+	paymentId?: number;
 	bandId?: number;
 	paymentState?: PaymentState;
 	shipped?: boolean;
@@ -429,7 +444,16 @@ function startOfDay(date: string, days = 0) {
 const trigramLength = 3;
 
 /** One `WHERE` condition per filter that is set, with its parameters in order. */
-function where({ search = '', bandId, paymentState, shipped, from, to, country }: Filters) {
+function where({
+	search = '',
+	paymentId,
+	bandId,
+	paymentState,
+	shipped,
+	from,
+	to,
+	country,
+}: Filters) {
 	const conditions: string[] = [];
 	const params: unknown[] = [];
 	const text = search.trim();
@@ -438,6 +462,10 @@ function where({ search = '', bandId, paymentState, shipped, from, to, country }
 		conditions.push(condition);
 		params.push(...values);
 	};
+
+	if (paymentId !== undefined) {
+		add('o.payment_id = ?', paymentId);
+	}
 
 	if (bandId !== undefined) {
 		add('o.band_id = ?', bandId);

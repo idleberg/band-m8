@@ -352,3 +352,16 @@ it('is dropped with the rest of the mirrored data', async () => {
 	expect(await listMerch(db, {})).toEqual([]);
 	expect(await merchFilterOptions(db)).toEqual({ bands: [], origins: [] });
 });
+
+it('narrows to one merch item, as the palette opens it', async () => {
+	const db = await bands();
+	const shirt = merchItem({ title: 'Shirt' }, ['S', 'M']);
+	const { call } = bandcamp((body) => (body.band_id === 3 ? [merchItem(), shirt] : []));
+
+	await syncMerch(db, call);
+
+	expect((await listMerch(db, { packageId: shirt.package_id })).map((row) => row.option)).toEqual([
+		'S',
+		'M',
+	]);
+});

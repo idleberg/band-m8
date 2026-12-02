@@ -121,6 +121,8 @@ export async function syncMerch(db: Db, call: Call, bandId?: number) {
 /** The table's filters and search. Each one left out doesn't narrow. */
 export interface MerchFilters {
 	search?: string;
+	/** One merch item, as the palette opens it. */
+	packageId?: number;
 	bandId?: number;
 	originId?: number;
 	/** In stock, unlimited included, or sold out. */
@@ -128,7 +130,7 @@ export interface MerchFilters {
 }
 
 /** One `WHERE` condition per filter that is set, with its parameters in order. */
-function where({ search = '', bandId, originId, inStock }: MerchFilters) {
+function where({ search = '', packageId, bandId, originId, inStock }: MerchFilters) {
 	const conditions: string[] = [];
 	const params: unknown[] = [];
 	const text = search.trim();
@@ -137,6 +139,10 @@ function where({ search = '', bandId, originId, inStock }: MerchFilters) {
 		conditions.push(condition);
 		params.push(...values);
 	};
+
+	if (packageId !== undefined) {
+		add('m.package_id = ?', packageId);
+	}
 
 	if (bandId !== undefined) {
 		add('m.band_id = ?', bandId);
