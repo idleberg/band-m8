@@ -2,6 +2,8 @@
 	export interface TableColumn<Key extends string> {
 		key: Key;
 		label: string;
+		/** Tooltip on the heading, spelling out abbreviations. */
+		hint: string;
 		/** Right-aligned, so digits line up. */
 		numeric?: boolean;
 		/** Takes the width the others leave, truncating what doesn't fit. */
@@ -103,7 +105,7 @@
 				</th>
 			{/if}
 			{#each columns as column (column.key)}
-				<th class={{ numeric: column.numeric, grow: column.grow }} aria-sort={sort?.column === column.key ? direction : undefined}>
+				<th title={column.hint} class={{ numeric: column.numeric, grow: column.grow }} aria-sort={sort?.column === column.key ? direction : undefined}>
 					{#if sort}
 						<button type="button" class="plain sort" onclick={() => {
 							sort = { column: column.key, ascending: sort?.column === column.key ? !sort.ascending : true };

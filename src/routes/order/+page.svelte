@@ -16,11 +16,11 @@
 	type Line = string | null | undefined;
 
 	const columns: TableColumn<Column>[] = [
-		{ key: 'item', label: 'Item', grow: true },
-		{ key: 'sku', label: 'SKU' },
-		{ key: 'quantity', label: 'Qty', numeric: true },
-		{ key: 'price', label: 'Price', numeric: true },
-		{ key: 'shipped', label: 'Shipped' },
+		{ key: 'item', label: 'Item', hint: 'Merch item', grow: true },
+		{ key: 'sku', label: 'SKU', hint: 'Stock keeping unit' },
+		{ key: 'quantity', label: 'Qty', hint: 'Quantity ordered', numeric: true },
+		{ key: 'price', label: 'Price', hint: 'Price per item', numeric: true },
+		{ key: 'shipped', label: 'Shipped', hint: 'Date the item was shipped' },
 	];
 
 	const paymentId = $derived(Number(page.url.searchParams.get('id')));

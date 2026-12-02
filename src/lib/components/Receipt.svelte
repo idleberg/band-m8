@@ -33,9 +33,9 @@
 		<table>
 			<thead>
 				<tr>
-					<th>Item</th>
-					<th class="numeric">Qty</th>
-					<th class="numeric">Price</th>
+					<th title="Merch item">Item</th>
+					<th class="numeric" title="Quantity ordered">Qty</th>
+					<th class="numeric" title="Price per item">Price</th>
 				</tr>
 			</thead>
 			<tbody>

@@ -26,13 +26,13 @@
 	import { page } from '$app/state';
 
 	const columns: TableColumn<SortColumn>[] = [
-		{ key: 'date', label: 'Date', grouped: true },
-		{ key: 'buyer', label: 'Buyer', grouped: true },
-		{ key: 'item', label: 'Item', grow: true },
-		{ key: 'quantity', label: 'Qty', numeric: true },
-		{ key: 'amount', label: 'Amount', numeric: true },
-		{ key: 'payment', label: 'Payment', grouped: true },
-		{ key: 'shipped', label: 'Shipped' },
+		{ key: 'date', label: 'Date', hint: 'Date of the order', grouped: true },
+		{ key: 'buyer', label: 'Buyer', hint: 'Who placed the order', grouped: true },
+		{ key: 'item', label: 'Item', hint: 'Merch item', grow: true },
+		{ key: 'quantity', label: 'Qty', hint: 'Quantity ordered', numeric: true },
+		{ key: 'amount', label: 'Amount', hint: 'Amount paid for the item', numeric: true },
+		{ key: 'payment', label: 'Payment', hint: 'How the order was paid', grouped: true },
+		{ key: 'shipped', label: 'Shipped', hint: 'Date the item was shipped' },
 	];
 
 	const paymentStates: PaymentState[] = ['pending', 'paid', 'failed', 'refunded'];

@@ -17,14 +17,14 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
-	const columns: TableColumn<MerchColumn>[] = [
-		{ key: 'band', label: 'Band', grouped: true },
-		{ key: 'title', label: 'Title', grow: true, grouped: true },
-		{ key: 'origin', label: 'Ships from', grouped: true },
-		{ key: 'option', label: 'Option' },
-		{ key: 'sku', label: 'SKU' },
-		{ key: 'available', label: 'Available', numeric: true },
-		{ key: 'sold', label: 'Sold', numeric: true },
+	const allColumns: TableColumn<MerchColumn>[] = [
+		{ key: 'band', label: 'Band', hint: 'Band the merch belongs to', grouped: true },
+		{ key: 'title', label: 'Title', hint: 'Merch title', grow: true, grouped: true },
+		{ key: 'origin', label: 'Ships from', hint: 'Where the item ships from', grouped: true },
+		{ key: 'option', label: 'Option', hint: 'Size, color or other variant' },
+		{ key: 'sku', label: 'SKU', hint: 'Stock keeping unit' },
+		{ key: 'available', label: 'Available', hint: 'Units in stock', numeric: true },
+		{ key: 'sold', label: 'Sold', hint: 'Units sold', numeric: true },
 	];
 
 	/** Every row, or the merch item or band the palette opened. */
@@ -48,6 +48,10 @@
 
 	let sort = $state(defaultMerchSort);
 	let rows = $state<MerchRow[]>([]);
+
+	/** Without any options in the rows shown, that column would be empty. */
+	const columns = $derived(rows.some((row) => row.option) ? allColumns : allColumns.filter((column) => column.key !== 'option'));
+
 	let options = $state<Awaited<ReturnType<typeof merchFilterOptions>>>({ bands: [], origins: [] });
 
 	/** The row and field the edit dialog is open for. */
