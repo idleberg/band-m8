@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PackingSlip from '#lib/components/PackingSlip.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
 	import { db } from '#lib/db';
@@ -103,6 +104,10 @@
 		<button type="button" onclick={(event) => {
 			ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
 		}}>Mark order shipped</button>
+		<!-- On macOS Tauri swaps window.print() for a command that returns a promise; Windows' WebView2 prints itself -->
+		<button type="button" onclick={() => {
+			Promise.resolve(window.print()).catch(errors.report);
+		}}>Packing slip</button>
 	{/if}
 </div>
 
@@ -160,6 +165,8 @@
 			{/each}
 		</ul>
 	{/if}
+
+	<PackingSlip {order} />
 {/if}
 
 {#if shipping}
