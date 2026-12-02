@@ -5,10 +5,11 @@
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
-	import { formatDate, formatMoney, formatNumber, telHref } from '#lib/format';
+	import { formatDate, formatMoney, formatNumber, mapHref, telHref } from '#lib/format';
 	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
 	import { page } from '$app/state';
+	import { invoke } from '@tauri-apps/api/core';
 
 	type Column = 'item' | 'sku' | 'quantity' | 'price' | 'shipped';
 
@@ -48,6 +49,8 @@
 
 	/** Every order item has the order's own fields; only a physical one has the address and notes. */
 	const first = $derived(physical[0] ?? order?.items[0]);
+
+	const shipTo = $derived(physical[0] && shippingAddress(physical[0]));
 
 	let addresses = $state<SellerAddress[]>([]);
 
@@ -189,7 +192,18 @@
 					<a href={telHref(first.buyer_phone)} target="_blank" rel="noreferrer">{first.buyer_phone}</a>
 				{/if}
 			</dd>
-			{@render field('Ship to', physical[0] && shippingAddress(physical[0]))}
+			{#if shipTo}
+				<dt>Ship to</dt>
+				<dd>
+					<a
+						href={mapHref(shipTo)}
+						onclick={(event) => {
+							event.preventDefault();
+							invoke('plugin:opener|open_url', { url: event.currentTarget.href }).catch(errors.report);
+						}}
+					>{shipTo}</a>
+				</dd>
+			{/if}
 			{@render field('Ships from', physical[0]?.ship_from_country_name)}
 			{@render field('Buyer note', first.buyer_note)}
 			{@render field('Ship notes', first.ship_notes)}

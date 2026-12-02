@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney, telHref } from './format';
+import { formatDate, formatMoney, mapHref, telHref } from './format';
 
 describe('formatDate', () => {
 	it("shows the system's day as YYYY-MM-DD", () => {
@@ -17,5 +17,13 @@ describe('formatMoney', () => {
 describe('telHref', () => {
 	it('leaves spaces and punctuation out of the number', () => {
 		expect(telHref('+1 (555) 123-4567')).toBe('tel:+15551234567');
+	});
+});
+
+describe('mapHref', () => {
+	it('searches Apple Maps for the address on one line, encoded', () => {
+		expect(mapHref('A & B\nHauptstraße 1\n10115 Berlin')).toBe(
+			'https://maps.apple.com/?q=A%20%26%20B%2C%20Hauptstra%C3%9Fe%201%2C%2010115%20Berlin',
+		);
 	});
 });
