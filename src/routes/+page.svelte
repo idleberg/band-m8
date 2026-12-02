@@ -23,11 +23,6 @@
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
-	/** As the Sales tab, for testing: digital sales too, with a Type filter. Orders shows physical order items only. */
-	let { sales = false }: { sales?: boolean } = $props();
-
-	const title = $derived(sales ? 'Sales' : 'Orders');
-
 	const columns: TableColumn<SortColumn>[] = [
 		{ key: 'date', label: 'Date', grouped: true },
 		{ key: 'buyer', label: 'Buyer', grouped: true },
@@ -72,7 +67,7 @@
 		...byYear(
 			rows.filter((row) => !isOpen(row)),
 			sort,
-		).map(([year, yearRows]) => ({ name: String(year), label: `${title} ${year}`, rows: yearRows })),
+		).map(([year, yearRows]) => ({ name: String(year), label: `Orders ${year}`, rows: yearRows })),
 	]);
 	let options = $state<Awaited<ReturnType<typeof filterOptions>>>({ bands: [], countries: [] });
 
@@ -99,7 +94,7 @@
 	let latest = 0;
 
 	$effect(() => {
-		const query: Filters = sales ? $state.snapshot(filters) : { ...$state.snapshot(filters), type: 'physical' };
+		const query: Filters = $state.snapshot(filters);
 		const order = $state.snapshot(sort);
 		latest += 1;
 		const current = latest;
@@ -253,12 +248,12 @@
 <svelte:window onresize={locate} />
 
 <!-- The active tab shows the name already -->
-<h1 class="visually-hidden">{title}</h1>
+<h1 class="visually-hidden">Orders</h1>
 
 <!-- Pinned above the table while it scrolls -->
 <div class="pinned" bind:this={pinned} bind:offsetHeight={pinnedHeight}>
 	<search class="filters">
-		<input type="search" spellcheck="false" aria-label="Search {title.toLowerCase()}" placeholder="Search {title.toLowerCase()}" bind:value={filters.search} />
+		<input type="search" spellcheck="false" aria-label="Search orders" placeholder="Search orders" bind:value={filters.search} />
 		<label>
 			Band
 			<select bind:value={filters.bandId}>
@@ -285,16 +280,14 @@
 				<option value={true}>Shipped</option>
 			</select>
 		</label>
-		{#if sales}
-			<label>
-				Type
-				<select bind:value={filters.type}>
-					<option value={undefined}>All</option>
-					<option value="physical">Physical</option>
-					<option value="digital">Digital</option>
-				</select>
-			</label>
-		{/if}
+		<label>
+			Type
+			<select bind:value={filters.type}>
+				<option value={undefined}>All</option>
+				<option value="physical">Physical</option>
+				<option value="digital">Digital</option>
+			</select>
+		</label>
 		<label>
 			From
 			<input type="date" bind:value={filters.from} />

@@ -19,9 +19,14 @@ Either way, the app ends up with one Orders tab and no testing tab.
 
 **Blocked by:** 03
 
-**Status:** needs-info: the user decides between replacing Orders and throwing the tab away once they've tried it
+**Status:** resolved
 
-- [ ] The user's decision is recorded under Comments
-- [ ] Only one Orders tab remains, and no testing tab
-- [ ] Replaced: Orders, the table search and the palette include digital sales, and the glossary defines Digital sale
-- [ ] Thrown away: no sync fetches the sales report, and no digital sales remain in the database
+- [x] The user's decision is recorded under Comments
+- [x] Only one Orders tab remains, and no testing tab
+- [x] Replaced: Orders, the table search and the palette include digital sales, and the glossary defines Digital sale
+- [ ] ~~Thrown away: no sync fetches the sales report, and no digital sales remain in the database~~ (not taken)
+
+## Comments
+
+- Decision: replace Orders. The Sales tab is gone, and Orders shows digital sales with the Type filter.
+- The tab stays named Orders rather than Sales: the glossary's Order (everything bought in one payment) covers digital sales too, and the table, the palette's `o:` scope and the code all say order.

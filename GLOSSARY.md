@@ -15,8 +15,12 @@ Everything a buyer bought in one payment.
 _Avoid_: Purchase, transaction, sale, payment
 
 **Order item**:
-One line of an order: a single item, with its quantity and option. It is what gets shipped, and what a row of the orders table shows.
+One line of an order: a single item, with its quantity and option, and what a row of the orders table shows. A physical one gets shipped; a digital sale doesn't.
 _Avoid_: Line item, sale item, order line
+
+**Digital sale**:
+An order item with nothing to ship: an album or track download, from the sales report. Shows in Orders with "—" under Shipped, and is never marked shipped.
+_Avoid_: Download, digital order, digital item
 
 **Shipment**:
 App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.

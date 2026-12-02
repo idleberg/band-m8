@@ -135,8 +135,8 @@ async function fetchDigitalSales(call: Call, bandId: number, start: string, item
 	);
 
 	for (const row of report.filter((reported) => reported.item_type !== 'package')) {
-		// ponytail: the report's empty shipping fields are null where an order item's are text. Only the address reads
-		// them, which a digital sale doesn't offer. Map each field if 04 keeps digital sales.
+		// ponytail: the report's empty shipping fields are null where an order item's are text. The address and the table
+		// search skip nulls, and a digital sale offers no address. Map each field if something reads them as text.
 		items.set(row.bandcamp_transaction_item_id, {
 			...row,
 			sale_item_id: row.bandcamp_transaction_item_id,

@@ -60,7 +60,7 @@ describe('the palette', () => {
 		expect(keys(found.search('202'))).toEqual(['order:202']);
 	});
 
-	it("leaves out digital sales, which Orders doesn't show", async () => {
+	it('finds an order of digital sales only', async () => {
 		const db = await synced();
 
 		await db.execute('INSERT INTO order_items (sale_item_id, band_id, data) VALUES (?, ?, ?)', [
@@ -74,7 +74,7 @@ describe('the palette', () => {
 			}),
 		]);
 
-		expect(keys((await palette(db)).search('o:'))).toEqual(['order:202', 'order:101']);
+		expect(keys((await palette(db)).search('ida digital'))).toEqual(['order:303']);
 	});
 
 	it('finds merch items by title, album and SKU, one entry per merch item', async () => {
