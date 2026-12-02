@@ -139,9 +139,12 @@
 		box-shadow: inset -2px 0 var(--focus);
 	}
 
-	/* The only part that scrolls. --gutter is its padding, which the pages' pinned filters reach over. */
+	/* The only part that scrolls. --gutter is its padding, which the pages' pinned filters reach over. Positioned, so
+	   absolutely positioned content, such as visually hidden text far down a table, sits in it and scrolls with it,
+	   rather than overflowing the window and scrolling the bars away with the page. */
 	main {
 		--gutter: 1rem;
+		position: relative;
 		flex: 1;
 		overflow: auto;
 		padding: var(--gutter);
