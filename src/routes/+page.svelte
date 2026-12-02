@@ -6,7 +6,6 @@
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { formatDate, formatMoney, formatNumber } from '#lib/format';
-	import { network } from '#lib/network.svelte';
 	import {
 		defaultSort,
 		type Filters,
@@ -128,15 +127,6 @@
 
 <!-- Pinned above the table while it scrolls -->
 <div class="pinned">
-	<div class="buttons toolbar">
-		{#if !network.online}
-			<span class="muted">Offline: syncing needs a connection</span>
-		{:else if syncing.running}
-			<span class="muted">syncing…</span>
-		{/if}
-		<button type="button" disabled={syncing.disabled} onclick={() => syncing.run()}>Sync</button>
-	</div>
-
 	<search class="filters">
 		<input type="search" spellcheck="false" aria-label="Search orders" placeholder="Search orders" bind:value={filters.search} />
 		<label>
@@ -284,15 +274,11 @@
 		background: var(--paper);
 	}
 
-	.toolbar {
-		justify-content: flex-end;
-	}
-
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 2ch;
-		margin-block: 1rem;
+		margin: 0 0 1rem;
 	}
 
 	label {

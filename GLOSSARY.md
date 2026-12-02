@@ -115,7 +115,7 @@ _Avoid_: Backup, dump
 ### Look
 
 **Theme**:
-The named look, a stylesheet on top of Base. Band M8 has one, Helvetic: Mulish with ruled tables, after Rinse M8's Swizz. It replaced Graphix, carried over from Rinse M8.
+The named look, a stylesheet on top of Base. Band M8 has one, Helvetic: Sofia Sans with ruled tables, after Rinse M8's Swizz. It replaced Graphix, carried over from Rinse M8.
 _Avoid_: Style, skin
 
 **Base**:

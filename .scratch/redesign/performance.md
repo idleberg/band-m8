@@ -44,3 +44,9 @@ Sofia Sans became the default, and the setting stays, so all four families keep 
 The filters and the count row are `position: sticky` inside `<main>`, the one scroller, with no script involved: no scroll listener, nothing that runs per frame. WebKit normally gives a sticky box in a scroller its own compositing layer, so scrolling should move the rows under it without repainting either. That's expected rather than measured: the Web Inspector's paint flashing in `pnpm tauri:fixtures` would confirm it. The cost is that one layer, about the width of the window and the height of the block, held in memory while Orders or Merch is open.
 
 The block is opaque (`--paper`), so nothing under it is blended into it.
+
+## Status bar (05)
+
+The refresh icon spins with a CSS animation that only applies while a sync runs: the `spinning` class is on the button only then, so the rest of the time nothing animates and the bar never repaints on its own. With reduced motion asked for, the icon stays still even during a sync. The rotation is a transform, which WebKit should run on the compositor without repainting the icon each frame. That's expected rather than measured, like the pinned filters' layer.
+
+The bar is in the normal flow below `<main>`, not fixed, so it adds no layer of its own and nothing scrolls under it.

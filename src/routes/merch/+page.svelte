@@ -13,7 +13,6 @@
 		type MerchRow,
 		merchFilterOptions,
 	} from '#lib/merch';
-	import { network } from '#lib/network.svelte';
 	import { syncing } from '#lib/syncing.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -93,15 +92,6 @@
 
 <!-- Pinned above the table while it scrolls -->
 <div class="pinned">
-	<div class="buttons toolbar">
-		{#if !network.online}
-			<span class="muted">Offline: syncing needs a connection</span>
-		{:else if syncing.running}
-			<span class="muted">syncing…</span>
-		{/if}
-		<button type="button" disabled={syncing.disabled} onclick={() => syncing.run()}>Sync</button>
-	</div>
-
 	<search class="filters">
 		<input type="search" spellcheck="false" aria-label="Search merch" placeholder="Search merch" bind:value={filters.search} />
 		<label>
@@ -198,15 +188,11 @@
 		background: var(--paper);
 	}
 
-	.toolbar {
-		justify-content: flex-end;
-	}
-
 	.filters {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 2ch;
-		margin-block: 1rem;
+		margin: 0 0 1rem;
 	}
 
 	label {
@@ -232,10 +218,6 @@
 
 	.count p {
 		margin: 0;
-		color: var(--muted);
-	}
-
-	.muted {
 		color: var(--muted);
 	}
 </style>

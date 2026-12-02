@@ -2,6 +2,7 @@
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import Palette from '#lib/components/Palette.svelte';
+	import StatusBar from '#lib/components/StatusBar.svelte';
 	import UpdateBanner from '#lib/components/UpdateBanner.svelte';
 	import { backUp } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
@@ -70,6 +71,8 @@
 <main class:inverted>
 	{@render children()}
 </main>
+
+<StatusBar {inverted} />
 
 <!-- Opened with ⌘K / Ctrl+K from any tab -->
 <Palette />
@@ -144,10 +147,10 @@
 		padding: var(--gutter);
 	}
 
-	/* Centred at the bottom of the window, in the page's colours reversed */
+	/* Centred at the bottom of the window, above the 2rem status bar, in the page's colours reversed */
 	.toast {
 		position: fixed;
-		bottom: 1rem;
+		bottom: 3rem;
 		left: 50%;
 		z-index: 3;
 		transform: translateX(-50%);

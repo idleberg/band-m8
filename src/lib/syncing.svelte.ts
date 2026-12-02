@@ -13,6 +13,9 @@ export interface LastCheck {
 	result: string;
 }
 
+/** What's running: a sync, or an order check. */
+export type Task = 'sync' | 'check';
+
 /** A setting kept in the webview's storage, like Appearance. One that can't be read is its default, rather than an app
  * that doesn't start. */
 function stored<T>(key: string, fallback: T): T {
@@ -31,7 +34,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /** Runs syncs and order checks one at a time, and tells the tables when the database changed. */
 class Syncing {
-	running = $state(false);
+	task = $state<Task | null>(null);
 
 	/** Bumped whenever the mirrored data may have changed, so the tables reload. */
 	version = $state(0);
@@ -50,6 +53,10 @@ class Syncing {
 		this.setKeepRunning(this.keepRunning);
 	}
 
+	get running() {
+		return this.task !== null;
+	}
+
 	/** Whether a sync can't start now: offline, not connected, or one already running. */
 	get disabled() {
 		return this.running || !network.online || !session.connected;
@@ -65,7 +72,7 @@ class Syncing {
 
 		const at = new Date().toISOString();
 
-		this.running = true;
+		this.task = 'sync';
 
 		try {
 			await sync(db, session.call, { full });
@@ -77,7 +84,7 @@ class Syncing {
 			errors.report(`Sync failed: ${message(e)}`);
 			this.#checked(at, `sync failed: ${message(e)}`);
 		} finally {
-			this.running = false;
+			this.task = null;
 			this.version += 1;
 		}
 	};
@@ -91,7 +98,7 @@ class Syncing {
 
 		const at = new Date().toISOString();
 
-		this.running = true;
+		this.task = 'check';
 
 		try {
 			const orders = await findNewOrders(db, session.call);
@@ -106,7 +113,7 @@ class Syncing {
 		} catch (e) {
 			this.#checked(at, `failed: ${message(e)}`);
 		} finally {
-			this.running = false;
+			this.task = null;
 			this.version += 1;
 		}
 	};
