@@ -181,7 +181,10 @@
 		const flowTop = table.getBoundingClientRect().top - heading.offsetHeight;
 
 		// The heading stuck at the top is as tall as this one
-		main.scrollBy({ top: flowTop - pinned.getBoundingClientRect().bottom - heading.offsetHeight });
+		main.scrollBy({
+			top: flowTop - pinned.getBoundingClientRect().bottom - heading.offsetHeight,
+			behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+		});
 		event.currentTarget.focus({ preventScroll: true });
 	}
 

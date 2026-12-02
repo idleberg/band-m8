@@ -45,17 +45,7 @@
 	ondrop={(event) => event.dataTransfer?.types.includes('Files') && event.preventDefault()}
 />
 
-<!-- Inverted with Settings, so the whole bar flips and the active tab still meets the inverted page without a seam -->
-<nav class="tab-bar" class:inverted>
-	{#each tabs as [path, label] (path)}
-		<button type="button" class="tab"
-			aria-current={pathname === path ? 'page' : undefined}
-			onclick={() => pathname !== path && goto(path)}
-		>{label}</button>
-	{/each}
-</nav>
-
-<!-- Inverted with Settings, so its red follows the page's appearance -->
+<!-- Inverted with Settings, so its red follows the page's appearance. Above the tabs, which sit right on the page. -->
 {#if errors.message}
 	<p class="error-banner" class:inverted role="alert">
 		{errors.message}
@@ -66,6 +56,16 @@
 		</button>
 	</p>
 {/if}
+
+<!-- Inverted with Settings, so the bar takes the inverted page's colours -->
+<nav class:inverted>
+	{#each tabs as [path, label] (path)}
+		<button type="button" class="plain"
+			aria-current={pathname === path ? 'page' : undefined}
+			onclick={() => pathname !== path && goto(path)}
+		>{label}</button>
+	{/each}
+</nav>
 
 <UpdateBanner />
 
@@ -87,57 +87,43 @@
 </p>
 
 <style>
+	/* Inset like <main>'s content, so the tabs line up with it and their focus rings stay on screen */
 	nav {
-		/* Above the window frame, so a focused tab can cover the top line. The nav draws that line itself instead. */
-		position: relative;
-		z-index: 3;
-		box-sizing: border-box;
 		display: flex;
-		gap: 1px;
-		height: 40px;
-		border-block: 1px solid var(--ink);
-		/* The bar and idle tabs are ink; active or hovered tabs are paper. */
-		background: var(--ink);
-		color: var(--paper);
-	}
-
-	/* Full-height cells. Each draws a 1px ring just outside itself, onto the nav's lines and into the gaps, so every tab is boxed on all four sides. Ink, not currentColor, so it doesn't vanish beside the active tab. */
-	nav button {
-		border: none;
-		padding: 0 1rem;
-		white-space: nowrap;
-		box-shadow: 0 0 0 1px var(--ink);
-	}
-
-	/* Hovered tabs are paper too, unless the theme sets a highlight. The active one keeps its paper fill either way, so
-	   it still opens into the page. */
-	nav button:where(:hover:not([aria-current="page"])) {
-		background: var(--highlight, var(--paper));
-		color: var(--on-highlight, var(--ink));
-	}
-
-	/* A paper strip over the ring's bottom edge, so the active tab opens into the page below */
-	nav button:where([aria-current="page"]) {
+		gap: 2ch;
+		padding: 0.5rem 1rem 0;
 		background: var(--paper);
 		color: var(--ink);
-		box-shadow:
-			0 1px var(--paper),
-			0 0 0 1px var(--ink);
+	}
+
+	/* The size of the year headings. Idle tabs are muted; hovered and active ones are ink. */
+	nav button {
+		position: relative;
+		padding-block: 0.25rem 0.5rem;
+		color: var(--muted);
+		font-size: 1.25rem;
+		white-space: nowrap;
+	}
+
+	/* Over the global pressed fill, which the scoping class outranks. States go in :where(), so themes can override them. */
+	nav button:where([aria-current="page"], :hover) {
+		background: none;
+		color: var(--ink);
+	}
+
+	/* The active tab's underline, a rounded bar along its bottom edge */
+	nav button:where([aria-current="page"])::after {
+		content: "";
+		position: absolute;
+		inset: auto 0 0;
+		height: 3px;
+		border-radius: 3px;
+		background: light-dark(rgb(79 70 229), rgb(129 140 248));
 	}
 
 	/* Settings sits at the right edge */
-	nav button:last-child {
+	nav button:where(:last-child) {
 		margin-left: auto;
-	}
-
-	/* The ring at the window's edge is offscreen, so the outline's outer pixel is too. The shadow restores the 2px there.
-	   States go in :where(), here and below, so themes can override them. */
-	nav button:first-child:where(:focus-visible) {
-		box-shadow: inset 2px 0 var(--focus);
-	}
-
-	nav button:last-child:where(:focus-visible) {
-		box-shadow: inset -2px 0 var(--focus);
 	}
 
 	/* The only part that scrolls. --gutter is its padding, which the pages' pinned filters reach over. Positioned, so
