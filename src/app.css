@@ -164,9 +164,9 @@ select:where(:hover:not(:disabled, :open)) {
 		display: none;
 	}
 
-	/* A small gap below the select, since rounded corners can't share a line. Clips the entries to the corners. */
+	/* Up by its border, so its top line covers the select's bottom one. Clips the entries to the corners. */
 	::picker(select) {
-		margin-top: var(--radius);
+		margin: -1px 0 0;
 		border: 1px solid var(--line);
 		border-radius: var(--radius);
 		overflow: hidden;
