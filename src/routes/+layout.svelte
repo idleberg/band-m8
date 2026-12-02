@@ -41,8 +41,11 @@
 		.setTheme((document.documentElement.dataset.theme as 'light' | 'dark' | undefined) ?? null)
 		.catch(errors.report);
 
-	// A clicked notification about new orders, once Rust brought the window forward
-	listen('open-orders', () => goto('/')).catch(errors.report);
+	// A clicked notification about new orders, once Rust brought the window forward: the order's page, or the Orders tab
+	// for the summary
+	listen<number | null>('open-orders', ({ payload }) => goto(payload ? `/order?id=${payload}` : '/')).catch(
+		errors.report,
+	);
 
 	/** Where the underline was before a navigation, so the new one can slide in from there */
 	let from: DOMRect | undefined;

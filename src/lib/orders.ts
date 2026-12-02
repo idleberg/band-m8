@@ -266,7 +266,7 @@ const notifiedSingly = 3;
 const buyers = new Intl.ListFormat('en-GB');
 
 /** What to notify about the new orders of a check: one notification per order, or one for all of them when there are
- * more than three. */
+ * more than three. Only a single order's carries its `paymentId`, so a click can open it. */
 export function notifications(orders: OrderItem[][]) {
 	if (orders.length > notifiedSingly) {
 		return [
@@ -280,6 +280,7 @@ export function notifications(orders: OrderItem[][]) {
 	return orders.map((order) => ({
 		title: `New order from ${order[0]?.buyer_name}`,
 		body: order.map((orderItem) => `${orderItem.quantity} × ${orderItem.item_name}`).join(', '),
+		paymentId: order[0]?.payment_id,
 	}));
 }
 

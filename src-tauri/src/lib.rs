@@ -167,13 +167,20 @@ fn migrations() -> Vec<Migration> {
     ]
 }
 
-/// Shows a notification about new orders. The webview decides what's new; a click opens the Orders tab.
+/// Shows a notification about new orders. The webview decides what's new; a click opens the order of `payment_id`, or
+/// the Orders tab without one.
 #[tauri::command]
-fn notify(app: tauri::AppHandle, title: String, body: String) -> Result<(), String> {
+fn notify(
+    app: tauri::AppHandle,
+    title: String,
+    body: String,
+    payment_id: Option<i64>,
+) -> Result<(), String> {
     app.notification()
         .builder()
         .title(title)
         .body(body)
+        .extra("paymentId", payment_id)
         .show()
         .map_err(|e| e.to_string())
 }
@@ -279,8 +286,13 @@ pub fn run() {
 
                 show_window(&handle);
 
-                if let Err(e) = handle.emit("open-orders", ()) {
-                    eprintln!("opening the Orders tab failed: {e}");
+                let payment_id = action
+                    .notification()
+                    .and_then(|notification| notification.extra().get("paymentId"))
+                    .and_then(|id| id.as_i64());
+
+                if let Err(e) = handle.emit("open-orders", payment_id) {
+                    eprintln!("opening the order failed: {e}");
                 }
             })?;
 

@@ -545,13 +545,13 @@ describe('an order check', () => {
 
 describe('notifications', () => {
 	it('name the buyer and order items of each new order', () => {
-		const first = item({ buyer_name: 'Ada', item_name: 'LP', quantity: 2 });
+		const first = item({ buyer_name: 'Ada', item_name: 'LP', quantity: 2, payment_id: 11 });
 		const second = item({ ...first, sale_item_id: 1000, item_name: 'Shirt', quantity: 1 });
-		const other = item({ buyer_name: 'Grace', item_name: 'Tape' });
+		const other = item({ buyer_name: 'Grace', item_name: 'Tape', payment_id: 12 });
 
 		expect(notifications([[first, second], [other]])).toEqual([
-			{ title: 'New order from Ada', body: '2 × LP, 1 × Shirt' },
-			{ title: 'New order from Grace', body: '1 × Tape' },
+			{ title: 'New order from Ada', body: '2 × LP, 1 × Shirt', paymentId: 11 },
+			{ title: 'New order from Grace', body: '1 × Tape', paymentId: 12 },
 		]);
 	});
 
@@ -559,7 +559,7 @@ describe('notifications', () => {
 		const orders = ['Ada', 'Grace', 'Alan', 'Edsger'].map((buyer_name) => [item({ buyer_name })]);
 
 		expect(notifications(orders.slice(0, 3))).toHaveLength(3);
-		expect(notifications(orders)).toEqual([
+		expect(notifications(orders)).toStrictEqual([
 			{ title: '4 new orders', body: 'From Ada, Grace, Alan and Edsger' },
 		]);
 	});
