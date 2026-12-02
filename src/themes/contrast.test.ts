@@ -6,7 +6,7 @@ type Rgb = [number, number, number];
 /** WCAG 2.2 AA for normal text. */
 const minimum = 4.5;
 
-const css = ['../app.css', './graphix.css']
+const css = ['../app.css', './helvetic.css']
 	.map((file) => readFileSync(new URL(file, import.meta.url), 'utf8'))
 	.join('\n');
 
@@ -24,11 +24,11 @@ const rule = /(?<selectors>[^{}]+)\{(?<body>[^{}]*)\}/gu;
 const declaration =
 	/--(?<name>[\w-]+):\s*(?:light-dark\(rgb\((?<light>[\d ]+)\),\s*rgb\((?<dark>[\d ]+)\)\)|rgb\((?<both>[\d ]+)\)|var\(--(?<alias>[\w-]+)\))/gu;
 
-/** The selectors that set the page's tokens: Base's, then Graphix's on top. Parts like the toast redefine them for
- * themselves only. */
-const rootSelectors = new Set([':root', ':root[data-skin="graphix"]']);
+/** The selectors that set the page's tokens: Base's, then Helvetic's on top. Parts like the toast redefine them for
+ * themselves only. The inverted Settings page swaps light and dark, so the two appearances cover it too. */
+const rootSelectors = new Set([':root', ':root[data-skin="helvetic"]']);
 
-/** Each token as [light, dark], from its last root declaration, so Graphix's override wins over Base. An alias such
+/** Each token as [light, dark], from its last root declaration, so Helvetic's override wins over Base. An alias such
  * as `var(--info)` takes the value of the token it names. */
 function tokens() {
 	const found = new Map<string, [Rgb, Rgb]>();
@@ -74,10 +74,10 @@ const white: [Rgb, Rgb] = [
 	[255, 255, 255],
 ];
 
-/** Graphix's toast text, the same in both appearances. */
-const lightGrey: [Rgb, Rgb] = [
-	[216, 216, 216],
-	[216, 216, 216],
+/** Helvetic's toast text, light paper in both appearances. */
+const offWhite: [Rgb, Rgb] = [
+	[246, 245, 242],
+	[246, 245, 242],
 ];
 
 const all = tokens();
@@ -100,7 +100,7 @@ const pairs: [string, [Rgb, Rgb], [Rgb, Rgb]][] = [
 	['hovered tabs', token('on-highlight'), token('highlight')],
 	['the error banner', white, token('accent')],
 	['the update banner', white, token('notice')],
-	['the toast', lightGrey, token('toast')],
+	['the toast', offWhite, token('toast')],
 ];
 
 describe.each([

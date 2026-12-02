@@ -1,0 +1,72 @@
+/* Helvetic: Base in Mulish, on off-white and near-black, between Rinse M8's Swizz, Facetypes and iA Writer. Tables are
+   ruled like Swizz's, and the content gets more room around it while the rows stay tight. Keeps Graphix's orange for
+   hovered tabs and flyout entries, its green toast and inverted dialog title bar. Destructive buttons turn red on hover. */
+
+:root[data-skin="helvetic"],
+:root[data-skin="helvetic"] .inverted {
+	/* Each appearance's ink is the other's paper, as in Base, so the active Settings tab meets the inverted page without
+	   a seam */
+	--paper: light-dark(rgb(246 245 242), rgb(28 28 28));
+	--ink: light-dark(rgb(28 28 28), rgb(246 245 242));
+	--muted: light-dark(rgb(108 108 104), rgb(150 150 146));
+	/* Orange, since the red accent is left for errors. The text is dark in both appearances: light text on the light
+	   orange is only 2.4:1, dark is 5.3:1 and 7.9:1. */
+	--highlight: light-dark(rgb(222 104 16), rgb(255 140 50));
+	--on-highlight: rgb(20 20 20);
+	/* The toast's green, one for both */
+	--toast: rgb(20 100 50);
+}
+
+/* Tabular figures keep dates, amounts and counts in line. Mulish's are tabular already, other fonts' may not be. Form
+   controls inherit the font from app.css. */
+:root[data-skin="helvetic"] body {
+	font-family: Mulish, sans-serif;
+	font-variant-numeric: tabular-nums;
+}
+
+/* More room around the content. The banners follow, so their text still lines up with it. The prefix outranks the
+   layout's scoped styles. */
+:root[data-skin="helvetic"] main {
+	padding: 2rem;
+}
+
+:root[data-skin="helvetic"] :is(.error-banner, .update-banner) {
+	padding-inline: 2rem;
+}
+
+/* Ruled like a Swiss table: a thick line below the header row, a pixel of padding less so the row keeps its height. The
+   prefix outranks the tables' scoped styles. */
+:root[data-skin="helvetic"] th {
+	padding-bottom: calc(0.25rem + 2px);
+	border-bottom-width: 2px;
+}
+
+/* And a light grey hairline below each row, in place of Base's row of `-`. Still a background, so the drop line, an
+   inset shadow, sits over it, and grouped cells within an order still drop it, since Base's rule for them is more
+   specific. */
+:root[data-skin="helvetic"] td {
+	background:
+		linear-gradient(color-mix(in srgb, currentColor 30%, transparent) 0 0) left bottom / 100% 1px
+		no-repeat;
+}
+
+/* Destructive buttons, like Disconnect, turn red on hover, keeping their usual border. White on the accent is 4.6:1. */
+:root[data-skin="helvetic"] button.destructive:hover:not(:disabled) {
+	background: var(--accent);
+	color: white;
+}
+
+/* Green, so it sits with the blue update banner. Redefined like the banner's tokens, so the text is the light paper in
+   both appearances and the hovered button inverts to it on green. */
+:root[data-skin="helvetic"] .toast {
+	--ink: var(--toast);
+	--paper: rgb(246 245 242);
+}
+
+/* The title bar is inverted, so it needs no line below it, nor the pixel of padding the line sat in. The close button
+   is .plain, so its hover doesn't invert back into the bar. */
+:root[data-skin="helvetic"] .dialog-header {
+	padding-bottom: 0.25rem;
+	background: var(--ink);
+	color: var(--paper);
+}

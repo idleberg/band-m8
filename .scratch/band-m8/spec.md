@@ -8,7 +8,7 @@ Bandcamp's own dashboard makes it slow for a seller to find an order, to see wha
 
 ## Solution
 
-Band M8 is a desktop back office for Bandcamp sellers (Tauri and SvelteKit, see ADR 0001). It keeps a local copy of every band's orders and merch, so the Orders and Merch tables can be searched, filtered and sorted instantly, offline included. Marking order items shipped records a shipment (carrier, tracking code, tracking URL, ship date) in Band M8 and sends it to Bandcamp in one step. An order check runs on a chosen interval and sends a notification for each new paid order. A palette (⌘K / Ctrl+K) reaches any order, merch item, band or command by fuzzy matching, learning what you pick. It looks like Rinse M8's Graphix theme, with its ASCII-like tables, in light and dark.
+Band M8 is a desktop back office for Bandcamp sellers (Tauri and SvelteKit, see ADR 0001). It keeps a local copy of every band's orders and merch, so the Orders and Merch tables can be searched, filtered and sorted instantly, offline included. Marking order items shipped records a shipment (carrier, tracking code, tracking URL, ship date) in Band M8 and sends it to Bandcamp in one step. An order check runs on a chosen interval and sends a notification for each new paid order. A palette (⌘K / Ctrl+K) reaches any order, merch item, band or command by fuzzy matching, learning what you pick. It has its own Helvetic theme, set in Mulish with ruled tables after Rinse M8's Swizz, in light and dark.
 
 The data comes from Bandcamp's official seller API through `@nutriot/bandcamp-api`. Band M8 is that package's first real user, so gaps found in it are fixed upstream rather than worked around.
 
@@ -35,7 +35,7 @@ See `GLOSSARY.md` for the terms used here and `docs/adr/` for the decisions behi
 17. As a seller, I want a palette that reaches any order, merch item, band or command, so that I can jump anywhere from the keyboard.
 18. As a seller, I want the palette to learn which entry I pick for what I type, so that my abbreviations work after one use.
 19. As a seller, I want daily backups and an export of what only Band M8 knows, so that losing the database doesn't lose my shipments.
-20. As a seller, I want the app to look like Rinse M8's Graphix theme, in light, dark or following the system, so that it matches my other tools.
+20. As a seller, I want a quiet, helvetic look with dense, ruled tables, in light, dark or following the system, so that the data reads at a glance.
 21. As a seller using assistive technology, I want the app to meet WCAG 2.2 AA, so that I can use all of it.
 
 ## Out of Scope

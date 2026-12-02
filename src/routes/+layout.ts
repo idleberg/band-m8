@@ -1,7 +1,7 @@
-import '@fontsource/space-mono/400.css';
-import '@fontsource/space-mono/700.css';
+import '@fontsource/mulish/400.css';
+import '@fontsource/mulish/700.css';
 import '../app.css';
-import '../themes/graphix.css';
+import '../themes/helvetic.css';
 import { redirect } from '@sveltejs/kit';
 import { errors } from '#lib/errors.svelte';
 import { session } from '#lib/session';
