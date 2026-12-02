@@ -118,7 +118,7 @@
 		inset: auto 0 0;
 		height: 3px;
 		border-radius: 3px;
-		background: light-dark(rgb(79 70 229), rgb(129 140 248));
+		background: var(--indigo);
 	}
 
 	/* Settings sits at the right edge */

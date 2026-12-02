@@ -1,6 +1,6 @@
 /* Helvetic: Base in Sofia Sans, on off-white and near-black, between Rinse M8's Swizz, Facetypes and iA Writer. Tables are
-   ruled like Swizz's, and the content gets more room around it while the rows stay tight. Keeps Graphix's orange for
-   hovered tabs and flyout entries, its green toast and inverted dialog title bar. Destructive buttons turn red on hover. */
+   ruled like Swizz's, and the content gets more room around it while the rows stay tight. Hovered tabs and flyout
+   entries are indigo, like the active tab's underline. Keeps Graphix's green toast and inverted dialog title bar. Destructive buttons turn red on hover. */
 
 :root[data-skin="helvetic"],
 :root[data-skin="helvetic"] .inverted {
@@ -9,10 +9,10 @@
 	--paper: light-dark(rgb(246 245 242), rgb(28 28 28));
 	--ink: light-dark(rgb(28 28 28), rgb(246 245 242));
 	--muted: light-dark(rgb(108 108 104), rgb(150 150 146));
-	/* Orange, since the red accent is left for errors. The text is dark in both appearances: light text on the light
-	   orange is only 2.4:1, dark is 5.3:1 and 7.9:1. */
-	--highlight: light-dark(rgb(222 104 16), rgb(255 140 50));
-	--on-highlight: rgb(20 20 20);
+	/* Indigo, since the red accent is left for errors. The text flips: white on the dark indigo is 6.3:1, dark on the
+	   light one 6.2:1, where either the other way round is under 3:1. */
+	--highlight: var(--indigo);
+	--on-highlight: light-dark(rgb(255 255 255), rgb(20 20 20));
 	/* The toast's green, one for both */
 	--toast: rgb(20 100 50);
 }
