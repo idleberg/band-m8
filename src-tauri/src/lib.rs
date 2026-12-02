@@ -125,6 +125,49 @@ fn save_export(app: tauri::AppHandle, day: String, json: String) -> Result<(), S
     fs::write(path, json).map_err(|e| e.to_string())
 }
 
+/// Where seller address logos live, in the app's data folder.
+fn logo_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(app
+        .path()
+        .app_data_dir()
+        .map_err(|e| e.to_string())?
+        .join("logos"))
+}
+
+/// Saves a seller address's logo, which the webview checked, under a new name, and returns its path. `ext` is `png` or
+/// `svg`, since it goes into a file name.
+#[tauri::command]
+fn save_logo(app: tauri::AppHandle, bytes: Vec<u8>, ext: String) -> Result<PathBuf, String> {
+    if ext != "png" && ext != "svg" {
+        return Err(format!("Not a logo format: {ext}"));
+    }
+
+    let dir = logo_dir(&app)?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|e| e.to_string())?
+        .as_nanos();
+    let path = dir.join(format!("{nanos}.{ext}"));
+
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    fs::write(&path, bytes).map_err(|e| e.to_string())?;
+
+    Ok(path)
+}
+
+/// Deletes a logo's file. Only files in the logo folder, and already gone counts as done.
+#[tauri::command]
+fn delete_logo(app: tauri::AppHandle, path: PathBuf) -> Result<(), String> {
+    if path.parent() != Some(logo_dir(&app)?.as_path()) {
+        return Err("Not a logo file".to_string());
+    }
+
+    match fs::remove_file(path) {
+        Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+        _ => Ok(()),
+    }
+}
+
 /// The schema, shared with the webview's tests, which run the same SQL in Node.
 fn migrations() -> Vec<Migration> {
     vec![
@@ -162,6 +205,12 @@ fn migrations() -> Vec<Migration> {
             version: 6,
             description: "seller addresses",
             sql: include_str!("../migrations/0006_seller_addresses.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 7,
+            description: "seller address logo",
+            sql: include_str!("../migrations/0007_seller_address_logo.sql"),
             kind: MigrationKind::Up,
         },
     ]
@@ -335,7 +384,9 @@ pub fn run() {
             notify,
             set_keep_running,
             backup_path,
-            save_export
+            save_export,
+            save_logo,
+            delete_logo
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

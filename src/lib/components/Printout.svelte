@@ -7,14 +7,26 @@
 		title,
 		band,
 		sender,
+		logo,
+		controls,
 		children,
-	}: { title: string; band: string; sender?: SellerAddress; children: Snippet } = $props();
+	}: { title: string; band: string; sender?: SellerAddress; logo?: string; controls?: Snippet; children: Snippet } = $props();
 </script>
 
 <!-- On screen as a sheet of paper, and alone when printed -->
 <article class="printout" aria-label={title}>
+	<!-- Controls for the sheet, such as a picker for who it's from: on screen only, so they're never printed -->
+	{#if controls}
+		<div class="controls">{@render controls()}</div>
+	{/if}
 	<!-- The band's name stands in for an empty one -->
-	<address class="sender"><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+	<div class="from">
+		<address class="sender"><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+		<!-- As tall as the address, whatever the logo's own size -->
+		{#if logo}
+			<img src={logo} alt="" />
+		{/if}
+	</div>
 	<h1>{title}</h1>
 	{@render children()}
 </article>
@@ -68,6 +80,31 @@
 			padding: 0 !important;
 		}
 		/* biome-ignore-end lint/complexity/noImportantStyles: outranks [data-theme] and the layout's scoped rules */
+	}
+
+	.controls {
+		margin-bottom: 1rem;
+	}
+
+	@media print {
+		.controls {
+			display: none;
+		}
+	}
+
+	/* The logo sits out of the flow, so the address alone sets the height it matches */
+	.from {
+		position: relative;
+	}
+
+	img {
+		position: absolute;
+		top: 0;
+		right: 0;
+		height: 100%;
+		max-width: 50%;
+		object-fit: contain;
+		object-position: right top;
 	}
 
 	/* The address on as many lines as it has */

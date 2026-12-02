@@ -115,7 +115,7 @@ describe('seller addresses', () => {
 
 		expect(await sellerAddresses(db)).toEqual([
 			{ ...warehouse, label: 'Depot', footer: '' },
-			{ id: 2, ...address('Home'), is_default: false },
+			{ id: 2, ...address('Home'), is_default: false, logo: null },
 		]);
 	});
 

@@ -4,8 +4,16 @@
 	import { formatDate, formatMoney, formatNumber } from '#lib/format';
 	import { type Order, shippingAddress, splitItemName } from '#lib/orders';
 
-	/** One order, digital sales included, from the seller address picked for it, if any. */
-	let { order, sender }: { order: Order; sender?: SellerAddress } = $props();
+	import type { Snippet } from 'svelte';
+
+	/** One order, digital sales included, from the seller address picked for it, if any, with the URL of its logo.
+	 * `controls` show on screen only. */
+	let {
+		order,
+		sender,
+		logo,
+		controls,
+	}: { order: Order; sender?: SellerAddress; logo?: string; controls?: Snippet } = $props();
 
 	/** Only a physical order item has an address. */
 	const physical = $derived(order.items.find((row) => !row.digital));
@@ -17,7 +25,7 @@
 <!-- What the buyer paid for: receipt-style, without an invoice number, since it can't be a valid invoice everywhere -->
 {#if first}
 	{@const currency = first.currency}
-	<Printout title="Receipt" band={first.band} {sender}>
+	<Printout title="Receipt" band={first.band} {sender} {logo} {controls}>
 		<dl>
 			<dt>Buyer</dt>
 			<dd>{first.buyer_name}</dd>

@@ -18,10 +18,12 @@ export interface SellerAddress {
 	address: string;
 	footer: string;
 	is_default: boolean;
+	/** The path of the logo's file in the app's data folder, if it has one. */
+	logo: string | null;
 }
 
-/** A seller address as exported, without its ID. */
-export type ExportedSellerAddress = Omit<SellerAddress, 'id'>;
+/** A seller address as exported, without its ID, and without its logo, whose file stays on this machine. */
+export type ExportedSellerAddress = Omit<SellerAddress, 'id' | 'logo'>;
 
 /** Everything only Band M8 holds (ADR 0003), as Settings exports it. */
 export interface AppOwned {
@@ -34,7 +36,7 @@ export interface AppOwned {
 /** The seller addresses, the default first, then by label. */
 export async function sellerAddresses(db: Db): Promise<SellerAddress[]> {
 	const rows = await db.select<(Omit<SellerAddress, 'is_default'> & { is_default: number })[]>(
-		'SELECT id, label, name, address, footer, is_default FROM seller_addresses ORDER BY is_default DESC, label',
+		'SELECT id, label, name, address, footer, is_default, logo FROM seller_addresses ORDER BY is_default DESC, label',
 	);
 
 	return rows.map((row) => ({ ...row, is_default: row.is_default === 1 }));
@@ -51,10 +53,14 @@ const keepDefault = (db: Db, preferred = '') =>
 	);
 
 /** Adds a seller address from Settings, or changes the one with `id`. The first one added becomes the default. Its
- * label is trimmed, and refused when empty or another one's already, in any case. */
+ * label is trimmed, and refused when empty or another one's already, in any case. A change leaves the logo as it is
+ * unless `logo` is given: a path, or `null` to remove it. */
 export async function saveSellerAddress(
 	db: Db,
-	{ id, ...fields }: Omit<ExportedSellerAddress, 'is_default'> & { id?: number },
+	{
+		id,
+		...fields
+	}: Omit<ExportedSellerAddress, 'is_default'> & { id?: number; logo?: string | null },
 ) {
 	const label = fields.label.trim();
 
@@ -75,13 +81,14 @@ export async function saveSellerAddress(
 
 	if (id === undefined) {
 		await db.execute(
-			'INSERT INTO seller_addresses (label, name, address, footer) VALUES (?, ?, ?, ?)',
-			values,
+			'INSERT INTO seller_addresses (label, name, address, footer, logo) VALUES (?, ?, ?, ?, ?)',
+			[...values, fields.logo ?? null],
 		);
 	} else {
 		await db.execute(
-			'UPDATE seller_addresses SET label = ?, name = ?, address = ?, footer = ? WHERE id = ?',
-			[...values, id],
+			`UPDATE seller_addresses SET label = ?, name = ?, address = ?, footer = ?,
+			logo = CASE WHEN ? THEN ? ELSE logo END WHERE id = ?`,
+			[...values, fields.logo === undefined ? 0 : 1, fields.logo ?? null, id],
 		);
 	}
 
@@ -125,7 +132,7 @@ export async function exportAppOwned(db: Db): Promise<AppOwned> {
 		version: 2,
 		shipments: (await listShipments(db)).map(({ id: _, ...shipment }) => shipment),
 		learned_abbreviations: learned,
-		seller_addresses: (await sellerAddresses(db)).map(({ id: _, ...address }) => address),
+		seller_addresses: (await sellerAddresses(db)).map(({ id: _, logo: __, ...address }) => address),
 	};
 }
 

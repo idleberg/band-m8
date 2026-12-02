@@ -125,7 +125,13 @@
 		});
 
 		if (confirmed) {
-			await changeAddresses(() => deleteSellerAddress(db, address.id));
+			await changeAddresses(async () => {
+				await deleteSellerAddress(db, address.id);
+
+				if (address.logo) {
+					await invoke('delete_logo', { path: address.logo });
+				}
+			});
 		}
 	}
 
@@ -435,11 +441,12 @@
 	/* A line of its own below the button, one address per row; a long label wraps instead of pushing the buttons out */
 	.address-list {
 		flex-basis: 100%;
-		max-width: 60ch;
 	}
 
+	/* The width goes on the rows: a max-width on the list would shrink its basis, and it would fit beside the button */
 	.address-list li {
 		display: flex;
+		max-width: 60ch;
 		gap: 2ch;
 		align-items: baseline;
 	}

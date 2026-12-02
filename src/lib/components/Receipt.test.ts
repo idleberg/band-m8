@@ -13,6 +13,7 @@ const sender: SellerAddress = {
 	address: '1 Analytical Row\nLondon',
 	footer: 'VAT exempt. Thank you!',
 	is_default: true,
+	logo: null,
 };
 
 /** Opens with the seller address, then the title. */
@@ -35,8 +36,10 @@ const endsWithTotal = /Total \S+ ?68[.,]75 ?\S*$/u;
 
 /** The receipt's text, without markup or runs of whitespace. */
 function receiptText(printed: Order, from?: SellerAddress) {
-	const { body } = render(Receipt, { props: { order: printed, sender: from } });
+	return text(render(Receipt, { props: { order: printed, sender: from } }).body);
+}
 
+function text(body: string) {
 	return body
 		.replaceAll(/<[^>]*>/gu, ' ')
 		.replaceAll(/\s+/gu, ' ')
@@ -113,5 +116,13 @@ describe('receipt', () => {
 		expect(receiptText(order([row()]))).toMatch(fromBand);
 		expect(receiptText(order([row()]), { ...sender, name: '' })).toMatch(fromBandAtSenderAddress);
 		expect(receiptText(order([row()]), { ...sender, footer: '' })).toMatch(endsWithTotal);
+	});
+
+	it('prints the logo beside the seller address, and nothing without one', () => {
+		const props = { order: order([row()]), sender };
+		const { body } = render(Receipt, { props: { ...props, logo: 'asset://logo.png' } });
+
+		expect(body).toMatch(/<img src="asset:\/\/logo\.png"/u);
+		expect(render(Receipt, { props }).body).not.toContain('<img');
 	});
 });

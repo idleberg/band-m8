@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { convertFileSrc } from '@tauri-apps/api/core';
 	import { type SellerAddress, sellerAddresses } from '#lib/appOwned';
 	import Receipt from '#lib/components/Receipt.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
@@ -141,41 +142,48 @@
 	{/if}
 {/snippet}
 
+{#snippet controls()}
+	{#if sender}
+		<select aria-label="From/Return to" value={sender.id} onchange={(event) => pick(first.band_id, Number(event.currentTarget.value))}>
+			{#each addresses as address (address.id)}
+				<option value={address.id}>{address.label}</option>
+			{/each}
+		</select>
+	{:else}
+		<a href="/settings">Add a seller address</a>
+	{/if}
+{/snippet}
+
 <!-- The receipt at paper size, since the print dialog's thumbnail is too small to judge it. Printed alone, without the
      buttons. -->
 {#if order && previewing === paymentId}
-	<div class="buttons">
+	<div class="buttons bar">
 		<button type="button" onclick={() => {
 			previewing = undefined;
 		}}>Back</button>
-		<button type="button" onclick={() => print().catch(errors.report)}>Print</button>
+		<div class="buttons">
+			<button type="button" class="primary" onclick={() => print().catch(errors.report)}>Print</button>
+		</div>
 	</div>
-	<Receipt {order} {sender} />
+	<Receipt {order} {sender} logo={sender?.logo ? convertFileSrc(sender.logo) : undefined} {controls} />
 {:else}
-	<div class="buttons">
+	<div class="buttons bar">
 		<button type="button" onclick={() => history.back()}>Back</button>
-		{#if first && physical.length > 0}
-			<button type="button" class="primary" onclick={(event) => {
-				ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
-			}}>Mark order shipped</button>
-		{/if}
-		<!-- An order of only digital sales gets a receipt too -->
-		{#if first}
-			<!-- From the top of the sheet, since <main> scrolls and keeps the order page's offset -->
-			<button type="button" onclick={() => {
-				previewing = paymentId;
-				document.querySelector('main')?.scrollTo(0, 0);
-			}}>Receipt</button>
-			{#if sender}
-				<select aria-label="Seller address" value={sender.id} onchange={(event) => pick(first.band_id, Number(event.currentTarget.value))}>
-					{#each addresses as address (address.id)}
-						<option value={address.id}>{address.label}</option>
-					{/each}
-				</select>
-			{:else}
-				<a href="/settings">Add a seller address</a>
+		<div class="buttons">
+			<!-- An order of only digital sales gets a receipt too -->
+			{#if first}
+				<!-- From the top of the sheet, since <main> scrolls and keeps the order page's offset -->
+				<button type="button" onclick={() => {
+					previewing = paymentId;
+					document.querySelector('main')?.scrollTo(0, 0);
+				}}>Receipt</button>
 			{/if}
-		{/if}
+			{#if first && physical.length > 0}
+				<button type="button" class="primary" onclick={(event) => {
+					ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
+				}}>Mark order shipped</button>
+			{/if}
+		</div>
 	</div>
 
 	{#if order === null}
@@ -262,6 +270,11 @@
 {/if}
 
 <style>
+	/* Back stays on the left, the rest of the buttons go right */
+	.bar {
+		justify-content: space-between;
+	}
+
 	h1,
 	h2 {
 		margin: 1rem 0 0.5rem;
