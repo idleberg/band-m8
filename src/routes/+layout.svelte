@@ -129,10 +129,12 @@
 
 	/* The only part that scrolls. --gutter is its padding, which the pages' pinned filters reach over. Positioned, so
 	   absolutely positioned content, such as visually hidden text far down a table, sits in it and scrolls with it,
-	   rather than overflowing the window and scrolling the bars away with the page. */
+	   rather than overflowing the window and scrolling the bars away with the page. Isolated, so the pinned filters'
+	   z-index stays inside it and can't paint over a focused tab's ring, which reaches just below the nav. */
 	main {
 		--gutter: 1rem;
 		position: relative;
+		isolation: isolate;
 		flex: 1;
 		overflow: auto;
 		padding: var(--gutter);
