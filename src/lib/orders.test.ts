@@ -392,6 +392,7 @@ describe('digital sales', () => {
 			[Math.max(physical, sameCart), paymentId],
 			[alone, expect.any(Number)],
 		]);
+		expect(rows.find((row) => row.sale_item_id === physical)).toMatchObject({ physical_items: 1 });
 	});
 
 	it('are never sent to Bandcamp as shipped with the rest of their order', async () => {
@@ -723,6 +724,15 @@ describe('marking shipped', () => {
 		expect(await row(other.sale_item_id)).toMatchObject({ shipment: { tracking_code: 'B2' } });
 		expect(await row(second.sale_item_id)).toMatchObject({ ship_date: null, shipment: null });
 		expect(await listOrderItems(db, { shipped: false })).toHaveLength(1);
+	});
+
+	it("counts an order's physical order items on each, including those filtered out", async () => {
+		const { db, first, other, row } = await shippable();
+		const [filtered] = await listOrderItems(db, { search: first.item_name });
+
+		expect(await row(first.sale_item_id)).toMatchObject({ physical_items: 2 });
+		expect(await row(other.sale_item_id)).toMatchObject({ physical_items: 1 });
+		expect(filtered).toMatchObject({ sale_item_id: first.sale_item_id, physical_items: 2 });
 	});
 
 	it("ships only an order's unshipped order items, or all of them once none are left", async () => {

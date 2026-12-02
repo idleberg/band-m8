@@ -40,7 +40,7 @@ function rowsOf(item: MerchItem, bandId: number): FetchedRow[] {
 			album_title: item.album_title,
 		};
 
-		if (origin.option_quantities.length === 0) {
+		if (!origin.option_quantities?.length) {
 			return [
 				{
 					...shared,

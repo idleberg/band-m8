@@ -172,11 +172,11 @@ describe('the merch table', () => {
 			sku: 'REH-CS',
 			quantity_available: null,
 			origin_quantities: [
-				{ origin_id: 2, quantity_available: 0, quantity_sold: 31, option_quantities: [] },
+				{ origin_id: 2, quantity_available: 0, quantity_sold: 31, option_quantities: null },
 			],
 		});
 
-		shirt.origin_quantities[0]?.option_quantities.splice(0, 1, {
+		shirt.origin_quantities[0]?.option_quantities?.splice(0, 1, {
 			option_id: shirt.options?.[0]?.option_id ?? 0,
 			quantity_available: 0,
 			quantity_sold: 9,
@@ -283,7 +283,7 @@ describe('editing stock', () => {
 
 	it('stops with the fresh numbers when a sale came in meanwhile, so a retry starts from them', async () => {
 		const { db, item, row, call, quantities } = await shirtS();
-		const sold = item.origin_quantities[0]?.option_quantities[0];
+		const sold = item.origin_quantities[0]?.option_quantities?.[0];
 
 		Object.assign(sold ?? {}, { quantity_available: 4, quantity_sold: 2 });
 

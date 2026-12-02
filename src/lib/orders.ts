@@ -37,6 +37,8 @@ export type OrderRow = OrderItem & {
 	band: string;
 	shipment: Shipment | null;
 	digital: boolean;
+	/** How many physical order items its order has, counting those the filters leave out. */
+	physical_items: number;
 };
 
 /** Earlier than any Bandcamp sale, so a band's first sync, and every sync's unshipped order items, reach back to its
@@ -606,9 +608,17 @@ export async function listOrderItems(
 ): Promise<OrderRow[]> {
 	const { sql, params } = where(filters);
 	const rows = await db.select<
-		{ data: string; band: string; shipment: string | null; digital: number }[]
+		{
+			data: string;
+			band: string;
+			shipment: string | null;
+			digital: number;
+			physical_items: number;
+		}[]
 	>(
 		`SELECT o.data, o.digital, b.name AS band, (
+			SELECT COUNT(*) FROM order_items p WHERE p.payment_id = o.payment_id AND NOT p.digital
+		) AS physical_items, (
 			SELECT json_object('carrier', s.carrier, 'tracking_code', s.tracking_code, 'tracking_url', s.tracking_url, 'ship_date', s.ship_date)
 			FROM shipment_items si JOIN shipments s ON s.id = si.shipment_id
 			WHERE si.sale_item_id = o.sale_item_id ORDER BY s.id DESC LIMIT 1
@@ -623,6 +633,7 @@ export async function listOrderItems(
 		band: row.band,
 		shipment: row.shipment ? JSON.parse(row.shipment) : null,
 		digital: Boolean(row.digital),
+		physical_items: row.physical_items,
 	}));
 }
 
