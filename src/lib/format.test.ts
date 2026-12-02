@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDate, formatMoney } from './format';
+import { formatDate, formatMoney, telHref } from './format';
 
 describe('formatDate', () => {
 	it("shows the system's day as YYYY-MM-DD", () => {
@@ -11,5 +11,11 @@ describe('formatMoney', () => {
 	it('shows the currency symbol rather than the code', () => {
 		expect(formatMoney(25, 'EUR')).toContain('€');
 		expect(formatMoney(25, 'EUR')).not.toContain('EUR');
+	});
+});
+
+describe('telHref', () => {
+	it('leaves spaces and punctuation out of the number', () => {
+		expect(telHref('+1 (555) 123-4567')).toBe('tel:+15551234567');
 	});
 });

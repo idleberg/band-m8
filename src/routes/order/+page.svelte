@@ -5,7 +5,7 @@
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
-	import { formatDate, formatMoney, formatNumber } from '#lib/format';
+	import { formatDate, formatMoney, formatNumber, telHref } from '#lib/format';
 	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
 	import { page } from '$app/state';
@@ -179,7 +179,16 @@
 		<h1>Order from {first.buyer_name}</h1>
 		<dl>
 			{@render field('Band', first.band)}
-			{@render field('Buyer', [first.buyer_name, first.buyer_email, first.buyer_phone])}
+			<dt>Buyer</dt>
+			<dd class="contact">
+				{first.buyer_name}
+				{#if first.buyer_email}
+					<a href="mailto:{first.buyer_email}" target="_blank" rel="noreferrer">{first.buyer_email}</a>
+				{/if}
+				{#if first.buyer_phone}
+					<a href={telHref(first.buyer_phone)} target="_blank" rel="noreferrer">{first.buyer_phone}</a>
+				{/if}
+			</dd>
 			{@render field('Ship to', physical[0] && shippingAddress(physical[0]))}
 			{@render field('Ships from', physical[0]?.ship_from_country_name)}
 			{@render field('Buyer note', first.buyer_note)}
@@ -263,6 +272,14 @@
 	dd {
 		margin: 0;
 		white-space: pre-line;
+	}
+
+	/* One line each: the markup's own line breaks would otherwise show as blank lines */
+	.contact {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		white-space: normal;
 	}
 
 	/* The totals sit just under the table */

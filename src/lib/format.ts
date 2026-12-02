@@ -25,3 +25,6 @@ export const formatDateTime = (iso: string) => times.format(new Date(iso));
 
 /** Today in the system's time zone, as `YYYY-MM-DD`. */
 export const today = () => isoDay(new Date());
+
+/** A `tel:` link with spaces and punctuation left out, keeping a leading `+`. */
+export const telHref = (phone: string) => `tel:${phone.replace(/(?!^\+)\D/gu, '')}`;
