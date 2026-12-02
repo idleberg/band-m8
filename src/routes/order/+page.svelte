@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { convertFileSrc } from '@tauri-apps/api/core';
+	import { convertFileSrc, invoke } from '@tauri-apps/api/core';
 	import { type SellerAddress, sellerAddresses } from '#lib/appOwned';
 	import Receipt from '#lib/components/Receipt.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
@@ -7,11 +7,10 @@
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { formatDate, formatMoney, formatNumber, mapHref, telHref } from '#lib/format';
-	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
 	import { mapService } from '#lib/mapService.svelte';
+	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
 	import { page } from '$app/state';
-	import { invoke } from '@tauri-apps/api/core';
 
 	type Column = 'item' | 'sku' | 'quantity' | 'price' | 'shipped';
 

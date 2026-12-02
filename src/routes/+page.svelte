@@ -72,7 +72,7 @@
 	});
 
 	/** Physical order items still to ship, in a table of their own above the years, which show the rest. */
-	const isOpen = (row: OrderRow) => !row.digital && !row.ship_date;
+	const isOpen = (row: OrderRow) => !(row.digital || row.ship_date);
 	const open = $derived(rows.filter(isOpen));
 
 	/** Each year's total of the order items shown, its open ones included, which sit in the open orders table instead. */
@@ -177,7 +177,7 @@
 	function locate() {
 		const main = pinned?.closest('main');
 
-		if (!main || !pinned) {
+		if (!(main && pinned)) {
 			return;
 		}
 
@@ -225,7 +225,7 @@
 		const main = heading?.closest('main');
 		const table = heading?.nextElementSibling;
 
-		if (!main || !pinned || !heading || !table) {
+		if (!(((main && pinned ) && heading ) && table)) {
 			return;
 		}
 

@@ -1,10 +1,10 @@
 <script lang="ts">
+
+	import type { Snippet } from 'svelte';
 	import type { SellerAddress } from '#lib/appOwned';
 	import Printout from '#lib/components/Printout.svelte';
 	import { formatDate, formatMoney, formatNumber } from '#lib/format';
 	import { type Order, shippingAddress, splitItemName } from '#lib/orders';
-
-	import type { Snippet } from 'svelte';
 
 	/** One order, digital sales included, from the seller address picked for it, if any, with the URL of its logo.
 	 * `controls` show on screen only. */

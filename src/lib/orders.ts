@@ -510,15 +510,7 @@ export interface Filters {
 const trigramLength = 3;
 
 /** One `WHERE` condition per filter that is set, with its parameters in order. */
-function where({
-	search = '',
-	paymentId,
-	bandId,
-	paymentState,
-	shipped,
-	type,
-	country,
-}: Filters) {
+function where({ search = '', paymentId, bandId, paymentState, shipped, type, country }: Filters) {
 	const conditions: string[] = [];
 	const params: unknown[] = [];
 	const text = search.trim();

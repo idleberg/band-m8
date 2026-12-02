@@ -56,9 +56,7 @@
    inset shadow, sits over it, and grouped cells within an order still drop it, since Base's rule for them is more
    specific. */
 :root[data-skin="helvetic"] td {
-	background:
-		linear-gradient(var(--line) 0 0) left bottom / 100% 1px
-		no-repeat;
+	background: linear-gradient(var(--line) 0 0) left bottom / 100% 1px no-repeat;
 }
 
 /* The footer has none below it, as in Base. More specific than the rule above and Base's own for the footer. */

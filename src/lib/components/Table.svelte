@@ -131,7 +131,7 @@
 			<!-- Not from a control, its cell, or the end of a text selection -->
 			<!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
 			<tr class={{ continues: sameGroup(i, i + 1), opens: onopen }} onclick={onopen && ((event) => {
-				if (!(event.target as Element).closest('a, button, label, td:has(input)') && !getSelection()?.toString()) {
+				if (!((event.target as Element).closest('a, button, label, td:has(input)') || getSelection()?.toString())) {
 					onopen(row);
 				}
 			})}>

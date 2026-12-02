@@ -68,7 +68,7 @@
 	afterNavigate(() => {
 		const to = document.querySelector('nav .underline');
 
-		if (!from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		if (!(from && to ) || matchMedia('(prefers-reduced-motion: reduce)').matches) {
 			return;
 		}
 
