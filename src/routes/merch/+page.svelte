@@ -20,7 +20,6 @@
 	const columns: TableColumn<MerchColumn>[] = [
 		{ key: 'band', label: 'Band', grouped: true },
 		{ key: 'title', label: 'Title', grow: true, grouped: true },
-		{ key: 'album', label: 'Album', grouped: true },
 		{ key: 'origin', label: 'Ships from', grouped: true },
 		{ key: 'option', label: 'Option' },
 		{ key: 'sku', label: 'SKU' },
@@ -56,6 +55,13 @@
 
 	/** The pinned block's height, which the table's heading row sticks below. */
 	let pinnedHeight = $state(0);
+
+	/** Unlimited rows add nothing to `available`, but the total is then only a lower bound. */
+	const total = $derived({
+		available: rows.reduce((sum, row) => sum + (row.available ?? 0), 0),
+		sold: rows.reduce((sum, row) => sum + row.sold, 0),
+		unlimited: rows.some((row) => row.available === null),
+	});
 
 	/** Counts queries, so an answer that arrives after a newer query's is dropped. */
 	let latest = 0;
@@ -148,9 +154,10 @@
 		{#if column === 'band'}
 			{row.band}
 		{:else if column === 'title'}
-			{row.title}
-		{:else if column === 'album'}
-			{row.album_title}
+			<div class="line">{row.title}</div>
+			{#if row.album_title}
+				<div class="line muted">{row.album_title}</div>
+			{/if}
 		{:else if column === 'origin'}
 			{row.origin}
 		{:else if column === 'option'}
@@ -161,6 +168,15 @@
 			{row.available === null ? 'unlimited' : formatNumber(row.available)}
 		{:else if column === 'sold'}
 			{formatNumber(row.sold)}
+		{/if}
+	{/snippet}
+	{#snippet foot(column)}
+		{#if column === 'band'}
+			Total
+		{:else if column === 'available'}
+			{formatNumber(total.available)}{total.unlimited ? '+' : ''}
+		{:else if column === 'sold'}
+			{formatNumber(total.sold)}
 		{/if}
 	{/snippet}
 	{#snippet actions(row)}
@@ -230,6 +246,10 @@
 
 	.count p {
 		margin: 0;
+		color: var(--muted);
+	}
+
+	.muted {
 		color: var(--muted);
 	}
 </style>
