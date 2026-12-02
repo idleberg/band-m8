@@ -188,6 +188,39 @@
 		event.currentTarget.focus({ preventScroll: true });
 	}
 
+	/** Each table sizes its columns to its own rows, so a longer name in one year would shift its columns. This widens
+	 * every column to its widest across the tables, so they line up down the page. The item column takes what's left. */
+	function align() {
+		const main = pinned?.closest('main');
+
+		if (!main) {
+			return;
+		}
+
+		const heads = [...main.querySelectorAll('table')].map((table) =>
+			[...(table.tHead?.rows[0]?.cells ?? [])].filter((cell) => !cell.classList.contains('grow')),
+		);
+
+		// Back to each table's own widths first, so the widest is measured afresh after the rows change
+		for (const cell of heads.flat()) {
+			cell.style.width = '';
+		}
+
+		const widths: number[] = [];
+
+		for (const cells of heads) {
+			for (const [i, cell] of cells.entries()) {
+				widths[i] = Math.max(widths[i] ?? 0, Number.parseFloat(getComputedStyle(cell).width));
+			}
+		}
+
+		for (const cells of heads) {
+			for (const [i, cell] of cells.entries()) {
+				cell.style.width = `${widths[i]}px`;
+			}
+		}
+	}
+
 	$effect(() => {
 		const main = pinned?.closest('main');
 
@@ -196,10 +229,11 @@
 		return () => main?.removeEventListener('scroll', locate);
 	});
 
-	// Again whenever the tables change, since the headings move with them
+	// Again whenever the tables change, since their widths and the headings move with them
 	$effect(() => {
-		// biome-ignore lint/suspicious/noUnusedExpressions: read so the headings follow the tables
+		// biome-ignore lint/suspicious/noUnusedExpressions: read so the columns and headings follow the tables
 		sections;
+		align();
 		locate();
 	});
 
