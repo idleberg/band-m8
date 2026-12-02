@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { type SellerAddress, sellerAddresses } from '#lib/appOwned';
 	import PackingSlip from '#lib/components/PackingSlip.svelte';
+	import Receipt from '#lib/components/Receipt.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
 	import { db } from '#lib/db';
@@ -75,6 +77,18 @@
 		localStorage.setItem('seller-addresses', JSON.stringify(picks));
 	}
 
+	/** The one printout on the page, which the print dialog shows. */
+	let printout = $state<'packing-slip' | 'receipt'>('packing-slip');
+
+	/** Shows the chosen printout in the print dialog, once it's on the page. */
+	async function print(chosen: typeof printout) {
+		printout = chosen;
+		await tick();
+
+		// On macOS Tauri swaps window.print() for a command that returns a promise; Windows' WebView2 prints itself
+		await Promise.resolve(window.print());
+	}
+
 	/** The orders the shipment dialog is open for. */
 	let shipping = $state<ShippingOrder[] | null>(null);
 
@@ -131,10 +145,11 @@
 		<button type="button" onclick={(event) => {
 			ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
 		}}>Mark order shipped</button>
-		<!-- On macOS Tauri swaps window.print() for a command that returns a promise; Windows' WebView2 prints itself -->
-		<button type="button" onclick={() => {
-			Promise.resolve(window.print()).catch(errors.report);
-		}}>Packing slip</button>
+		<button type="button" onclick={() => print('packing-slip').catch(errors.report)}>Packing slip</button>
+	{/if}
+	<!-- An order of only digital sales gets a receipt too -->
+	{#if first}
+		<button type="button" onclick={() => print('receipt').catch(errors.report)}>Receipt</button>
 		{#if sender}
 			<select aria-label="Seller address" value={sender.id} onchange={(event) => pick(first.band_id, Number(event.currentTarget.value))}>
 				{#each addresses as address (address.id)}
@@ -202,7 +217,11 @@
 		</ul>
 	{/if}
 
-	<PackingSlip {order} {sender} />
+	{#if printout === 'receipt'}
+		<Receipt {order} {sender} />
+	{:else}
+		<PackingSlip {order} {sender} />
+	{/if}
 {/if}
 
 {#if shipping}

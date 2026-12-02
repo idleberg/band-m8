@@ -1,0 +1,113 @@
+<script lang="ts">
+	import type { Snippet } from 'svelte';
+	import type { SellerAddress } from '#lib/appOwned';
+
+	/** A page printed for one order, such as a packing slip or a receipt: who it's from, its title, then the rest. */
+	let {
+		title,
+		band,
+		sender,
+		children,
+	}: { title: string; band: string; sender?: SellerAddress; children: Snippet } = $props();
+</script>
+
+<!-- Print only -->
+<article class="printout" aria-label={title}>
+	<!-- The band's name stands in for an empty one -->
+	<address class="sender"><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+	<h1>{title}</h1>
+	{@render children()}
+</article>
+
+<style>
+	.printout {
+		display: none;
+	}
+
+	/* Nothing but the printout: every element that neither holds it nor sits in it goes, and the app's window layout
+	   lets the page flow onto paper. Light, so dark appearance doesn't print pale ink. */
+	@media print {
+		@page {
+			margin: 15mm;
+		}
+
+		/* biome-ignore-start lint/complexity/noImportantStyles: outranks [data-theme] and the layout's scoped rules */
+		:global(:root) {
+			color-scheme: light !important;
+		}
+
+		:global(body *:not(:has(.printout), .printout, .printout *)) {
+			display: none !important;
+		}
+
+		:global(body) {
+			display: block !important;
+			height: auto !important;
+			background: none !important;
+		}
+
+		:global(main) {
+			overflow: visible !important;
+			padding: 0 !important;
+		}
+		/* biome-ignore-end lint/complexity/noImportantStyles: outranks [data-theme] and the layout's scoped rules */
+
+		.printout {
+			display: block;
+			color: black;
+			font-size: 11pt;
+		}
+	}
+
+	/* The address on as many lines as it has */
+	.sender {
+		margin: 0;
+		font-style: normal;
+		white-space: pre-line;
+	}
+
+	h1 {
+		margin: 1rem 0;
+		font-size: 1.5em;
+	}
+
+	/* The rest comes from the printout using this one, styled here once for all of them. Labels in a column of their
+	   own, the address on as many lines as it has, as on a parcel. */
+	.printout :global(dl) {
+		display: grid;
+		grid-template-columns: max-content 1fr;
+		gap: 0.25rem 2ch;
+		margin: 0 0 1.5rem;
+	}
+
+	.printout :global(dt) {
+		font-weight: 700;
+	}
+
+	.printout :global(dd) {
+		margin: 0;
+		white-space: pre-line;
+	}
+
+	.printout :global(table) {
+		width: 100%;
+		border-collapse: collapse;
+	}
+
+	/* A long order breaks between order items, never through one */
+	.printout :global(tr) {
+		break-inside: avoid;
+	}
+
+	.printout :global(:is(th, td)) {
+		padding: 0.25rem 1ch 0.25rem 0;
+		border-bottom: 1px solid;
+		text-align: left;
+		vertical-align: top;
+	}
+
+	.printout :global(.numeric) {
+		padding-right: 0;
+		text-align: right;
+	}
+</style>

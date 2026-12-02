@@ -30,6 +30,10 @@ _Avoid_: Order details, order view, order screen
 The one-page printout that goes in an order's parcel: its sender, ship-to address, order date, payment ID as its reference, physical order items with option, SKU and quantity, and the buyer note. No prices and no digital sales. Printed, or saved as PDF, from the order page through the system print dialog.
 _Avoid_: Delivery note, dispatch note, pick list
 
+**Receipt**:
+The one-page printout a buyer who asks gets for an order: its seller address, the buyer and ship-to address, order date, payment ID as its reference, every order item, digital sales included, with option, quantity and price, the order's amounts, and the seller address's footer. Receipt-style, not an invoice: no invoice number, since Band M8 can't produce a valid invoice for every seller's country. An order of only digital sales gets one without an address. Printed, or saved as PDF, from the order page like the packing slip.
+_Avoid_: Invoice, bill, proof of purchase
+
 **Shipment**:
 App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.
 _Avoid_: Tracking, delivery, parcel
