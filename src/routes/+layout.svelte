@@ -6,8 +6,9 @@
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import UpdateBanner from '#lib/components/UpdateBanner.svelte';
 	import Welcome from '#lib/components/Welcome.svelte';
-	import { backUp } from '#lib/db';
+	import { backUp, db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
+	import { openOrders } from '#lib/orders';
 	import { session } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
@@ -40,6 +41,14 @@
 	getCurrentWindow()
 		.setTheme((document.documentElement.dataset.theme as 'light' | 'dark' | undefined) ?? null)
 		.catch(errors.report);
+
+	// The dock badge counts open orders, and follows every change to the data, with the window hidden too. None at 0.
+	$effect(() => {
+		syncing.version;
+		openOrders(db)
+			.then((open) => getCurrentWindow().setBadgeCount(open || undefined))
+			.catch(errors.report);
+	});
 
 	// A clicked notification about new orders, once Rust brought the window forward: the order's page, or the Orders tab
 	// for the summary

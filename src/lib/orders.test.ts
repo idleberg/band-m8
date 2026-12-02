@@ -11,6 +11,7 @@ import {
 	loadOrder,
 	markShipped,
 	notifications,
+	openOrders,
 	type OrderItem,
 	type ReportRow,
 	splitItemName,
@@ -626,6 +627,37 @@ describe('app-owned data', () => {
 
 		expect(await shipments()).toEqual(recorded);
 		expect(await listOrderItems(db, {})).toEqual([]);
+	});
+});
+
+describe('open orders', () => {
+	it('counts paid orders with an unshipped physical item, once each', async () => {
+		const db = database();
+		const several = item();
+		const bc = bandcamp(
+			(body) =>
+				body.band_id === 3
+					? [
+							several,
+							item({ payment_id: several.payment_id }),
+							item({ ship_date: '01 Nov 2026 10:12:00 GMT' }),
+							item({ payment_state: 'pending' }),
+						]
+					: [],
+			undefined,
+			(body) => (body.band_id === 3 ? [reportRow()] : []),
+		);
+
+		await sync(db, bc.call, { now });
+
+		expect(await openOrders(db)).toBe(1);
+
+		await markShipped(db, bc.call, [{ paymentId: several.payment_id }], {
+			shipDate: '2026-11-30',
+			notify: false,
+		});
+
+		expect(await openOrders(db)).toBe(0);
 	});
 });
 

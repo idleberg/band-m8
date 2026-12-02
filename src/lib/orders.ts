@@ -284,6 +284,16 @@ export function notifications(orders: OrderItem[][]) {
 	}));
 }
 
+/** How many orders are open: paid, with a physical order item not yet shipped. The dock badge shows it. */
+export async function openOrders(db: Db) {
+	const [row] = await db.select<{ open: number }[]>(
+		`SELECT count(DISTINCT payment_id) AS open FROM order_items
+		WHERE payment_state = 'paid' AND NOT digital AND ship_date IS NULL`,
+	);
+
+	return row?.open ?? 0;
+}
+
 /** The intervals Settings offers for order checks, in minutes. 0 is off. */
 export const checkIntervals = [0, 5, 15, 30, 60, 180, 360, 720];
 
