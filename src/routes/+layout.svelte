@@ -136,7 +136,8 @@
 	/* The size of the year headings. Idle tabs are muted; hovered and active ones are ink. */
 	nav button {
 		position: relative;
-		padding-block: 0.25rem 0.5rem;
+		padding: 0.25rem 0 0.5rem;
+		border-inline-width: 0;
 		color: var(--muted);
 		font-size: 1.25rem;
 		white-space: nowrap;

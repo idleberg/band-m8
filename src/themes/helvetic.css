@@ -35,13 +35,13 @@
 	font-family: Epilogue, Mulish, sans-serif;
 }
 
-/* More room around the content. The banners follow, so their text still lines up with it. The prefix outranks the
+/* More room around the content. The banners, tabs and status bar follow, so their text still lines up with it. The prefix outranks the
    layout's scoped styles. */
 :root[data-skin="helvetic"] main {
 	--gutter: 2rem;
 }
 
-:root[data-skin="helvetic"] :is(.error-banner, .update-banner) {
+:root[data-skin="helvetic"] :is(.error-banner, .update-banner, nav, footer) {
 	padding-inline: 2rem;
 }
 
