@@ -29,6 +29,16 @@ export const today = () => isoDay(new Date());
 /** A `tel:` link with spaces and punctuation left out, keeping a leading `+`. */
 export const telHref = (phone: string) => `tel:${phone.replace(/(?!^\+)\D/gu, '')}`;
 
-/** An Apple Maps search for a multi-line address. */
-export const mapHref = (address: string) =>
-	`https://maps.apple.com/?q=${encodeURIComponent(address.split('\n').join(', '))}`;
+export const mapServices = ['Apple Maps', 'Google Maps', 'OpenStreetMap'] as const;
+
+export type MapService = (typeof mapServices)[number];
+
+const searchUrls: Record<MapService, string> = {
+	'Apple Maps': 'https://maps.apple.com/?q=',
+	'Google Maps': 'https://www.google.com/maps/search/?api=1&query=',
+	OpenStreetMap: 'https://www.openstreetmap.org/search?query=',
+};
+
+/** A search in the chosen map service for a multi-line address. */
+export const mapHref = (address: string, service: MapService = 'Apple Maps') =>
+	searchUrls[service] + encodeURIComponent(address.split('\n').join(', '));

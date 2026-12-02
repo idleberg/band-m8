@@ -350,10 +350,10 @@ export async function deleteMirrored(db: Db) {
 	}
 }
 
-/** An order item's shipping address, one line per part, as it goes on a parcel. */
-export const shippingAddress = (orderItem: OrderItem) =>
+/** An order item's shipping address, one line per part, as it goes on a parcel. `withName: false` leaves the recipient out. */
+export const shippingAddress = (orderItem: OrderItem, withName = true) =>
 	[
-		orderItem.ship_to_name,
+		withName && orderItem.ship_to_name,
 		orderItem.ship_to_street,
 		orderItem.ship_to_street_2,
 		[orderItem.ship_to_zip, orderItem.ship_to_city].filter(Boolean).join(' '),

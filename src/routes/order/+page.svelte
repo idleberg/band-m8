@@ -7,6 +7,7 @@
 	import { errors } from '#lib/errors.svelte';
 	import { formatDate, formatMoney, formatNumber, mapHref, telHref } from '#lib/format';
 	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
+	import { mapService } from '#lib/mapService.svelte';
 	import { syncing } from '#lib/syncing.svelte';
 	import { page } from '$app/state';
 	import { invoke } from '@tauri-apps/api/core';
@@ -51,6 +52,9 @@
 	const first = $derived(physical[0] ?? order?.items[0]);
 
 	const shipTo = $derived(physical[0] && shippingAddress(physical[0]));
+
+	/** Without the recipient's name, so the map service only learns where, not who. */
+	const shipToPlace = $derived(physical[0] && shippingAddress(physical[0], false));
 
 	let addresses = $state<SellerAddress[]>([]);
 
@@ -196,7 +200,7 @@
 				<dt>Ship to</dt>
 				<dd>
 					<a
-						href={mapHref(shipTo)}
+						href={mapHref(shipToPlace ?? '', mapService.current)}
 						onclick={(event) => {
 							event.preventDefault();
 							invoke('plugin:opener|open_url', { url: event.currentTarget.href }).catch(errors.report);

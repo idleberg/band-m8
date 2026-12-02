@@ -15,7 +15,8 @@
 	import { confirm } from '#lib/confirm.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
-	import { formatDate, today } from '#lib/format';
+	import { formatDate, type MapService, mapServices, today } from '#lib/format';
+	import { mapService } from '#lib/mapService.svelte';
 	import { network } from '#lib/network.svelte';
 	import { checkIntervals } from '#lib/orders';
 	import { fixtures, session } from '#lib/session';
@@ -208,6 +209,15 @@
 						<option value={name}>{name}</option>
 					{/each}
 				</select>
+			</dd>
+			<dt><label for="map-service">Map service</label></dt>
+			<dd>
+				<select id="map-service" value={mapService.current} onchange={(event) => mapService.set(event.currentTarget.value as MapService)}>
+					{#each mapServices as name (name)}
+						<option value={name}>{name}</option>
+					{/each}
+				</select>
+				<span class="muted">opens the ship-to address on the order page</span>
 			</dd>
 			<dt><label for="order-checks">Order checks</label></dt>
 			<dd>

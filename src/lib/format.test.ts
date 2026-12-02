@@ -21,9 +21,22 @@ describe('telHref', () => {
 });
 
 describe('mapHref', () => {
-	it('searches Apple Maps for the address on one line, encoded', () => {
-		expect(mapHref('A & B\nHauptstraße 1\n10115 Berlin')).toBe(
-			'https://maps.apple.com/?q=A%20%26%20B%2C%20Hauptstra%C3%9Fe%201%2C%2010115%20Berlin',
+	const address = 'A & B\nHauptstraße 1\n10115 Berlin';
+	const query = 'A%20%26%20B%2C%20Hauptstra%C3%9Fe%201%2C%2010115%20Berlin';
+
+	it('searches Apple Maps by default, with the address on one line, encoded', () => {
+		expect(mapHref(address)).toBe(`https://maps.apple.com/?q=${query}`);
+	});
+
+	it('searches Google Maps', () => {
+		expect(mapHref(address, 'Google Maps')).toBe(
+			`https://www.google.com/maps/search/?api=1&query=${query}`,
+		);
+	});
+
+	it('searches OpenStreetMap', () => {
+		expect(mapHref(address, 'OpenStreetMap')).toBe(
+			`https://www.openstreetmap.org/search?query=${query}`,
 		);
 	});
 });
