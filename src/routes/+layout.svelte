@@ -17,6 +17,9 @@
 	/** The built app launches at tauri://localhost, a custom scheme, whose URL has an empty path rather than "/" */
 	const pathname = $derived(page.url.pathname || '/');
 
+	/** The tab marked current: an order belongs to Orders, so its page keeps that tab underlined. */
+	const tab = $derived(pathname === '/order' ? '/' : pathname);
+
 	const tabs = [
 		['/', 'Orders'],
 		['/merch', 'Merch'],
@@ -92,9 +95,9 @@
 <nav>
 	{#each tabs as [path, label] (path)}
 		<button type="button" class="plain"
-			aria-current={pathname === path ? 'page' : undefined}
+			aria-current={tab === path ? 'page' : undefined}
 			onclick={() => pathname !== path && goto(path)}
-		>{label}{#if pathname === path}<span class="underline"></span>{/if}</button>
+		>{label}{#if tab === path}<span class="underline"></span>{/if}</button>
 	{/each}
 </nav>
 
