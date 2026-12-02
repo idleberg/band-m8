@@ -2,10 +2,7 @@
    ruled like Swizz's, and the content gets more room around it while the rows stay tight. Hovered tabs and flyout
    entries are indigo, like the active tab's underline. Keeps Graphix's green toast and inverted dialog title bar. Destructive buttons turn red on hover. */
 
-:root[data-skin="helvetic"],
-:root[data-skin="helvetic"] .inverted {
-	/* Each appearance's ink is the other's paper, as in Base, so the active Settings tab meets the inverted page without
-	   a seam */
+:root[data-skin="helvetic"] {
 	--paper: light-dark(rgb(246 245 242), rgb(28 28 28));
 	--ink: light-dark(rgb(28 28 28), rgb(246 245 242));
 	--muted: light-dark(rgb(108 108 104), rgb(150 150 146));

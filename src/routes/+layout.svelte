@@ -8,16 +8,13 @@
 	import { errors } from '#lib/errors.svelte';
 	import { toast } from '#lib/toast.svelte';
 	import { updates } from '#lib/updates.svelte';
-	import { goto } from '$app/navigation';
+	import { afterNavigate, goto, onNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 
 	let { children } = $props();
 
 	/** The built app launches at tauri://localhost, a custom scheme, whose URL has an empty path rather than "/" */
 	const pathname = $derived(page.url.pathname || '/');
-
-	/** Settings swap light and dark, to stand apart from the other pages. */
-	const inverted = $derived(pathname === '/settings');
 
 	const tabs = [
 		['/', 'Orders'],
@@ -36,6 +33,30 @@
 
 	// A clicked notification about new orders, once Rust brought the window forward
 	listen('open-orders', () => goto('/')).catch(errors.report);
+
+	/** Where the underline was before a navigation, so the new one can slide in from there */
+	let from: DOMRect | undefined;
+
+	onNavigate(() => {
+		from = document.querySelector('nav .underline')?.getBoundingClientRect();
+	});
+
+	// Starts on the old tab and slides home. Only the transform moves, which the compositor runs by itself, so the new
+	// page's rendering can't stall it. Skipped with reduced motion, and the underline just jumps.
+	afterNavigate(() => {
+		const to = document.querySelector('nav .underline');
+
+		if (!from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			return;
+		}
+
+		const { left, width } = to.getBoundingClientRect();
+
+		to.animate(
+			[{ transform: `translateX(${from.left - left}px) scaleX(${from.width / width})` }, { transform: 'none' }],
+			{ duration: 250, easing: 'ease' },
+		);
+	});
 </script>
 
 <!-- With Tauri's file drop off, a dropped file would otherwise open in the window -->
@@ -44,8 +65,7 @@
 	ondrop={(event) => event.dataTransfer?.types.includes('Files') && event.preventDefault()}
 />
 
-<!-- Above the tabs, which sit right on the page. Never inverted: white on one red in both appearances, and a theme's
-     .inverted tokens would outrank the banner's own. -->
+<!-- Above the tabs, which sit right on the page. White on one red in both appearances. -->
 {#if errors.message}
 	<p class="error-banner" role="alert">
 		{errors.message}
@@ -57,29 +77,28 @@
 	</p>
 {/if}
 
-<!-- Inverted with Settings, so the bar takes the inverted page's colours -->
-<nav class:inverted>
+<nav>
 	{#each tabs as [path, label] (path)}
 		<button type="button" class="plain"
 			aria-current={pathname === path ? 'page' : undefined}
 			onclick={() => pathname !== path && goto(path)}
-		>{label}</button>
+		>{label}{#if pathname === path}<span class="underline"></span>{/if}</button>
 	{/each}
 </nav>
 
 <UpdateBanner />
 
-<main class:inverted>
+<main>
 	{@render children()}
 </main>
 
 <StatusBar />
 
-<!-- Opened with ⌘K / Ctrl+K from any tab -->
+<!-- Opened with ⌘P / Ctrl+P from any tab, or ⇧⌘P / Ctrl+Shift+P for the commands -->
 <Palette />
 
-<!-- Always in the page, so screen readers announce a new message. Inverted with Settings, so it stays the page's reverse. -->
-<p class="toast" class:inverted role="status" hidden={!toast.message}>
+<!-- Always in the page, so screen readers announce a new message -->
+<p class="toast" role="status" hidden={!toast.message}>
 	{toast.message}
 	{#if toast.action}
 		<button type="button" onclick={toast.act}>{toast.action.label}</button>
@@ -111,19 +130,14 @@
 		color: var(--ink);
 	}
 
-	/* The active tab's underline, a rounded bar along its bottom edge */
-	nav button:where([aria-current="page"])::after {
-		content: "";
+	/* The active tab's underline, a rounded bar along its bottom edge. Scaled from its left edge as it slides in. */
+	.underline {
 		position: absolute;
 		inset: auto 0 0;
 		height: 3px;
 		border-radius: 3px;
 		background: var(--indigo);
-	}
-
-	/* Settings sits at the right edge */
-	nav button:where(:last-child) {
-		margin-left: auto;
+		transform-origin: left;
 	}
 
 	/* The only part that scrolls. --gutter is its padding, which the pages' pinned filters reach over. Positioned, so

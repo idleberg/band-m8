@@ -1,14 +1,8 @@
 :root {
 	color-scheme: light dark;
-	/* Labels' text-transform. Only on the root: without light-dark() it resolves the same everywhere. */
+	/* Labels' text-transform */
 	--case: none;
-}
-
-/* Declared again on .inverted, since WebKit resolves light-dark() where a custom property is declared, not where it's used */
-:root,
-.inverted {
 	--paper: light-dark(rgb(216 216 216), rgb(20 20 20));
-	/* Each appearance's ink is the other's paper, so the active Settings tab meets the inverted page without a seam */
 	--ink: light-dark(rgb(20 20 20), rgb(216 216 216));
 	/* Darker and lighter than Rinse M8's, which fall short of 4.5:1 on paper (contrast.test.ts checks them) */
 	--muted: light-dark(rgb(90 90 90), rgb(140 140 140));
@@ -27,11 +21,6 @@
 	--focus: currentColor;
 }
 
-.inverted {
-	background: var(--paper);
-	color: var(--ink);
-}
-
 /* Set from localStorage by the inline script in app.html, so the first paint is already right */
 :root[data-theme="light"] {
 	color-scheme: light;
@@ -39,27 +28,6 @@
 
 :root[data-theme="dark"] {
 	color-scheme: dark;
-}
-
-/* The Settings page's content shows the opposite theme */
-:root[data-theme="light"] .inverted {
-	color-scheme: dark;
-}
-
-:root[data-theme="dark"] .inverted {
-	color-scheme: light;
-}
-
-@media (prefers-color-scheme: light) {
-	:root:not([data-theme]) .inverted {
-		color-scheme: dark;
-	}
-}
-
-@media (prefers-color-scheme: dark) {
-	:root:not([data-theme]) .inverted {
-		color-scheme: light;
-	}
 }
 
 /* Exactly the window's height: the bars above and below stay put, and only <main> between them scrolls */

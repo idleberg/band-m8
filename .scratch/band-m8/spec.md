@@ -8,7 +8,7 @@ Bandcamp's own dashboard makes it slow for a seller to find an order, to see wha
 
 ## Solution
 
-Band M8 is a desktop back office for Bandcamp sellers (Tauri and SvelteKit, see ADR 0001). It keeps a local copy of every band's orders and merch, so the Orders and Merch tables can be searched, filtered and sorted instantly, offline included. Marking order items shipped records a shipment (carrier, tracking code, tracking URL, ship date) in Band M8 and sends it to Bandcamp in one step. An order check runs on a chosen interval and sends a notification for each new paid order. A palette (⌘K / Ctrl+K) reaches any order, merch item, band or command by fuzzy matching, learning what you pick. It has its own Helvetic theme, set in Sofia Sans with ruled tables after Rinse M8's Swizz, in light and dark.
+Band M8 is a desktop back office for Bandcamp sellers (Tauri and SvelteKit, see ADR 0001). It keeps a local copy of every band's orders and merch, so the Orders and Merch tables can be searched, filtered and sorted instantly, offline included. Marking order items shipped records a shipment (carrier, tracking code, tracking URL, ship date) in Band M8 and sends it to Bandcamp in one step. An order check runs on a chosen interval and sends a notification for each new paid order. A palette (⌘P / Ctrl+P, or ⇧⌘P / Ctrl+Shift+P for commands) reaches any order, merch item, band or command by fuzzy matching, learning what you pick. It has its own Helvetic theme, set in Sofia Sans with ruled tables after Rinse M8's Swizz, in light and dark.
 
 The data comes from Bandcamp's official seller API through `@nutriot/bandcamp-api`. Band M8 is that package's first real user, so gaps found in it are fixed upstream rather than worked around.
 

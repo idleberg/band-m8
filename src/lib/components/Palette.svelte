@@ -125,8 +125,9 @@
 		}
 	}
 
-	export function open() {
-		input = '';
+	/** Opens with `typed` in the field, such as the `>` that limits it to commands. */
+	export function open(typed = '') {
+		input = typed;
 		active = 0;
 		subject = null;
 		dialog.showModal();
@@ -209,18 +210,22 @@
 		return runs;
 	}
 
+	/** ⌘ on macOS, Ctrl elsewhere, as in VS Code */
+	const mac = navigator.userAgent.includes('Mac');
+
 	// Keeps the active option in view as the arrow keys move it
 	$effect(() => {
 		document.getElementById(`${id}-option-${active}`)?.scrollIntoView({ block: 'nearest' });
 	});
 </script>
 
-<!-- ⌘K on macOS, Ctrl+K elsewhere. Not over another dialog, which holds focus of its own. -->
+<!-- VS Code's shortcuts: ⇧⌘P / Ctrl+Shift+P opens the commands, ⌘P / Ctrl+P everything. Not over another dialog,
+     which holds focus of its own. -->
 <svelte:window
 	onkeydown={(event) => {
-		if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
+		if ((mac ? event.metaKey : event.ctrlKey) && event.key.toLowerCase() === 'p' && !document.querySelector('dialog[open]')) {
 			event.preventDefault();
-			open();
+			open(event.shiftKey ? '>' : '');
 		}
 	}}
 />

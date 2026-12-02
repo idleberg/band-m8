@@ -25,7 +25,7 @@ const declaration =
 	/--(?<name>[\w-]+):\s*(?:light-dark\(rgb\((?<light>[\d ]+)\),\s*rgb\((?<dark>[\d ]+)\)\)|rgb\((?<both>[\d ]+)\)|var\(--(?<alias>[\w-]+)\))/gu;
 
 /** The selectors that set the page's tokens: Base's, then Helvetic's on top. Parts like the toast redefine them for
- * themselves only. The inverted Settings page swaps light and dark, so the two appearances cover it too. */
+ * themselves only. */
 const rootSelectors = new Set([':root', ':root[data-skin="helvetic"]']);
 
 /** Each token as [light, dark], from its last root declaration, so Helvetic's override wins over Base. An alias such
