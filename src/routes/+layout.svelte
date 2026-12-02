@@ -45,9 +45,10 @@
 	ondrop={(event) => event.dataTransfer?.types.includes('Files') && event.preventDefault()}
 />
 
-<!-- Inverted with Settings, so its red follows the page's appearance. Above the tabs, which sit right on the page. -->
+<!-- Above the tabs, which sit right on the page. Never inverted: white on one red in both appearances, and a theme's
+     .inverted tokens would outrank the banner's own. -->
 {#if errors.message}
-	<p class="error-banner" class:inverted role="alert">
+	<p class="error-banner" role="alert">
 		{errors.message}
 		<button type="button" class="icon" aria-label="Dismiss" title="Dismiss" onclick={errors.clear}>
 			<svg viewBox="0 0 16 16" data-icon="close" aria-hidden="true">
