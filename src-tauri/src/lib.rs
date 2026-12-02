@@ -254,12 +254,18 @@ fn set_keep_running(app: tauri::AppHandle, enable: bool) -> Result<(), String> {
         .build()
         .map_err(|e| e.to_string())?;
 
-    // ponytail: the app icon in the menu bar too; a template image like Rinse M8's once Band M8 has a real icon
-    let icon = app.default_window_icon().ok_or("no app icon")?.clone();
+    // macOS tints the logo to suit the menu bar, which Windows and Linux can't, so they get the app icon
+    let icon = if cfg!(target_os = "macos") {
+        tauri::image::Image::from_bytes(include_bytes!("../icons/tray.png"))
+            .map_err(|e| e.to_string())?
+    } else {
+        app.default_window_icon().ok_or("no app icon")?.clone()
+    };
 
     // macOS opens the menu on left-click, Windows and Linux show the window and keep the menu on right-click
     TrayIconBuilder::with_id("main")
         .icon(icon)
+        .icon_as_template(true)
         .tooltip("Band M8")
         .menu(&menu)
         .show_menu_on_left_click(cfg!(target_os = "macos"))
