@@ -96,10 +96,11 @@ function token(name: string) {
 const pairs: [string, [Rgb, Rgb], [Rgb, Rgb]][] = [
 	['ink on paper', token('ink'), token('paper')],
 	['muted text on paper', token('muted'), token('paper')],
-	['links on paper', token('link'), token('paper')],
 	['hovered tabs', token('on-highlight'), token('highlight')],
 	['the error banner', white, token('accent')],
 	['the update banner', white, token('notice')],
+	['the status bar', white, token('status')],
+	["the status bar's quieter text", token('on-status'), token('status')],
 	['the toast', offWhite, token('toast')],
 ];
 

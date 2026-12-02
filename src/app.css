@@ -17,7 +17,10 @@
 	--info: light-dark(rgb(30 80 200), rgb(80 140 255));
 	/* The update banner's blue, one for both like the red: white on dark mode's lighter --info would be 3.2:1 */
 	--notice: rgb(30 80 200);
-	--link: var(--info);
+	/* The status bar's indigo, one for both like the blue: white on dark mode's lighter --indigo would be under 3:1 */
+	--status: rgb(79 70 229);
+	/* The status bar's quieter text, a pale indigo */
+	--on-status: rgb(224 231 255);
 	/* The active tab's underline, and Helvetic's highlight */
 	--indigo: light-dark(rgb(79 70 229), rgb(129 140 248));
 	/* The element's text colour, resolved where it's used: ink on most, but paper on idle tabs, where ink is the bar */
@@ -72,16 +75,6 @@ body {
 		monospace;
 }
 
-/* Window frame, fixed so it stays put while the page scrolls */
-body::after {
-	content: "";
-	position: fixed;
-	inset: 0;
-	z-index: 2;
-	border-top: 1px solid var(--ink);
-	pointer-events: none;
-}
-
 /* Square scrollbars in the page's colours: an ink thumb on a paper track, ruled off from the content by an ink line.
    Styled ones stay visible, where macOS would otherwise fade them out. */
 ::-webkit-scrollbar {
@@ -111,8 +104,9 @@ body > div {
 	display: contents;
 }
 
+/* In the text's own colour, told apart by their underline */
 a {
-	color: var(--link);
+	color: inherit;
 }
 
 button,

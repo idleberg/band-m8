@@ -73,7 +73,7 @@
 	{@render children()}
 </main>
 
-<StatusBar {inverted} />
+<StatusBar />
 
 <!-- Opened with ⌘K / Ctrl+K from any tab -->
 <Palette />

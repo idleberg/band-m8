@@ -82,10 +82,6 @@
 			background: none !important;
 		}
 
-		:global(body::after) {
-			content: none !important;
-		}
-
 		:global(main) {
 			overflow: visible !important;
 			padding: 0 !important;

@@ -25,7 +25,7 @@ describe('statusText', () => {
 
 	it('shows when the last check was, and that it succeeded', () => {
 		expect(statusText({ task: null, online: true, lastCheck })).toBe(
-			`Last check ${formatDateTime(lastCheck.at)}: Successful`,
+			`Last check ${formatDateTime(lastCheck.at)} – Successful`,
 		);
 	});
 
@@ -33,7 +33,7 @@ describe('statusText', () => {
 		const failed = { at: lastCheck.at, result: 'sync failed: 503 Service Unavailable', failed: true };
 
 		expect(statusText({ task: null, online: true, lastCheck: failed })).toBe(
-			`Last check ${formatDateTime(lastCheck.at)}: Error`,
+			`Last check ${formatDateTime(lastCheck.at)} – Failed`,
 		);
 	});
 

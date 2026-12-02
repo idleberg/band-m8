@@ -27,7 +27,7 @@
 			return '';
 		}
 
-		return `Last check ${formatDateTime(lastCheck.at)}: ${lastCheck.failed ? 'Error' : 'Successful'}`;
+		return `Last check ${formatDateTime(lastCheck.at)} – ${lastCheck.failed ? 'Failed' : 'Successful'}`;
 	}
 </script>
 
@@ -35,25 +35,24 @@
 	import { network } from '#lib/network.svelte';
 	import { syncing } from '#lib/syncing.svelte';
 
-	/** With Settings, like the tab bar */
-	let { inverted = false } = $props();
-
 	const text = $derived(statusText({ task: syncing.task, online: network.online, lastCheck: syncing.lastCheck }));
 </script>
 
-<footer class:inverted>
+<footer>
 	<span aria-live="polite">{text}</span>
-	<button type="button" class="icon" class:spinning={syncing.task === 'sync'} aria-label="Sync" title="Sync" disabled={syncing.disabled} onclick={() => syncing.run()}>
+	<button type="button" class="plain" class:spinning={syncing.task === 'sync'} disabled={syncing.disabled} onclick={() => syncing.run()}>
 		<!-- Feather's refresh-cw -->
 		<svg viewBox="0 0 24 24" data-icon="refresh" aria-hidden="true">
 			<path d="M23 4v6h-6M1 20v-6h6" />
 			<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
 		</svg>
+		Sync now
 	</button>
 </footer>
 
 <style>
-	/* Below <main>, so it stays put while the page scrolls. The toast in +layout.svelte sits above its height. */
+	/* Below <main>, so it stays put while the page scrolls. The toast in +layout.svelte sits above its height. Indigo in
+	   both appearances and on every page, Settings too. */
 	footer {
 		box-sizing: border-box;
 		display: flex;
@@ -62,20 +61,45 @@
 		justify-content: space-between;
 		height: 2rem;
 		padding: 0 1rem;
-		border-top: 1px solid var(--ink);
-		background: var(--paper);
+		background: var(--status);
+		color: white;
+	}
+
+	/* Borderless, so it reads as part of the bar. Pale, and white on hover, icon and text alike, like the tabs. */
+	button {
+		display: inline-flex;
+		flex-shrink: 0;
+		gap: 0.5ch;
+		align-items: center;
+		color: var(--on-status);
+		white-space: nowrap;
+	}
+
+	button:where(:hover:not(:disabled)) {
+		background: none;
+		color: white;
+	}
+
+	/* Dimmed rather than the global grey, which all but vanishes on indigo */
+	button:disabled {
+		color: var(--on-status);
+		opacity: 0.6;
 	}
 
 	/* Cut off in a narrow window rather than pushing the button out */
 	span {
 		overflow: hidden;
-		color: var(--muted);
+		color: var(--on-status);
 		text-overflow: ellipsis;
 		white-space: nowrap;
 	}
 
 	/* Feather draws on a 24-unit grid, the other icons on 16, so this keeps the stroke as thick as theirs */
 	svg {
+		width: 1em;
+		height: 1em;
+		fill: none;
+		stroke: currentColor;
 		stroke-width: 2.25;
 	}
 
