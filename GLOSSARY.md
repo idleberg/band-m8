@@ -31,7 +31,7 @@ The one-page printout for an order, for the parcel or a buyer who asks: its sell
 _Avoid_: Invoice, bill, proof of purchase, packing slip, delivery note
 
 **Preview**:
-The receipt shown at paper size in the window before it's printed, light in either appearance, since the print dialog's thumbnail is too small to judge it. Opened with the order page's Receipt button, with the seller address picked there. Back returns to the order page; Print opens the print dialog with the receipt alone.
+The receipt shown at paper size in the window before it's printed, light in either appearance, since the print dialog's thumbnail is too small to judge it. Opened with the order page's Receipt button, with the seller address picked there, or for every ticked order at once with Print receipts in Orders, each receipt printing on a page of its own. Back returns to where it was opened; Print opens the print dialog with the receipts alone.
 _Avoid_: Print preview, proof
 
 **Sticker**:

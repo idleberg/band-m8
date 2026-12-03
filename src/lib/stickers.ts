@@ -16,7 +16,7 @@ export interface StickerTemplate {
 export const templates: StickerTemplate[] = [
 	{
 		id: 'avery-3660',
-		name: 'Avery Zweckform 3660',
+		name: 'Avery 3660 (DIN A4)',
 		page: { width: 210, height: 297 },
 		sticker: { width: 97, height: 67.7 },
 		columns: 2,

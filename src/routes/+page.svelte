@@ -111,23 +111,27 @@
 	const selected = new SvelteSet<string | number>();
 	const selectedRows = $derived(rows.filter((row) => selected.has(row.sale_item_id)));
 
+	/** The ticked ones still to ship: shipped ones stay tickable for stickers, but marking them again would overwrite
+	 * their shipment and notify the buyer twice. */
+	const unshippedRows = $derived(selectedRows.filter((row) => !row.ship_date));
+
 	/** The orders the shipment dialog is open for. */
 	let shipping = $state<ShippingOrder[] | null>(null);
 
 	/** Names an order item for its checkbox and the shipment dialog. */
 	const itemName = (row: OrderRow) => `${row.buyer_name}: ${row.item_name}`;
 
-	/** One sticker per ticked order, in the order the tables show them. */
-	function printStickers() {
+	/** Opens a sticker or receipt page with one per ticked order, in the order the tables show them. */
+	function printTicked(path: '/sticker' | '/receipts') {
 		const ticked = sections.flatMap((section) => section.rows).filter((row) => selected.has(row.sale_item_id));
 		const ids = new Set(ticked.map((row) => row.payment_id));
 
-		goto(`/sticker?ids=${[...ids].join(',')}`);
+		goto(`${path}?ids=${[...ids].join(',')}`);
 	}
 
-	/** One shipment per order, of its ticked order items. */
+	/** One shipment per order, of its ticked order items still to ship. */
 	function shipSelected() {
-		shipping = [...Map.groupBy(selectedRows, (row) => row.payment_id)].map(([paymentId, items]) => ({
+		shipping = [...Map.groupBy(unshippedRows, (row) => row.payment_id)].map(([paymentId, items]) => ({
 			paymentId,
 			saleItemIds: items.map((item) => item.sale_item_id),
 			name: `${items[0]?.buyer_name}: ${items.map((item) => item.item_name).join(', ')}`,
@@ -397,11 +401,12 @@
 		<div class="buttons">
 			{#if selectedRows.length > 0}
 				<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
-				<button type="button" onclick={(event) => {
+				<button type="button" disabled={unshippedRows.length === 0} title={unshippedRows.length === 0 ? 'Every selected order item is shipped' : undefined} onclick={(event) => {
 					event.currentTarget.focus();
 					shipSelected();
 				}}>Mark selected shipped</button>
-				<button type="button" onclick={printStickers}>Print stickers</button>
+				<button type="button" onclick={() => printTicked('/sticker')}>Print stickers</button>
+				<button type="button" onclick={() => printTicked('/receipts')}>Print receipts</button>
 			{/if}
 		</div>
 	</div>

@@ -86,9 +86,14 @@
 		margin-bottom: 1rem;
 	}
 
+	/* Several printed together, such as a batch of receipts, each on a page of its own */
 	@media print {
 		.controls {
 			display: none;
+		}
+
+		.printout:not(:first-of-type) {
+			break-before: page;
 		}
 	}
 
