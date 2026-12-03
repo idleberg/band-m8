@@ -22,6 +22,7 @@ import {
 	sync,
 } from './orders';
 import { Palette, type PaletteEntry } from './palette';
+import { importedTemplates, importTemplate } from './stickers';
 import { database } from './testing';
 
 /** An order item with only what the database looks at. */
@@ -56,8 +57,20 @@ const address = (label: string) => ({ label, name: '', address: '', footer: '' }
 const labels = async (db: ReturnType<typeof database>) =>
 	(await sellerAddresses(db)).map((saved) => (saved.is_default ? `${saved.label}*` : saved.label));
 
-/** A synced database with two shipments, one of them split, two learned abbreviations and two seller addresses, the
- * default not first by label. */
+/** A sticker template file, with only what it can't leave out. */
+const herma = {
+	version: 1,
+	id: 'herma-4508',
+	name: 'Herma 4508 (DIN A4)',
+	page: { width: 210, height: 297 },
+	sticker: { width: 70, height: 36 },
+	columns: 3,
+	rows: 8,
+	margin: { top: 4.5, left: 0 },
+};
+
+/** A synced database with two shipments, one of them split, two learned abbreviations, two seller addresses, the
+ * default not first by label, and an imported sticker template. */
 async function seeded() {
 	const db = database();
 	const call = bandcamp([item(1, 10), item(2, 10), item(3, 20)]);
@@ -84,6 +97,7 @@ async function seeded() {
 		footer: 'Thank you!',
 	});
 	await saveSellerAddress(db, address('Home'));
+	await importTemplate(db, JSON.stringify(herma));
 
 	return { db, call };
 }
@@ -144,7 +158,7 @@ describe('seller addresses', () => {
 });
 
 describe('export and import', () => {
-	it('restores the shipments, learned abbreviations and seller addresses into an empty database', async () => {
+	it('restores the shipments, learned abbreviations, seller addresses and sticker templates into an empty database', async () => {
 		const { db } = await seeded();
 		const exported = await exportAppOwned(db);
 		const empty = database();
@@ -152,8 +166,9 @@ describe('export and import', () => {
 		await importAppOwned(empty, JSON.stringify(exported));
 
 		expect(await exportAppOwned(empty)).toEqual(exported);
+		expect(await importedTemplates(empty)).toEqual(await importedTemplates(db));
 		expect(exported).toEqual({
-			version: 2,
+			version: 3,
 			shipments: [
 				{
 					payment_id: 10,
@@ -186,17 +201,59 @@ describe('export and import', () => {
 				},
 				{ ...address('Home'), is_default: false },
 			],
+			sticker_templates: [
+				{
+					id: 'herma-4508',
+					name: 'Herma 4508 (DIN A4)',
+					page: { width: 210, height: 297 },
+					sticker: { width: 70, height: 36 },
+					columns: 3,
+					rows: 8,
+					margin: { top: 4.5, left: 0 },
+					gap: { x: 0, y: 0 },
+					padding: 6,
+					offset: { x: 0, y: 0 },
+				},
+			],
 		});
 	});
 
 	it('imports an export from before seller addresses', async () => {
 		const { db } = await seeded();
-		const { seller_addresses: _, ...exported } = await exportAppOwned(db);
+		const { seller_addresses: _, sticker_templates: __, ...exported } = await exportAppOwned(db);
 		const empty = database();
 
 		await importAppOwned(empty, JSON.stringify({ ...exported, version: 1 }));
 
-		expect(await exportAppOwned(empty)).toEqual({ ...exported, version: 2, seller_addresses: [] });
+		expect(await exportAppOwned(empty)).toEqual({
+			...exported,
+			version: 3,
+			seller_addresses: [],
+			sticker_templates: [],
+		});
+	});
+
+	it('imports an export from before sticker templates', async () => {
+		const { db } = await seeded();
+		const { sticker_templates: _, ...exported } = await exportAppOwned(db);
+		const empty = database();
+
+		await importAppOwned(empty, JSON.stringify({ ...exported, version: 2 }));
+
+		expect(await exportAppOwned(empty)).toEqual({ ...exported, version: 3, sticker_templates: [] });
+	});
+
+	it('fills in the defaults of a sticker template left without them', async () => {
+		const { db } = await seeded();
+		const { version: _, ...template } = herma;
+		const empty = database();
+
+		await importAppOwned(
+			empty,
+			JSON.stringify({ ...(await exportAppOwned(db)), sticker_templates: [template] }),
+		);
+
+		expect(await importedTemplates(empty)).toEqual(await importedTemplates(db));
 	});
 
 	it('shows imported shipments with their order items, found by their tracking codes', async () => {
@@ -219,6 +276,7 @@ describe('export and import', () => {
 		await new Palette().learn(db, 'ann', entry('command:sync'));
 		await saveSellerAddress(db, { ...(home as SellerAddress), name: 'Band GmbH' });
 		await makeDefaultAddress(db, home?.id as number);
+		await importTemplate(db, JSON.stringify({ ...herma, name: 'Herma 4508 (calibrated)' }));
 		await importAppOwned(db, JSON.stringify(exported));
 
 		const after = await exportAppOwned(db);
@@ -229,6 +287,9 @@ describe('export and import', () => {
 			{ ...home, name: 'Band GmbH', is_default: true },
 			{ ...warehouse, is_default: false },
 		]);
+		expect(after.sticker_templates.map((template) => template.name)).toEqual([
+			'Herma 4508 (calibrated)',
+		]);
 	});
 
 	/** A valid export whose first shipment has `change` applied. */
@@ -238,7 +299,23 @@ describe('export and import', () => {
 	it.each<[string, (valid: AppOwned) => string]>([
 		['a file that is not JSON', () => 'version: 1'],
 		['something else', () => JSON.stringify({ orders: [] })],
-		['a later version', (valid) => JSON.stringify({ ...valid, version: 3 })],
+		['a later version', (valid) => JSON.stringify({ ...valid, version: 4 })],
+		[
+			'a sticker template whose stickers run off the page',
+			(valid) =>
+				JSON.stringify({
+					...valid,
+					sticker_templates: [{ ...valid.sticker_templates[0], rows: 9 }],
+				}),
+		],
+		[
+			"a sticker template with a built-in template's id",
+			(valid) =>
+				JSON.stringify({
+					...valid,
+					sticker_templates: [{ ...valid.sticker_templates[0], id: 'avery-3660' }],
+				}),
+		],
 		[
 			'a seller address without a label',
 			(valid) =>
@@ -276,10 +353,11 @@ describe('export and import', () => {
 			"This file isn't a Band M8 export",
 		);
 		expect(await exportAppOwned(empty)).toEqual({
-			version: 2,
+			version: 3,
 			shipments: [],
 			learned_abbreviations: [],
 			seller_addresses: [],
+			sticker_templates: [],
 		});
 	});
 });

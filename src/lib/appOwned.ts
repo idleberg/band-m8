@@ -1,5 +1,6 @@
 import { type Db, rebuildSearch, type Shipment, webLink } from './orders';
 import { commands } from './palette';
+import { importedTemplates, parseImportableTemplate, type StickerTemplate } from './stickers';
 
 /** A shipment as exported, with the order items it covers. */
 export type ExportedShipment = Shipment & { payment_id: number; sale_item_ids: number[] };
@@ -27,10 +28,12 @@ export type ExportedSellerAddress = Omit<SellerAddress, 'id' | 'logo'>;
 
 /** Everything only Band M8 holds (ADR 0003), as Settings exports it. */
 export interface AppOwned {
-	version: 2;
+	version: 3;
 	shipments: ExportedShipment[];
 	learned_abbreviations: LearnedAbbreviation[];
 	seller_addresses: ExportedSellerAddress[];
+	/** The sticker templates imported in Settings, each as its file reads, without the version. */
+	sticker_templates: StickerTemplate[];
 }
 
 /** The seller addresses, the default first, then by label. */
@@ -129,10 +132,11 @@ export async function exportAppOwned(db: Db): Promise<AppOwned> {
 	);
 
 	return {
-		version: 2,
+		version: 3,
 		shipments: (await listShipments(db)).map(({ id: _, ...shipment }) => shipment),
 		learned_abbreviations: learned,
 		seller_addresses: (await sellerAddresses(db)).map(({ id: _, logo: __, ...address }) => address),
+		sticker_templates: await importedTemplates(db),
 	};
 }
 
@@ -178,10 +182,26 @@ const isSellerAddress = (value: unknown) => {
 	);
 };
 
-/** An export as read for import. Version 1 came before seller addresses. */
-type Imported = Omit<AppOwned, 'version' | 'seller_addresses'> & {
-	version: 1 | 2;
+/** Reads a sticker template as an export holds it, as its file would be read. Throws for one
+ * `parseImportableTemplate` refuses. */
+const readExportedTemplate = (value: unknown) =>
+	parseImportableTemplate(JSON.stringify({ ...(value as object), version: 1 }));
+
+const isStickerTemplate = (value: unknown) => {
+	try {
+		readExportedTemplate(value);
+
+		return true;
+	} catch {
+		return false;
+	}
+};
+
+/** An export as read for import. Version 1 came before seller addresses, version 2 before sticker templates. */
+type Imported = Omit<AppOwned, 'version' | 'seller_addresses' | 'sticker_templates'> & {
+	version: 1 | 2 | 3;
 	seller_addresses?: ExportedSellerAddress[];
+	sticker_templates?: unknown[];
 };
 
 /** Whether a file read for import is an export this version can read. */
@@ -191,10 +211,13 @@ function isAppOwned(data: unknown): data is Imported {
 		shipments,
 		learned_abbreviations,
 		seller_addresses: addresses = [],
+		sticker_templates: stickerTemplates = [],
 	} = (data ?? {}) as Partial<Record<keyof AppOwned, unknown>>;
 
 	return (
-		(version === 1 || version === 2) &&
+		(version === 1 || version === 2 || version === 3) &&
+		Array.isArray(stickerTemplates) &&
+		stickerTemplates.every(isStickerTemplate) &&
 		Array.isArray(shipments) &&
 		shipments.every(isShipment) &&
 		Array.isArray(learned_abbreviations) &&
@@ -262,8 +285,8 @@ const same = ({
 
 /** Adds an export's app-owned data to what's there, so importing the same file twice changes nothing. A learned
  * abbreviation already there keeps its entry, since it was learned later than an export of a backup, and a seller
- * address already there by its label is kept the same way, along with the default. A file that isn't a readable export
- * is refused whole. */
+ * address already there by its label is kept the same way, along with the default, as is a sticker template already
+ * there by its id. A file that isn't a readable export is refused whole. */
 export async function importAppOwned(db: Db, file: string) {
 	let data: unknown;
 
@@ -322,6 +345,15 @@ export async function importAppOwned(db: Db, file: string) {
 		[JSON.stringify(addresses)],
 	);
 	await keepDefault(db, addresses.find((address) => address.is_default)?.label.trim());
+
+	// Read again, so one left without its defaults gets them, as from its file
+	const stickerTemplates = (data.sticker_templates ?? []).map(readExportedTemplate);
+
+	await db.execute(
+		`INSERT INTO sticker_templates (id, template) SELECT value ->> 'id', value FROM json_each(?) WHERE true
+		ON CONFLICT (id) DO NOTHING`,
+		[JSON.stringify(stickerTemplates)],
+	);
 
 	await rebuildSearch(db);
 }

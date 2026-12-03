@@ -181,14 +181,21 @@ export async function importedTemplates(db: Db): Promise<StickerTemplate[]> {
 	return rows.map((row) => JSON.parse(row.template) as StickerTemplate);
 }
 
-/** Imports a template file from Settings, refused as `parseTemplate` refuses it, or when it takes a built-in
- * template's id. One with an imported template's id replaces it, so a changed file is imported again. */
-export async function importTemplate(db: Db, text: string) {
+/** Reads a template file to import, refused as `parseTemplate` refuses it, or when it takes a built-in template's id. */
+export function parseImportableTemplate(text: string) {
 	const template = parseTemplate(text);
 
 	if (templates.some((builtIn) => builtIn.id === template.id)) {
 		throw new Error(`“${template.id}” is the id of a built-in template, so “id” needs another`);
 	}
+
+	return template;
+}
+
+/** Imports a template file from Settings, refused as `parseImportableTemplate` refuses it. One with an imported
+ * template's id replaces it, so a changed file is imported again. */
+export async function importTemplate(db: Db, text: string) {
+	const template = parseImportableTemplate(text);
 
 	await db.execute('INSERT OR REPLACE INTO sticker_templates (id, template) VALUES (?, ?)', [
 		template.id,
