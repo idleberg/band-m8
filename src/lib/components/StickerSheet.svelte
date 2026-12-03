@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { SellerAddress } from '#lib/appOwned';
-	import { paginate, type StickerTemplate, slotPosition } from '#lib/stickers';
+	import { defaultPadding, paginate, type StickerTemplate, slotPosition } from '#lib/stickers';
 
 	/** Sheets of address stickers, one slot each from the first on, with the buyer's address and the seller address, small,
 	 * above it. The URL of the seller address's logo, if it has one, goes beside it. */
@@ -46,7 +46,7 @@
 					style:top="{position.top}mm"
 					style:width="{template.sticker.width}mm"
 					style:height="{template.sticker.height}mm"
-					style:padding="{template.padding ?? 6}mm"
+					style:padding="{template.padding ?? defaultPadding}mm"
 				>
 					<!-- The band's name stands in for an empty one -->
 					{#if returnAddress}

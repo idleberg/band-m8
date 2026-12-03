@@ -39,8 +39,12 @@ One label printed with an order's ship-to address, to stick on the parcel. One p
 _Avoid_: Label, address label
 
 **Sticker sheet**:
-The page of blank adhesive stickers, such as Avery Zweckform 3660, that stickers are printed onto. A template sets its size, grid and margins. Printing can start at a chosen slot, to reuse a partly used sheet.
+The page of blank adhesive stickers, such as Avery Zweckform 3660, that stickers are printed onto. Its sticker template sets its size, grid and margins. Printing can start at a chosen slot, to reuse a partly used sheet.
 _Avoid_: Label sheet
+
+**Sticker template**:
+The measurements of one kind of sticker sheet, in millimetres: its page and sticker size, its columns and rows, its margins, and the gaps, padding and offset that are optional. Built in, such as Avery 3660, or written by anyone as a JSON file to the specification in `docs/sticker-template.md`.
+_Avoid_: Label template, layout, preset, format
 
 **Shipment**:
 App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.

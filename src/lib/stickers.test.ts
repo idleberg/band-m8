@@ -1,5 +1,20 @@
+import { toJsonSchema } from '@valibot/to-json-schema';
 import { describe, expect, it } from 'vitest';
-import { paginate, slotPosition, templates } from './stickers';
+import specification from '../../docs/sticker-template.md?raw';
+import { paginate, parseTemplate, slotPosition, templateFile, templates } from './stickers';
+
+const exampleBlock = /```json\n(?<example>[\s\S]*?)```/u;
+
+const file = {
+	version: 1,
+	id: 'herma-4508',
+	name: 'Herma 4508 (DIN A4)',
+	page: { width: 210, height: 297 },
+	sticker: { width: 70, height: 36 },
+	columns: 3,
+	rows: 8,
+	margin: { top: 4.5, left: 0 },
+};
 
 describe('sticker templates', () => {
 	it.each(templates)('$name: every slot sits inside the page', (template) => {
@@ -46,6 +61,92 @@ describe('sticker templates', () => {
 		expect(slotPosition(shifted, 0)).toEqual({ left: 9.5, top: 11.1 });
 		expect(slotPosition(shifted, 7).left).toBe(106.5);
 		expect(slotPosition(shifted, 7).top).toBeCloseTo(214.2);
+	});
+
+	it('parseTemplate: a file without gap, padding or offset gets 0, 6 and 0', () => {
+		const { version: _, ...template } = file;
+
+		expect(parseTemplate(JSON.stringify(file))).toEqual({
+			...template,
+			gap: { x: 0, y: 0 },
+			padding: 6,
+			offset: { x: 0, y: 0 },
+		});
+	});
+
+	it('parseTemplate: a gap or offset with one axis gets 0 for the other', () => {
+		const template = parseTemplate(JSON.stringify({ ...file, gap: { y: 0.5 }, offset: { y: -1 } }));
+
+		expect(template.gap).toEqual({ x: 0, y: 0.5 });
+		expect(template.offset).toEqual({ x: 0, y: -1 });
+	});
+
+	it.each([
+		['a missing field', { rows: undefined }, '“rows” is missing'],
+		['a missing size', { page: { width: 210 } }, '“page.height” is missing'],
+		['a size of 0', { sticker: { width: 0, height: 36 } }, '“sticker.width” must be more than 0'],
+		['a negative size', { page: { width: 210, height: -1 } }, '“page.height” must be more than 0'],
+		['a fractional grid', { columns: 2.5 }, '“columns” must be a whole number'],
+		['an empty grid', { rows: 0 }, '“rows” must be 1 or more'],
+		['a negative margin', { margin: { top: -1, left: 0 } }, "“margin.top” can't be less than 0"],
+		[
+			'a size as text',
+			{ sticker: { width: '70', height: 36 } },
+			'“sticker.width” must be a number',
+		],
+		['an object as a number', { page: 210 }, '“page” must be an object'],
+		['an unknown field', { paddng: 6 }, "“paddng” isn't a field of a sticker template"],
+		['another version', { version: 2 }, '“version” must be 1'],
+		[
+			'an id with capitals',
+			{ id: 'Herma' },
+			'“id” may only hold lowercase letters, digits and hyphens',
+		],
+		[
+			'stickers wider than the page',
+			{ columns: 4 },
+			"“columns”: 4 stickers across reach 280 mm, past the page's width (“page.width”) of 210 mm",
+		],
+		[
+			'stickers taller than the page',
+			{ rows: 9 },
+			"“rows”: 9 stickers down reach 328.5 mm, past the page's height (“page.height”) of 297 mm",
+		],
+		[
+			'an offset off the page',
+			{ offset: { x: 0, y: -5 } },
+			'“offset.y” moves the stickers past the top edge of the page',
+		],
+	])('parseTemplate: refuses %s', (_, change, message) => {
+		expect(() => parseTemplate(JSON.stringify({ ...file, ...change }))).toThrow(message);
+	});
+
+	it('parseTemplate: refuses a file that is not JSON, or not an object', () => {
+		expect(() => parseTemplate('{')).toThrow("This file isn't JSON");
+		expect(() => parseTemplate('42')).toThrow("This file doesn't hold a sticker template");
+	});
+
+	it('parseTemplate: stickers that fill the page exactly fit', () => {
+		expect(() =>
+			parseTemplate(
+				JSON.stringify({
+					...file,
+					margin: { top: 0, left: 0 },
+					sticker: { width: 70, height: 37.125 },
+				}),
+			),
+		).not.toThrow();
+	});
+
+	it("the specification's example passes both the JSON Schema and parseTemplate", async () => {
+		const schema = toJsonSchema(templateFile, { target: 'draft-2020-12', typeMode: 'input' });
+		const example = specification.match(exampleBlock)?.groups?.example ?? '';
+
+		// Run `vitest -u` to rewrite the schema file after changing `templateFile`.
+		await expect(`${JSON.stringify(schema, null, '\t')}\n`).toMatchFileSnapshot(
+			'../../docs/sticker-template.schema.json',
+		);
+		expect(parseTemplate(example)).toMatchObject({ id: 'a4-21-up', columns: 3, rows: 7 });
 	});
 
 	it('paginate: nine stickers fill one sheet of eight, then start another', () => {
