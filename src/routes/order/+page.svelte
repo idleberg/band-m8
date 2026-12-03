@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-	import { type SellerAddress, sellerAddresses } from '#lib/appOwned';
 	import Receipt from '#lib/components/Receipt.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
@@ -9,6 +8,8 @@
 	import { formatDate, formatMoney, formatNumber, mapHref, telHref } from '#lib/format';
 	import { mapService } from '#lib/mapService.svelte';
 	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
+	import { print } from '#lib/print';
+	import { senderPicker } from '#lib/sender.svelte';
 	import { syncing } from '#lib/syncing.svelte';
 	import { page } from '$app/state';
 
@@ -56,40 +57,10 @@
 	/** Without the recipient's name, so the map service only learns where, not who. */
 	const shipToPlace = $derived(physical[0] && shippingAddress(physical[0], false));
 
-	let addresses = $state<SellerAddress[]>([]);
-
-	$effect(() => {
-		// biome-ignore lint/suspicious/noUnusedExpressions: read so an import's addresses show
-		syncing.version;
-
-		sellerAddresses(db)
-			.then((loaded) => {
-				addresses = loaded;
-			})
-			.catch(errors.report);
-	});
-
-	/** The seller address last picked for each band's orders, by band ID, kept in storage like the font. */
-	let picks = $state<Record<number, number>>(JSON.parse(localStorage.getItem('seller-addresses') ?? '{}'));
-
-	/** The band's last pick, or the default, which stands in for a pick since deleted too. */
-	const sender = $derived(
-		addresses.find((address) => first && address.id === picks[first.band_id]) ?? addresses[0],
-	);
-
-	function pick(bandId: number, id: number) {
-		picks[bandId] = id;
-		localStorage.setItem('seller-addresses', JSON.stringify(picks));
-	}
+	const from = senderPicker(() => first?.band_id);
 
 	/** The order whose receipt is previewed, so another order the palette opens shows its page, not the preview. */
 	let previewing = $state<number>();
-
-	/** Shows the receipt in the print dialog. */
-	async function print() {
-		// On macOS Tauri swaps window.print() for a command that returns a promise; Windows' WebView2 prints itself
-		await Promise.resolve(window.print());
-	}
 
 	/** The orders the shipment dialog is open for. */
 	let shipping = $state<ShippingOrder[] | null>(null);
@@ -134,7 +105,7 @@
 
 {#snippet actions(row: OrderRow)}
 	<!-- With one physical order item, the order is the item -->
-	{#if !row.digital && physical.length > 1}
+	{#if !row.digital && !row.ship_date && physical.length > 1}
 		<button type="button" onclick={(event) => {
 			ship(event, [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: `${row.buyer_name}: ${row.item_name}` }]);
 		}}>Mark shipped</button>
@@ -142,9 +113,9 @@
 {/snippet}
 
 {#snippet controls()}
-	{#if sender}
-		<select aria-label="From/Return to" value={sender.id} onchange={(event) => pick(first.band_id, Number(event.currentTarget.value))}>
-			{#each addresses as address (address.id)}
+	{#if from.sender}
+		<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
+			{#each from.addresses as address (address.id)}
 				<option value={address.id}>{address.label}</option>
 			{/each}
 		</select>
@@ -164,7 +135,7 @@
 			<button type="button" class="primary" onclick={() => print().catch(errors.report)}>Print</button>
 		</div>
 	</div>
-	<Receipt {order} {sender} logo={sender?.logo ? convertFileSrc(sender.logo) : undefined} {controls} />
+	<Receipt {order} sender={from.sender} logo={from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined} {controls} />
 {:else}
 	<div class="buttons bar">
 		<button type="button" onclick={() => history.back()}>Back</button>
@@ -177,7 +148,7 @@
 					document.querySelector('main')?.scrollTo(0, 0);
 				}}>Receipt</button>
 			{/if}
-			{#if first && physical.length > 0}
+			{#if first && physical.some((row) => !row.ship_date)}
 				<button type="button" class="primary" onclick={(event) => {
 					ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
 				}}>Mark order shipped</button>

@@ -21,8 +21,8 @@
 	/** The built app launches at tauri://localhost, a custom scheme, whose URL has an empty path rather than "/" */
 	const pathname = $derived(page.url.pathname || '/');
 
-	/** The tab marked current: an order belongs to Orders, so its page keeps that tab underlined. */
-	const tab = $derived(pathname === '/order' ? '/' : pathname);
+	/** The tab marked current: an order, or its stickers, belong to Orders, so their pages keep that tab underlined. */
+	const tab = $derived(pathname === '/order' || pathname === '/sticker' ? '/' : pathname);
 
 	/** The first launch: nothing connected and nothing ever synced, so the tabs and status bar have nothing to show. */
 	const welcome = $derived(!(session.connected || syncing.lastCheck));

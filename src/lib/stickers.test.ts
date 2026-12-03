@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { slotPosition, templates } from './stickers';
+
+describe('sticker templates', () => {
+	it.each(templates)('$name: every slot sits inside the page', (template) => {
+		for (const slot of Array.from({ length: template.columns * template.rows }, (_, i) => i)) {
+			const { left, top } = slotPosition(template, slot);
+
+			expect(left).toBeGreaterThanOrEqual(0);
+			expect(top).toBeGreaterThanOrEqual(0);
+			expect(left + template.sticker.width).toBeLessThanOrEqual(template.page.width);
+			expect(top + template.sticker.height).toBeLessThanOrEqual(template.page.height);
+		}
+	});
+
+	it('Avery Zweckform 3660: 8 stickers of 97 × 67.7 mm on A4, in 2 columns', () => {
+		const [avery] = templates;
+
+		expect(avery).toMatchObject({
+			page: { width: 210, height: 297 },
+			sticker: { width: 97, height: 67.7 },
+			columns: 2,
+		});
+		expect((avery?.columns ?? 0) * (avery?.rows ?? 0)).toBe(8);
+		expect(slotPosition(avery as (typeof templates)[number], 0)).toEqual({ left: 8, top: 13.1 });
+		expect(slotPosition(avery as (typeof templates)[number], 1).left).toBe(105);
+	});
+});

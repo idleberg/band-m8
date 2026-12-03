@@ -436,12 +436,13 @@
 {#snippet actions(row: OrderRow)}
 	<!-- A digital sale has nothing to ship, so nothing here can send it to Bandcamp as shipped -->
 	<Flyout>
-		{#if !row.digital}
+		<!-- A shipped item of a multi-item order may still have unshipped siblings, which the order covers -->
+		{#if !row.digital && !(row.ship_date && row.physical_items === 1)}
 			<button type="button" role="menuitem" onclick={() => {
 				shipping = [{ paymentId: row.payment_id, name: `${row.buyer_name}'s order` }];
 			}}>Mark order shipped</button>
 			<!-- With one order item, the order is the item -->
-			{#if row.physical_items > 1}
+			{#if row.physical_items > 1 && !row.ship_date}
 				<button type="button" role="menuitem" onclick={() => {
 					shipping = [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: itemName(row) }];
 				}}>Mark item shipped</button>
@@ -450,6 +451,7 @@
 		<button type="button" role="menuitem" onclick={() => copy(row.buyer_email, 'Buyer email')}>Copy buyer email</button>
 		{#if !row.digital}
 			<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}>Copy address</button>
+			<button type="button" role="menuitem" onclick={() => goto(`/sticker?id=${row.payment_id}`)}>Print sticker</button>
 		{/if}
 	</Flyout>
 {/snippet}
