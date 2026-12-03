@@ -564,10 +564,18 @@
 		flex: 1 1 24ch;
 	}
 
+	/* The buttons on the right, on a line of their own when the count leaves them too little room */
 	.count {
 		display: flex;
-		gap: 2ch;
+		flex-wrap: wrap;
+		gap: 0.5rem 2ch;
 		align-items: baseline;
+	}
+
+	.count .buttons {
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		margin-left: auto;
 	}
 
 	.count p {

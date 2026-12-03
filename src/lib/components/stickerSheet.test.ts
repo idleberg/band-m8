@@ -40,6 +40,16 @@ describe('sticker sheet', () => {
 		);
 	});
 
+	it('leaves out the seller and the logo without the return address', () => {
+		const { body } = render(StickerSheet, {
+			props: { ...props, sender, logo: 'asset://logo.png', returnAddress: false },
+		});
+
+		expect(body).toContain('Ada Lovelace');
+		expect(body).not.toContain('Engine Records Ltd');
+		expect(body).not.toContain('<img');
+	});
+
 	it('puts nine stickers on two sheets, the ninth alone on the second', () => {
 		const stickers = Array.from({ length: 9 }, (_, i) => ({ ...sticker, address: `Buyer ${i}` }));
 		const { body } = render(StickerSheet, { props: { template, stickers } });

@@ -10,6 +10,7 @@
 		sender,
 		logo,
 		start = 0,
+		returnAddress = true,
 	}: {
 		template: StickerTemplate;
 		stickers: { address: string; band: string }[];
@@ -17,8 +18,15 @@
 		logo?: string;
 		/** The slot of the first sticker, counting from 0. */
 		start?: number;
+		/** Whether the seller address, and its logo, go above the buyer's. */
+		returnAddress?: boolean;
 	} = $props();
 </script>
+
+<!-- Unnamed and only while a sheet is shown, so the receipt keeps its own margin. WebKit (macOS) dropped the sheet with a named page. -->
+<svelte:head>
+	{@html `<style>@media print{@page{size:${template.page.width}mm ${template.page.height}mm;margin:0}}</style>`}
+</svelte:head>
 
 <!-- On screen as sheets of paper, and alone when printed -->
 {#each paginate(template, stickers, start) as sheet, index (index)}
@@ -27,6 +35,7 @@
 		aria-label="Sticker sheet"
 		style:width="{template.page.width}mm"
 		style:height="{template.page.height}mm"
+		style:--print-height="{slotPosition(template, template.columns * template.rows - 1).top + template.sticker.height}mm"
 	>
 		{#each sheet as sticker, slot (slot)}
 			{#if sticker}
@@ -39,12 +48,14 @@
 					style:height="{template.sticker.height}mm"
 				>
 					<!-- The band's name stands in for an empty one -->
-					<div class="from">
-						<address><strong>{sender?.name || sticker.band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
-						{#if logo}
-							<img src={logo} alt="" />
-						{/if}
-					</div>
+					{#if returnAddress}
+						<div class="from">
+							<address><strong>{sender?.name || sticker.band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+							{#if logo}
+								<img src={logo} alt="" />
+							{/if}
+						</div>
+					{/if}
 					<address class="to">{sticker.address}</address>
 				</div>
 			{/if}
@@ -57,10 +68,8 @@
 	.sheet {
 		position: relative;
 		box-sizing: border-box;
-		overflow: hidden;
 		color-scheme: light;
 		color: black;
-		page: sticker;
 		break-after: page;
 	}
 
@@ -78,11 +87,6 @@
 
 	/* Nothing but the sheet, at its real size: no page margin, so the sticker lands on its label */
 	@media print {
-		@page sticker {
-			size: 210mm 297mm;
-			margin: 0;
-		}
-
 		/* biome-ignore-start lint/complexity/noImportantStyles: outranks [data-theme] and the layout's scoped rules */
 		:global(:root) {
 			color-scheme: light !important;
@@ -90,6 +94,11 @@
 
 		:global(body *:not(:has(.sheet), .sheet, .sheet *)) {
 			display: none !important;
+		}
+
+		/* Down to the last row's bottom edge: the full 297mm overflows the printer's printable area onto an empty page */
+		.sheet {
+			height: var(--print-height) !important;
 		}
 
 		:global(body) {

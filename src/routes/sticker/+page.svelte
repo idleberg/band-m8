@@ -46,6 +46,15 @@
 
 	const template = $derived(templates.find((t) => t.id === templateId) ?? templates[0]);
 
+	/** Stored as `sticker-return-address` and `sticker-logo`: whether the last print had them. Both default to on. */
+	let returnAddress = $state(localStorage.getItem('sticker-return-address') !== 'false');
+	let showLogo = $state(localStorage.getItem('sticker-logo') !== 'false');
+
+	$effect(() => {
+		localStorage.setItem('sticker-return-address', String(returnAddress));
+		localStorage.setItem('sticker-logo', String(showLogo));
+	});
+
 	/** The slot to start at, counting from 0. */
 	let start = $state(0);
 </script>
@@ -74,6 +83,10 @@
 		{:else}
 			<a href="/settings">Add a seller address</a>
 		{/if}
+		<label><input type="checkbox" bind:checked={returnAddress} /> Return address</label>
+		{#if from.sender?.logo}
+			<label><input type="checkbox" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
+		{/if}
 		<button type="button" class="primary" disabled={!(physicals.length > 0 && template)} onclick={() => print().catch(errors.report)}>Print</button>
 	</div>
 </div>
@@ -87,7 +100,7 @@
 		{start}
 		stickers={physicals.map((row) => ({ address: shippingAddress(row), band: row.band }))}
 		sender={from.sender}
-		logo={from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
+		logo={showLogo && from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
 	/>
 {:else if orders}
 	<p>This order has nothing to ship.</p>

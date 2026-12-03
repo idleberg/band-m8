@@ -34,6 +34,14 @@ _Avoid_: Invoice, bill, proof of purchase, packing slip, delivery note
 The receipt shown at paper size in the window before it's printed, light in either appearance, since the print dialog's thumbnail is too small to judge it. Opened with the order page's Receipt button, with the seller address picked there. Back returns to the order page; Print opens the print dialog with the receipt alone.
 _Avoid_: Print preview, proof
 
+**Sticker**:
+One label printed with an order's ship-to address, to stick on the parcel. One per order, however many order items it has.
+_Avoid_: Label, address label
+
+**Sticker sheet**:
+The page of blank adhesive stickers, such as Avery Zweckform 3660, that stickers are printed onto. A template sets its size, grid and margins. Printing can start at a chosen slot, to reuse a partly used sheet.
+_Avoid_: Label sheet
+
 **Shipment**:
 App-owned record of a parcel sent for one or more order items of an order: carrier, tracking code, tracking URL and ship date. An order item shipped directly on bandcamp.com is shipped but has no shipment.
 _Avoid_: Tracking, delivery, parcel

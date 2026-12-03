@@ -6,7 +6,7 @@
 
 **Status:** ready-for-human
 
-- [ ] The PDF overlay matches Avery's template
-- [ ] A test print on a real sheet puts every address inside its label
+- [x] The PDF overlay matches Avery's template
+- [x] A test print on a real sheet puts every address inside its label
 - [ ] The corrections are in the template, with the printer and measured offsets noted
-- [ ] The glossary defines **Sticker** and **Sticker sheet**
+- [x] The glossary defines **Sticker** and **Sticker sheet**
