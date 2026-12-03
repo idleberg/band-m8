@@ -26,6 +26,19 @@ describe('sticker templates', () => {
 		expect(slotPosition(avery as (typeof templates)[number], 1).left).toBe(105);
 	});
 
+	it('Avery Zweckform 4782: listed after 3660, 8 stickers of 97 × 67.7 mm on A4, in 2 columns', () => {
+		expect(templates[1]).toMatchObject({
+			id: 'avery-4782',
+			name: 'Avery 4782 (DIN A4)',
+			page: { width: 210, height: 297 },
+			sticker: { width: 97, height: 67.7 },
+			columns: 2,
+			rows: 4,
+			margin: { top: 13.1, left: 8 },
+			gap: { x: 0, y: 0 },
+		});
+	});
+
 	it('slotPosition: an offset moves every slot by the same x and y', () => {
 		const [avery] = templates as [(typeof templates)[number]];
 		const shifted = { ...avery, offset: { x: 1.5, y: -2 } };

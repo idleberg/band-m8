@@ -28,6 +28,17 @@ export const templates: StickerTemplate[] = [
 		margin: { top: 13.1, left: 8 },
 		gap: { x: 0, y: 0 },
 	},
+	{
+		// Labelnation lists the same die-cut as 3660 (top 12.98 mm); 13.1 centres it on A4, like 3660.
+		id: 'avery-4782',
+		name: 'Avery 4782 (DIN A4)',
+		page: { width: 210, height: 297 },
+		sticker: { width: 97, height: 67.7 },
+		columns: 2,
+		rows: 4,
+		margin: { top: 13.1, left: 8 },
+		gap: { x: 0, y: 0 },
+	},
 ];
 
 /** Where a sticker's top left corner sits on the page, counting slots left to right, then down. */
