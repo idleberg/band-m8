@@ -16,6 +16,7 @@ import {
 	string,
 	title,
 } from 'valibot';
+import type { Db } from './orders';
 
 /** A sheet of address stickers: its page, the stickers' size, and where they sit on it. All in millimetres. */
 export interface StickerTemplate {
@@ -169,6 +170,35 @@ export function parseTemplate(text: string): StickerTemplate {
 	}
 
 	return template;
+}
+
+/** The templates imported in Settings, by name. */
+export async function importedTemplates(db: Db): Promise<StickerTemplate[]> {
+	const rows = await db.select<{ template: string }[]>(
+		"SELECT template FROM sticker_templates ORDER BY template ->> 'name', id",
+	);
+
+	return rows.map((row) => JSON.parse(row.template) as StickerTemplate);
+}
+
+/** Imports a template file from Settings, refused as `parseTemplate` refuses it, or when it takes a built-in
+ * template's id. One with an imported template's id replaces it, so a changed file is imported again. */
+export async function importTemplate(db: Db, text: string) {
+	const template = parseTemplate(text);
+
+	if (templates.some((builtIn) => builtIn.id === template.id)) {
+		throw new Error(`“${template.id}” is the id of a built-in template, so “id” needs another`);
+	}
+
+	await db.execute('INSERT OR REPLACE INTO sticker_templates (id, template) VALUES (?, ?)', [
+		template.id,
+		JSON.stringify(template),
+	]);
+}
+
+/** Deletes an imported template from Settings. A sticker preview set to it falls back to the first template. */
+export async function deleteTemplate(db: Db, id: string) {
+	await db.execute('DELETE FROM sticker_templates WHERE id = ?', [id]);
 }
 
 function mm(value: number) {

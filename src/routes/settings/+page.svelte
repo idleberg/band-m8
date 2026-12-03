@@ -20,6 +20,7 @@
 	import { network } from '#lib/network.svelte';
 	import { checkIntervals } from '#lib/orders';
 	import { fixtures, session } from '#lib/session';
+	import { deleteTemplate, importedTemplates, importTemplate, type StickerTemplate } from '#lib/stickers';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
 	import { updates } from '#lib/updates.svelte';
@@ -89,19 +90,22 @@
 		}
 	}
 
-	/** The listed orphans and the seller addresses, loaded again whenever the database changed. */
+	/** The listed orphans, the seller addresses and the imported sticker templates, loaded again whenever the database
+	 * changed. */
 	let found = $state<Awaited<ReturnType<typeof orphans>>>({ shipments: [], learnedAbbreviations: [] });
 	const orphanCount = $derived(found.shipments.length + found.learnedAbbreviations.length);
 	let addresses = $state<SellerAddress[]>([]);
+	let stickerTemplates = $state<StickerTemplate[]>([]);
 
 	$effect(() => {
 		// biome-ignore lint/suspicious/noUnusedExpressions: read so the list reloads after each sync, import or deletion
 		syncing.version;
 
-		Promise.all([orphans(db), sellerAddresses(db)])
-			.then(([loaded, saved]) => {
+		Promise.all([orphans(db), sellerAddresses(db), importedTemplates(db)])
+			.then(([loaded, saved, imported]) => {
 				found = loaded;
 				addresses = saved;
+				stickerTemplates = imported;
 			})
 			.catch(errors.report);
 	});
@@ -131,6 +135,41 @@
 				if (address.logo) {
 					await invoke('delete_logo', { path: address.logo });
 				}
+			});
+		}
+	}
+
+	let templatePicker: HTMLInputElement;
+
+	/** Imports the picked template file, or shows why it was refused, then lists the templates as saved. */
+	async function importStickerTemplate() {
+		const [file] = templatePicker.files ?? [];
+
+		// Cleared, so picking the same file again, once fixed, still counts as a change
+		templatePicker.value = '';
+
+		if (!file) {
+			return;
+		}
+
+		await run(async () => {
+			await importTemplate(db, await file.text());
+			stickerTemplates = await importedTemplates(db);
+			toast.show('Imported');
+		});
+	}
+
+	async function deleteStickerTemplate(template: StickerTemplate) {
+		const confirmed = await confirm({
+			title: 'Delete template',
+			message: `Delete the sticker template “${template.name}”?`,
+			action: 'Delete',
+		});
+
+		if (confirmed) {
+			await run(async () => {
+				await deleteTemplate(db, template.id);
+				stickerTemplates = await importedTemplates(db);
 			});
 		}
 	}
@@ -295,7 +334,7 @@
 						editing = 'new';
 					}}>Add address</button>
 				<span class="muted">who receipts are from, picked on the order page</span>
-				<ul class="address-list">
+				<ul class="item-list">
 					{#each addresses as address (address.id)}
 						<li>
 							<span class="label">{address.label}</span>
@@ -307,6 +346,28 @@
 										editing = address;
 									}}>Edit</button>
 								<button type="button" class="destructive" disabled={busy} aria-label="Delete {address.label}" onclick={() => deleteAddress(address)}>Delete</button>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			</dd>
+		</dl>
+	</section>
+	<section>
+		<h2>Sticker templates</h2>
+		<dl>
+			<dt>Templates</dt>
+			<dd>
+				<button type="button" disabled={busy} onclick={() => templatePicker.click()}>Import…</button>
+				<input type="file" accept=".json,application/json" hidden bind:this={templatePicker} onchange={importStickerTemplate} />
+				<span class="muted">sticker sheets of your own, as JSON files written to the <a href="https://github.com/idleberg/band-m8/blob/main/docs/sticker-template.md" target="_blank" rel="noreferrer">specification</a>, listed after the built-in ones</span>
+				<ul class="item-list">
+					{#each stickerTemplates as template (template.id)}
+						<li>
+							<span class="label">{template.name}</span>
+							<span class="muted">{template.id}</span>
+							<div class="buttons">
+								<button type="button" class="destructive" disabled={busy} aria-label="Delete {template.name}" onclick={() => deleteStickerTemplate(template)}>Delete</button>
 							</div>
 						</li>
 					{/each}
@@ -438,13 +499,13 @@
 		align-items: baseline;
 	}
 
-	/* A line of its own below the button, one address per row; a long label wraps instead of pushing the buttons out */
-	.address-list {
+	/* A line of its own below the button, one address or template per row; a long label wraps instead of pushing the buttons out */
+	.item-list {
 		flex-basis: 100%;
 	}
 
 	/* The width goes on the rows: a max-width on the list would shrink its basis, and it would fit beside the button */
-	.address-list li {
+	.item-list li {
 		display: flex;
 		max-width: 60ch;
 		gap: 2ch;
@@ -456,7 +517,7 @@
 		overflow-wrap: anywhere;
 	}
 
-	.address-list .buttons {
+	.item-list .buttons {
 		margin-left: auto;
 	}
 

@@ -213,6 +213,12 @@ fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0007_seller_address_logo.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 8,
+            description: "sticker templates",
+            sql: include_str!("../migrations/0008_sticker_templates.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

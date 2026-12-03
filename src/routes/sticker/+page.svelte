@@ -6,11 +6,12 @@
 	import { loadOrder, type Order, shippingAddress } from '#lib/orders';
 	import { print } from '#lib/print';
 	import { senderPicker } from '#lib/sender.svelte';
-	import { templates } from '#lib/stickers';
+	import { importedTemplates, type StickerTemplate, templates } from '#lib/stickers';
 	import { syncing } from '#lib/syncing.svelte';
 	import { page } from '$app/state';
 
-	/** Stored as `sticker-template`: the sheet last picked. An unknown stored value counts as the first. */
+	/** Stored as `sticker-template`: the sheet last picked. An unknown stored value, or a deleted template's, counts as the
+	 * first. */
 	const storageKey = 'sticker-template';
 
 	/** The orders to print, in the order of their stickers. */
@@ -42,9 +43,21 @@
 	// ponytail: one sender for all stickers, picked by the first band. Per-band senders if mixed-band sheets matter.
 	const from = senderPicker(() => physicals[0]?.band_id);
 
-	let templateId = $state(templates.find((t) => t.id === localStorage.getItem(storageKey))?.id);
+	/** The built-in templates, then those imported in Settings. Undefined while they load, so a stored pick of an
+	 * imported one isn't shown as the first meanwhile. */
+	let available = $state<StickerTemplate[]>();
 
-	const template = $derived(templates.find((t) => t.id === templateId) ?? templates[0]);
+	importedTemplates(db)
+		.then((imported) => {
+			available = [...templates, ...imported];
+		})
+		.catch(errors.report);
+
+	let templateId = $state(localStorage.getItem(storageKey));
+
+	const template = $derived(
+		available && (available.find((t) => t.id === templateId) ?? templates[0]),
+	);
 
 	/** Stored as `sticker-return-address` and `sticker-logo`: whether the last print had them. Both default to on. */
 	let returnAddress = $state(localStorage.getItem('sticker-return-address') !== 'false');
@@ -70,7 +83,7 @@
 				localStorage.setItem(storageKey, templateId);
 			}}
 		>
-			{#each templates as { id, name } (id)}
+			{#each available ?? [] as { id, name } (id)}
 				<option value={id}>{name}</option>
 			{/each}
 		</select>
@@ -102,7 +115,7 @@
 		sender={from.sender}
 		logo={showLogo && from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
 	/>
-{:else if orders}
+{:else if orders && available}
 	<p>This order has nothing to ship.</p>
 {/if}
 

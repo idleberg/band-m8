@@ -1,7 +1,17 @@
 import { toJsonSchema } from '@valibot/to-json-schema';
 import { describe, expect, it } from 'vitest';
 import specification from '../../docs/sticker-template.md?raw';
-import { paginate, parseTemplate, slotPosition, templateFile, templates } from './stickers';
+import {
+	deleteTemplate,
+	importedTemplates,
+	importTemplate,
+	paginate,
+	parseTemplate,
+	slotPosition,
+	templateFile,
+	templates,
+} from './stickers';
+import { database } from './testing';
 
 const exampleBlock = /```json\n(?<example>[\s\S]*?)```/u;
 
@@ -167,5 +177,54 @@ describe('sticker templates', () => {
 
 		expect(sheets[0]?.[7]).toBe('a');
 		expect(sheets[1]).toEqual(['b', 'c']);
+	});
+});
+
+describe('imported sticker templates', () => {
+	it('importTemplate: a valid file is listed with its defaults filled in', async () => {
+		const db = database();
+
+		await importTemplate(db, JSON.stringify(file));
+
+		expect(await importedTemplates(db)).toEqual([parseTemplate(JSON.stringify(file))]);
+	});
+
+	it('importTemplate: a bad file is refused with the reason, and nothing is imported', async () => {
+		const db = database();
+
+		await expect(importTemplate(db, JSON.stringify({ ...file, rows: 0 }))).rejects.toThrow(
+			'“rows” must be 1 or more',
+		);
+		expect(await importedTemplates(db)).toEqual([]);
+	});
+
+	it("importTemplate: a built-in template's id is refused", async () => {
+		const db = database();
+
+		await expect(importTemplate(db, JSON.stringify({ ...file, id: 'avery-3660' }))).rejects.toThrow(
+			'“avery-3660” is the id of a built-in template',
+		);
+		expect(await importedTemplates(db)).toEqual([]);
+	});
+
+	it("importTemplate: an imported template's id replaces that template", async () => {
+		const db = database();
+
+		await importTemplate(db, JSON.stringify(file));
+		await importTemplate(db, JSON.stringify({ ...file, name: 'Herma 4508 (calibrated)' }));
+
+		expect((await importedTemplates(db)).map((template) => template.name)).toEqual([
+			'Herma 4508 (calibrated)',
+		]);
+	});
+
+	it('deleteTemplate: removes that template and keeps the others', async () => {
+		const db = database();
+
+		await importTemplate(db, JSON.stringify(file));
+		await importTemplate(db, JSON.stringify({ ...file, id: 'herma-4509', name: 'Herma 4509' }));
+		await deleteTemplate(db, 'herma-4508');
+
+		expect((await importedTemplates(db)).map((template) => template.id)).toEqual(['herma-4509']);
 	});
 });
