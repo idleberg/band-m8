@@ -26,6 +26,15 @@ describe('sticker templates', () => {
 		expect(slotPosition(avery as (typeof templates)[number], 1).left).toBe(105);
 	});
 
+	it('slotPosition: an offset moves every slot by the same x and y', () => {
+		const [avery] = templates as [(typeof templates)[number]];
+		const shifted = { ...avery, offset: { x: 1.5, y: -2 } };
+
+		expect(slotPosition(shifted, 0)).toEqual({ left: 9.5, top: 11.1 });
+		expect(slotPosition(shifted, 7).left).toBe(106.5);
+		expect(slotPosition(shifted, 7).top).toBeCloseTo(214.2);
+	});
+
 	it('paginate: nine stickers fill one sheet of eight, then start another', () => {
 		const [avery] = templates as [(typeof templates)[number]];
 		const nine = Array.from({ length: 9 }, (_, i) => i);

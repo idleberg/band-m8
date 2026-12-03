@@ -32,6 +32,13 @@ describe('sticker sheet', () => {
 		expect(body.match(/class="sticker /gu)).toHaveLength(1);
 	});
 
+	it("keeps the text inside the template's padding, 6mm without one", () => {
+		expect(render(StickerSheet, { props }).body).toContain('height: 67.7mm; padding: 6mm;');
+		expect(
+			render(StickerSheet, { props: { ...props, template: { ...template, padding: 3.5 } } }).body,
+		).toContain('height: 67.7mm; padding: 3.5mm;');
+	});
+
 	it("falls back to the band's name, and shows the logo only with one", () => {
 		expect(render(StickerSheet, { props }).body).toContain('Difference Engine');
 		expect(render(StickerSheet, { props }).body).not.toContain('<img');

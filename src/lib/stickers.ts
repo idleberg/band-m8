@@ -10,6 +10,10 @@ export interface StickerTemplate {
 	margin: { top: number; left: number };
 	/** The space between one sticker and the next. */
 	gap: { x: number; y: number };
+	/** The space inside each sticker that text keeps clear of. 6 if left out. */
+	padding?: number;
+	/** Moves every sticker by x and y, for a printer that prints off. Nothing if left out. */
+	offset?: { x: number; y: number };
 }
 
 /** The sheets Band M8 prints on. The first is the default. */
@@ -30,10 +34,11 @@ export const templates: StickerTemplate[] = [
 export function slotPosition(template: StickerTemplate, slot: number) {
 	const column = slot % template.columns;
 	const row = Math.floor(slot / template.columns);
+	const offset = template.offset ?? { x: 0, y: 0 };
 
 	return {
-		left: template.margin.left + column * (template.sticker.width + template.gap.x),
-		top: template.margin.top + row * (template.sticker.height + template.gap.y),
+		left: template.margin.left + offset.x + column * (template.sticker.width + template.gap.x),
+		top: template.margin.top + offset.y + row * (template.sticker.height + template.gap.y),
 	};
 }
 

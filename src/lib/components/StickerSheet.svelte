@@ -46,6 +46,7 @@
 					style:top="{position.top}mm"
 					style:width="{template.sticker.width}mm"
 					style:height="{template.sticker.height}mm"
+					style:padding="{template.padding ?? 6}mm"
 				>
 					<!-- The band's name stands in for an empty one -->
 					{#if returnAddress}
@@ -120,7 +121,6 @@
 		flex-direction: column;
 		gap: 6mm;
 		box-sizing: border-box;
-		padding: 6mm;
 	}
 
 	address {
