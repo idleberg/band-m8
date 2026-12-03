@@ -9,40 +9,45 @@
 		stickers,
 		sender,
 		logo,
+		start = 0,
 	}: {
 		template: StickerTemplate;
 		stickers: { address: string; band: string }[];
 		sender?: SellerAddress;
 		logo?: string;
+		/** The slot of the first sticker, counting from 0. */
+		start?: number;
 	} = $props();
 </script>
 
 <!-- On screen as sheets of paper, and alone when printed -->
-{#each paginate(template, stickers) as sheet, index (index)}
+{#each paginate(template, stickers, start) as sheet, index (index)}
 	<article
 		class="sheet"
 		aria-label="Sticker sheet"
 		style:width="{template.page.width}mm"
 		style:height="{template.page.height}mm"
 	>
-		{#each sheet as { address, band }, slot (slot)}
-			{@const position = slotPosition(template, slot)}
-			<div
-				class="sticker"
-				style:left="{position.left}mm"
-				style:top="{position.top}mm"
-				style:width="{template.sticker.width}mm"
-				style:height="{template.sticker.height}mm"
-			>
-				<!-- The band's name stands in for an empty one -->
-				<div class="from">
-					<address><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
-					{#if logo}
-						<img src={logo} alt="" />
-					{/if}
+		{#each sheet as sticker, slot (slot)}
+			{#if sticker}
+				{@const position = slotPosition(template, slot)}
+				<div
+					class="sticker"
+					style:left="{position.left}mm"
+					style:top="{position.top}mm"
+					style:width="{template.sticker.width}mm"
+					style:height="{template.sticker.height}mm"
+				>
+					<!-- The band's name stands in for an empty one -->
+					<div class="from">
+						<address><strong>{sender?.name || sticker.band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+						{#if logo}
+							<img src={logo} alt="" />
+						{/if}
+					</div>
+					<address class="to">{sticker.address}</address>
 				</div>
-				<address class="to">{address}</address>
-			</div>
+			{/if}
 		{/each}
 	</article>
 {/each}

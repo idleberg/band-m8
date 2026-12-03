@@ -4,9 +4,9 @@
 
 **Blocked by:** 02: Print a single sticker from the Orders menu
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Starting at slot 3 leaves two blank slots before the first sticker
-- [ ] A sticker pushed past the last slot lands on the next sheet's first slot
-- [ ] The select lists as many slots as the template has
-- [ ] The slot arithmetic is covered by a test
+- [x] Starting at slot 3 leaves two blank slots before the first sticker
+- [x] A sticker pushed past the last slot lands on the next sheet's first slot
+- [x] The select lists as many slots as the template has
+- [x] The slot arithmetic is covered by a test

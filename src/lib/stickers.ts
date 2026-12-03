@@ -37,13 +37,15 @@ export function slotPosition(template: StickerTemplate, slot: number) {
 	};
 }
 
-/** Splits stickers into sheets of as many as the template holds. An empty list still has one sheet. */
-export function paginate<T>(template: StickerTemplate, stickers: T[]) {
+/** Splits stickers into sheets of as many as the template holds, the first `start` slots left blank (null). An empty list still has one sheet. */
+export function paginate<T>(template: StickerTemplate, stickers: T[], start = 0) {
 	const size = template.columns * template.rows;
-	const sheets: T[][] = [];
+	const slots: (T | null)[] =
+		stickers.length > 0 ? [...Array<null>(start).fill(null), ...stickers] : [];
+	const sheets: (T | null)[][] = [];
 
-	for (let i = 0; i < stickers.length; i += size) {
-		sheets.push(stickers.slice(i, i + size));
+	for (let i = 0; i < slots.length; i += size) {
+		sheets.push(slots.slice(i, i + size));
 	}
 
 	return sheets.length > 0 ? sheets : [[]];

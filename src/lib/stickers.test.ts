@@ -34,4 +34,15 @@ describe('sticker templates', () => {
 		expect(paginate(avery, nine.slice(0, 8))).toHaveLength(1);
 		expect(paginate(avery, [])).toEqual([[]]);
 	});
+
+	it('paginate: starting at slot 3 leaves two blank slots, and what no longer fits moves to the next sheet', () => {
+		const [avery] = templates as [(typeof templates)[number]];
+
+		expect(paginate(avery, ['a'], 2)[0]?.slice(0, 3)).toEqual([null, null, 'a']);
+
+		const sheets = paginate(avery, ['a', 'b', 'c'], 7);
+
+		expect(sheets[0]?.[7]).toBe('a');
+		expect(sheets[1]).toEqual(['b', 'c']);
+	});
 });

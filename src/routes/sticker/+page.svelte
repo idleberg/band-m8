@@ -45,6 +45,9 @@
 	let templateId = $state(templates.find((t) => t.id === localStorage.getItem(storageKey))?.id);
 
 	const template = $derived(templates.find((t) => t.id === templateId) ?? templates[0]);
+
+	/** The slot to start at, counting from 0. */
+	let start = $state(0);
 </script>
 
 <div class="buttons bar">
@@ -81,6 +84,7 @@
 {:else if physicals.length > 0 && template}
 	<StickerSheet
 		{template}
+		{start}
 		stickers={physicals.map((row) => ({ address: shippingAddress(row), band: row.band }))}
 		sender={from.sender}
 		logo={from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
