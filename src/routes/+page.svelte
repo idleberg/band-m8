@@ -63,10 +63,17 @@
 			filters: $state.snapshot(filters),
 			sort: $state.snapshot(sort),
 			scroll: pinned?.closest('main')?.scrollTop ?? 0,
+			ticked: [...selected],
 		}),
-		restore: ({ filters: left, sort: leftSort, scroll }) => {
+		restore: ({ filters: left, sort: leftSort, scroll, ticked }) => {
 			filters = left;
 			sort = leftSort;
+			selected.clear();
+
+			for (const id of ticked) {
+				selected.add(id);
+			}
+
 			restoredScroll = scroll;
 		},
 	});
@@ -109,6 +116,14 @@
 
 	/** Names an order item for its checkbox and the shipment dialog. */
 	const itemName = (row: OrderRow) => `${row.buyer_name}: ${row.item_name}`;
+
+	/** One sticker per ticked order, in the order the tables show them. */
+	function printStickers() {
+		const ticked = sections.flatMap((section) => section.rows).filter((row) => selected.has(row.sale_item_id));
+		const ids = new Set(ticked.map((row) => row.payment_id));
+
+		goto(`/sticker?ids=${[...ids].join(',')}`);
+	}
 
 	/** One shipment per order, of its ticked order items. */
 	function shipSelected() {
@@ -386,6 +401,7 @@
 					event.currentTarget.focus();
 					shipSelected();
 				}}>Mark selected shipped</button>
+				<button type="button" onclick={printStickers}>Print stickers</button>
 			{/if}
 		</div>
 	</div>
@@ -451,7 +467,7 @@
 		<button type="button" role="menuitem" onclick={() => copy(row.buyer_email, 'Buyer email')}>Copy buyer email</button>
 		{#if !row.digital}
 			<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}>Copy address</button>
-			<button type="button" role="menuitem" onclick={() => goto(`/sticker?id=${row.payment_id}`)}>Print sticker</button>
+			<button type="button" role="menuitem" onclick={() => goto(`/sticker?ids=${row.payment_id}`)}>Print sticker</button>
 		{/if}
 	</Flyout>
 {/snippet}

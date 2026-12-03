@@ -1,44 +1,51 @@
 <script lang="ts">
 	import type { SellerAddress } from '#lib/appOwned';
-	import { type StickerTemplate, slotPosition } from '#lib/stickers';
+	import { paginate, type StickerTemplate, slotPosition } from '#lib/stickers';
 
-	/** A sheet of address stickers, with the buyer's address on the first slot and the seller address, small, above it.
-	 * The URL of the seller address's logo, if it has one, goes beside it. */
+	/** Sheets of address stickers, one slot each from the first on, with the buyer's address and the seller address, small,
+	 * above it. The URL of the seller address's logo, if it has one, goes beside it. */
 	let {
 		template,
-		address,
-		band,
+		stickers,
 		sender,
 		logo,
-	}: { template: StickerTemplate; address: string; band: string; sender?: SellerAddress; logo?: string } = $props();
-
-	const position = $derived(slotPosition(template, 0));
+	}: {
+		template: StickerTemplate;
+		stickers: { address: string; band: string }[];
+		sender?: SellerAddress;
+		logo?: string;
+	} = $props();
 </script>
 
-<!-- On screen as a sheet of paper, and alone when printed -->
-<article
-	class="sheet"
-	aria-label="Sticker sheet"
-	style:width="{template.page.width}mm"
-	style:height="{template.page.height}mm"
->
-	<div
-		class="sticker"
-		style:left="{position.left}mm"
-		style:top="{position.top}mm"
-		style:width="{template.sticker.width}mm"
-		style:height="{template.sticker.height}mm"
+<!-- On screen as sheets of paper, and alone when printed -->
+{#each paginate(template, stickers) as sheet, index (index)}
+	<article
+		class="sheet"
+		aria-label="Sticker sheet"
+		style:width="{template.page.width}mm"
+		style:height="{template.page.height}mm"
 	>
-		<!-- The band's name stands in for an empty one -->
-		<div class="from">
-			<address><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
-			{#if logo}
-				<img src={logo} alt="" />
-			{/if}
-		</div>
-		<address class="to">{address}</address>
-	</div>
-</article>
+		{#each sheet as { address, band }, slot (slot)}
+			{@const position = slotPosition(template, slot)}
+			<div
+				class="sticker"
+				style:left="{position.left}mm"
+				style:top="{position.top}mm"
+				style:width="{template.sticker.width}mm"
+				style:height="{template.sticker.height}mm"
+			>
+				<!-- The band's name stands in for an empty one -->
+				<div class="from">
+					<address><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+					{#if logo}
+						<img src={logo} alt="" />
+					{/if}
+				</div>
+				<address class="to">{address}</address>
+			</div>
+		{/each}
+	</article>
+{/each}
 
 <style>
 	/* Light whatever the appearance, so dark appearance neither shows nor prints pale ink */
@@ -49,6 +56,11 @@
 		color-scheme: light;
 		color: black;
 		page: sticker;
+		break-after: page;
+	}
+
+	.sheet:last-of-type {
+		break-after: auto;
 	}
 
 	@media screen {

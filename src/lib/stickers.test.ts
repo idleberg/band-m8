@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { slotPosition, templates } from './stickers';
+import { paginate, slotPosition, templates } from './stickers';
 
 describe('sticker templates', () => {
 	it.each(templates)('$name: every slot sits inside the page', (template) => {
@@ -24,5 +24,14 @@ describe('sticker templates', () => {
 		expect((avery?.columns ?? 0) * (avery?.rows ?? 0)).toBe(8);
 		expect(slotPosition(avery as (typeof templates)[number], 0)).toEqual({ left: 8, top: 13.1 });
 		expect(slotPosition(avery as (typeof templates)[number], 1).left).toBe(105);
+	});
+
+	it('paginate: nine stickers fill one sheet of eight, then start another', () => {
+		const [avery] = templates as [(typeof templates)[number]];
+		const nine = Array.from({ length: 9 }, (_, i) => i);
+
+		expect(paginate(avery, nine).map((sheet) => sheet.length)).toEqual([8, 1]);
+		expect(paginate(avery, nine.slice(0, 8))).toHaveLength(1);
+		expect(paginate(avery, [])).toEqual([[]]);
 	});
 });

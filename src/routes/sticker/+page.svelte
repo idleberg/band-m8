@@ -13,30 +13,34 @@
 	/** Stored as `sticker-template`: the sheet last picked. An unknown stored value counts as the first. */
 	const storageKey = 'sticker-template';
 
-	const paymentId = $derived(Number(page.url.searchParams.get('id')));
+	/** The orders to print, in the order of their stickers. */
+	const paymentIds = $derived((page.url.searchParams.get('ids') ?? '').split(',').map(Number));
 
-	/** Undefined while it loads, null once Bandcamp no longer returns it. */
-	let order = $state<Order | null>();
+	/** Undefined while they load, null for one Bandcamp no longer returns. */
+	let orders = $state<(Order | null)[]>();
 
 	$effect(() => {
-		const id = paymentId;
+		const ids = paymentIds;
 
-		// biome-ignore lint/suspicious/noUnusedExpressions: read so the order reloads after each sync
+		// biome-ignore lint/suspicious/noUnusedExpressions: read so the orders reload after each sync
 		syncing.version;
 
-		loadOrder(db, id)
+		Promise.all(ids.map((id) => loadOrder(db, id)))
 			.then((loaded) => {
-				if (id === paymentId) {
-					order = loaded;
+				if (ids === paymentIds) {
+					orders = loaded;
 				}
 			})
 			.catch(errors.report);
 	});
 
-	/** Only a physical order item has an address. */
-	const physical = $derived(order?.items.find((row) => !row.digital));
+	/** One sticker per order, of its first physical order item: only those have an address. */
+	const physicals = $derived(
+		(orders ?? []).flatMap((order) => order?.items.find((row) => !row.digital) ?? []),
+	);
 
-	const from = senderPicker(() => physical?.band_id);
+	// ponytail: one sender for all stickers, picked by the first band. Per-band senders if mixed-band sheets matter.
+	const from = senderPicker(() => physicals[0]?.band_id);
 
 	let templateId = $state(templates.find((t) => t.id === localStorage.getItem(storageKey))?.id);
 
@@ -67,22 +71,21 @@
 		{:else}
 			<a href="/settings">Add a seller address</a>
 		{/if}
-		<button type="button" class="primary" disabled={!(physical && template)} onclick={() => print().catch(errors.report)}>Print</button>
+		<button type="button" class="primary" disabled={!(physicals.length > 0 && template)} onclick={() => print().catch(errors.report)}>Print</button>
 	</div>
 </div>
 
-{#if order === null}
+{#if orders?.includes(null)}
 	<h1>Order not found</h1>
-	<p>Order {paymentId} is no longer on Bandcamp.</p>
-{:else if physical && template}
+	<p>An order is no longer on Bandcamp.</p>
+{:else if physicals.length > 0 && template}
 	<StickerSheet
 		{template}
-		address={shippingAddress(physical)}
-		band={physical.band}
+		stickers={physicals.map((row) => ({ address: shippingAddress(row), band: row.band }))}
 		sender={from.sender}
 		logo={from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
 	/>
-{:else if order}
+{:else if orders}
 	<p>This order has nothing to ship.</p>
 {/if}
 

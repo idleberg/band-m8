@@ -16,7 +16,8 @@ const sender: SellerAddress = {
 	logo: null,
 };
 
-const props = { template, address: 'Ada Lovelace\n12 Engine Lane', band: 'Difference Engine' };
+const sticker = { address: 'Ada Lovelace\n12 Engine Lane', band: 'Difference Engine' };
+const props = { template, stickers: [sticker] };
 
 describe('sticker sheet', () => {
 	it('puts the buyer and the seller on the first slot of an A4 sheet', () => {
@@ -37,5 +38,14 @@ describe('sticker sheet', () => {
 		expect(render(StickerSheet, { props: { ...props, logo: 'asset://logo.png' } }).body).toContain(
 			'<img src="asset://logo.png"',
 		);
+	});
+
+	it('puts nine stickers on two sheets, the ninth alone on the second', () => {
+		const stickers = Array.from({ length: 9 }, (_, i) => ({ ...sticker, address: `Buyer ${i}` }));
+		const { body } = render(StickerSheet, { props: { template, stickers } });
+
+		expect(body.match(/aria-label="Sticker sheet"/gu)).toHaveLength(2);
+		expect(body.match(/class="sticker /gu)).toHaveLength(9);
+		expect(body.indexOf('Buyer 7')).toBeLessThan(body.indexOf('Buyer 8'));
 	});
 });
