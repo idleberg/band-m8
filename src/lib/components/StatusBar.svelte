@@ -33,6 +33,7 @@
 
 <script lang="ts">
 	import { getVersion } from '@tauri-apps/api/app';
+	import { invoke } from '@tauri-apps/api/core';
 	import Icon from '#lib/components/Icon.svelte';
 	import { errors } from '#lib/errors.svelte';
 	import { network } from '#lib/network.svelte';
@@ -65,6 +66,15 @@
 	{#if version}
 		<span class="version">Version {version}</span>
 	{/if}
+	<button
+		type="button"
+		class="plain"
+		aria-label="Open the project on GitHub"
+		title="Open the project on GitHub"
+		onclick={() => invoke('plugin:opener|open_url', { url: 'https://github.com/idleberg/band-m8' }).catch(errors.report)}
+	>
+		<Icon name="github" />
+	</button>
 </footer>
 
 <style>
