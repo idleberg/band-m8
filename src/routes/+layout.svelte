@@ -2,6 +2,7 @@
 	import { listen } from '@tauri-apps/api/event';
 	import { getCurrentWindow } from '@tauri-apps/api/window';
 	import ConfirmDialog from '#lib/components/ConfirmDialog.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import Palette from '#lib/components/Palette.svelte';
 	import StatusBar from '#lib/components/StatusBar.svelte';
 	import UpdateBanner from '#lib/components/UpdateBanner.svelte';
@@ -104,9 +105,7 @@
 	<p class="error-banner" role="alert">
 		{errors.message}
 		<button type="button" class="icon" aria-label="Dismiss" title="Dismiss" onclick={errors.clear}>
-			<svg viewBox="0 0 16 16" data-icon="close" aria-hidden="true">
-				<path d="M4 4l8 8M12 4l-8 8" />
-			</svg>
+			<Icon name="x" />
 		</button>
 	</p>
 {/if}

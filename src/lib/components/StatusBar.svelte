@@ -33,6 +33,7 @@
 
 <script lang="ts">
 	import { getVersion } from '@tauri-apps/api/app';
+	import Icon from '#lib/components/Icon.svelte';
 	import { errors } from '#lib/errors.svelte';
 	import { network } from '#lib/network.svelte';
 	import { session } from '#lib/session';
@@ -52,11 +53,7 @@
 <footer class:disconnected={!session.connected}>
 	<!-- Spins while a sync runs, so it doubles as the sync's progress indicator -->
 	<button type="button" class="plain" class:spinning={syncing.task === 'sync'} aria-label="Sync now" title="Sync now" disabled={syncing.disabled} onclick={() => syncing.run()}>
-		<!-- Feather's refresh-cw -->
-		<svg viewBox="0 0 24 24" data-icon="refresh" aria-hidden="true">
-			<path d="M23 4v6h-6M1 20v-6h6" />
-			<path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-		</svg>
+		<Icon name="refresh-cw" />
 	</button>
 	<span aria-live="polite">
 		{#if session.connected}
@@ -126,18 +123,9 @@
 		flex-shrink: 0;
 	}
 
-	/* Feather draws on a 24-unit grid, the other icons on 16, so this keeps the stroke as thick as theirs */
-	svg {
-		width: 1em;
-		height: 1em;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 2.25;
-	}
-
-	/* Only while a sync runs, so the bar costs nothing the rest of the time */
+	/* Only while a sync runs, so the bar costs nothing the rest of the time. Global, since the icon is Icon's markup. */
 	@media (prefers-reduced-motion: no-preference) {
-		.spinning svg {
+		.spinning :global(svg) {
 			animation: spin 1s linear infinite;
 		}
 	}

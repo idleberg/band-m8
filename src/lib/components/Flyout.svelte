@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import { placeFlyout } from '#lib/flyout';
 
 	/** The row's entries, as buttons with `role="menuitem"`. Choosing one closes the flyout. */
@@ -37,9 +38,7 @@
 	aria-expanded={open}
 	popovertarget={id}
 >
-	<svg viewBox="0 0 16 16" data-icon="more" aria-hidden="true">
-		<path d="M3 8h.01M8 8h.01M13 8h.01" stroke-linecap="round" stroke-width="2.5" />
-	</svg>
+	<Icon name="more-horizontal" />
 </button>
 
 <!-- A native popover: it sits in the top layer, so the table can't clip it, and Esc or a click outside closes it -->

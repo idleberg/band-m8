@@ -248,12 +248,15 @@ button.icon {
 	padding: 0;
 }
 
-button.icon svg {
+/* Every icon, from Icon.svelte: Feather's round strokes, a touch heavier than its 2 so they hold up at 1em */
+svg[data-icon] {
 	width: 1em;
 	height: 1em;
 	fill: none;
 	stroke: currentColor;
-	stroke-width: 1.5;
+	stroke-width: 2.25;
+	stroke-linecap: round;
+	stroke-linejoin: round;
 }
 
 /* Still a native checkbox, drawn as a bordered square like the icon buttons, font-size tall. The margins fill the rest
