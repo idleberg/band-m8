@@ -1,13 +1,13 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
 	import { appearance } from '#lib/appearance.svelte';
+	import { copy } from '#lib/clipboard';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { listOrderItems, shippingAddress } from '#lib/orders';
 	import { type Command, Palette, type PaletteEntry } from '#lib/palette';
 	import { syncing } from '#lib/syncing.svelte';
-	import { toast } from '#lib/toast.svelte';
 	import { goto } from '$app/navigation';
 
 	interface Action {
@@ -64,18 +64,6 @@
 		settings: () => goto('/settings'),
 		appearance: () => appearance.toggle(),
 	};
-
-	async function copy(text: string, what: string) {
-		try {
-			await navigator.clipboard.writeText(text);
-		} catch (e) {
-			errors.report(e);
-
-			return;
-		}
-
-		toast.show(`${what} copied to clipboard`);
-	}
 
 	/** An order item of the order, for what only the database has, such as the address. */
 	async function orderItem(paymentId: number) {

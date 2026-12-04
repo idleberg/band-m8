@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
+	import { copy } from '#lib/clipboard';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageBar, { orderCrumb } from '#lib/components/PageBar.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
@@ -74,6 +75,12 @@
 		<dt>{label}</dt>
 		<dd>{text}</dd>
 	{/if}
+{/snippet}
+
+<!-- Named for what it copies, such as "Copy buyer email" -->
+{#snippet copyButton(text: string, what: string)}
+	{@const label = `Copy ${what[0].toLowerCase()}${what.slice(1)}`}
+	<button type="button" class="icon" aria-label={label} title={label} onclick={() => copy(text, what)}><Icon name="copy" /></button>
 {/snippet}
 
 {#snippet cell(row: OrderRow, column: Column)}
@@ -175,29 +182,37 @@
 				<dd class="contact">
 					{first.buyer_name}
 					{#if first.buyer_email}
-						<a href="mailto:{first.buyer_email}" target="_blank" rel="noreferrer">{first.buyer_email}</a>
+						<span class="reveals">
+							<a href="mailto:{first.buyer_email}" target="_blank" rel="noreferrer">{first.buyer_email}</a>
+							{@render copyButton(first.buyer_email, 'Buyer email')}
+						</span>
 					{/if}
 					{#if first.buyer_phone}
-						<a href={telHref(first.buyer_phone)} target="_blank" rel="noreferrer">{first.buyer_phone}</a>
+						<span class="reveals">
+							<a href={telHref(first.buyer_phone)} target="_blank" rel="noreferrer">{first.buyer_phone}</a>
+							{@render copyButton(first.buyer_phone, 'Buyer phone')}
+						</span>
 					{/if}
 				</dd>
 				{#if shipTo}
+					{@const label = `Open in ${mapService.current}`}
 					<dt>Ship to</dt>
-					<dd>
-						<a
-							href={mapHref(shipToPlace ?? '', mapService.current)}
-							onclick={(event) => {
-								event.preventDefault();
-								invoke('plugin:opener|open_url', { url: event.currentTarget.href }).catch(errors.report);
-							}}
-						>{shipTo}</a>
+					<dd class="reveals">
+						<span>{shipTo}</span>
+						<button type="button" class="icon" aria-label={label} title={label} onclick={() => {
+							invoke('plugin:opener|open_url', { url: mapHref(shipToPlace ?? '', mapService.current) }).catch(errors.report);
+						}}><Icon name="compass" /></button>
 					</dd>
 				{/if}
 				{@render field('Ships from', physical[0]?.ship_from_country_name)}
 				{@render field('Buyer note', first.buyer_note)}
 				{@render field('Ship notes', first.ship_notes)}
 				{@render field('Payment', first.payment_state)}
-				{@render field('Payment ID', String(first.payment_id))}
+				<dt>Payment ID</dt>
+				<dd class="reveals">
+					{first.payment_id}
+					{@render copyButton(String(first.payment_id), 'Payment ID')}
+				</dd>
 				{@render field('Discount code', order.amounts.discountCodes.join(', '))}
 				{@render field('Ordered', formatDate(first.order_date))}
 			</dl>
@@ -258,6 +273,24 @@
 		flex-direction: column;
 		align-items: flex-start;
 		white-space: normal;
+	}
+
+	/* A value with an icon button after it, shown while the value is hovered or focused. Hidden, the button still takes
+	   its space, so nothing shifts. Aligned to the first line, for a multi-line address. */
+	.reveals {
+		display: flex;
+		gap: 0.5ch;
+		align-items: flex-start;
+	}
+
+	/* The negative margins keep the button, taller than a line of text, from spreading the lines apart */
+	.reveals > button {
+		margin-block: -0.25em;
+		opacity: 0;
+	}
+
+	.reveals:is(:hover, :focus-within) > button {
+		opacity: 1;
 	}
 
 	/* The totals sit just under the table */

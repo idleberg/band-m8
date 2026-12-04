@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { copy } from '#lib/clipboard';
 	import Flyout from '#lib/components/Flyout.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
@@ -22,7 +23,6 @@
 		totals,
 	} from '#lib/orders';
 	import { syncing } from '#lib/syncing.svelte';
-	import { toast } from '#lib/toast.svelte';
 	import { goto, snapshot } from '$app/navigation';
 	import { page } from '$app/state';
 
@@ -325,18 +325,6 @@
 		align();
 		locate();
 	});
-
-	async function copy(text: string, what: string) {
-		try {
-			await navigator.clipboard.writeText(text);
-		} catch (e) {
-			errors.report(e);
-
-			return;
-		}
-
-		toast.show(`${what} copied to clipboard`);
-	}
 </script>
 
 <svelte:window onresize={locate} />
