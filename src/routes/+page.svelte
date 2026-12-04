@@ -427,19 +427,8 @@
 	{:else if column === 'shipped'}
 		{#if row.digital}
 			—
-		{:else if !row.ship_date}
-			no
 		{:else}
-			{formatDate(row.ship_date)}
-			<!-- Shipped on bandcamp.com, it has no shipment -->
-			{#if row.shipment}
-				{row.shipment.carrier}
-				{#if row.shipment.tracking_url}
-					<a href={row.shipment.tracking_url} target="_blank" rel="noreferrer">{row.shipment.tracking_code ?? 'tracking'}</a>
-				{:else}
-					{row.shipment.tracking_code}
-				{/if}
-			{/if}
+			{row.ship_date ? formatDate(row.ship_date) : 'no'}
 		{/if}
 	{/if}
 {/snippet}
