@@ -31,6 +31,9 @@ const fromBand = /^Difference Engine Receipt /u;
 /** Opens with the band's name at the seller address. */
 const fromBandAtSenderAddress = /^Difference Engine 1 Analytical Row London Receipt /u;
 
+/** The seller address, there to keep its space but not shown. */
+const hiddenSender = /<address [^>]*style="visibility: hidden;"><strong>Engine Records Ltd/u;
+
 /** Opens with the title, then the buyer. */
 const fromNobody = /^Receipt Buyer Ada Lovelace /u;
 
@@ -128,14 +131,14 @@ describe('receipt', () => {
 		expect(text(body)).toMatch(endsWithTotal);
 	});
 
-	it('leaves out the seller and the logo without the sender address', () => {
-		const { body } = render(Receipt, {
-			props: { order: order([row()]), sender, logo: 'asset://logo.png', senderAddress: false },
-		});
+	it('leaves out the seller without the sender address, and hides it beside a logo, keeping its space', () => {
+		const props = { order: order([row()]), sender, senderAddress: false };
+		const { body } = render(Receipt, { props: { ...props, logo: 'asset://logo.png' } });
 
-		expect(text(body)).toMatch(fromNobody);
-		expect(text(body)).toMatch(endsWithFooter);
-		expect(body).not.toContain('<img');
+		expect(text(render(Receipt, { props }).body)).toMatch(fromNobody);
+		expect(text(render(Receipt, { props }).body)).toMatch(endsWithFooter);
+		expect(body).toMatch(hiddenSender);
+		expect(body).toContain('<img src="asset://logo.png"');
 	});
 
 	it('prints the logo beside the seller address, and nothing without one', () => {

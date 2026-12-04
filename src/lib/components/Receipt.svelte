@@ -5,7 +5,7 @@
 	import { type Order, shippingAddress, splitItemName } from '#lib/orders';
 
 	/** One order, digital sales included, from the seller address picked for it, if any, with the URL of its logo. Without
-	 * `senderAddress`, who it's from is left out, logo included; without `footer`, the seller address's footer. */
+	 * `senderAddress`, who it's from is left out, all but the logo; without `footer`, the seller address's footer. */
 	let {
 		order,
 		sender,

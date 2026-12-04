@@ -16,6 +16,9 @@ const sender: SellerAddress = {
 	logo: null,
 };
 
+/** The seller's address, there to keep its space but not shown. */
+const hiddenSender = /<address [^>]*style="visibility: hidden;"><strong>Engine Records Ltd/u;
+
 const sticker = { address: 'Ada Lovelace\n12 Engine Lane', band: 'Difference Engine' };
 const props = { template, stickers: [sticker] };
 
@@ -47,14 +50,14 @@ describe('sticker sheet', () => {
 		);
 	});
 
-	it('leaves out the seller and the logo without the return address', () => {
+	it('hides the seller without the return address, keeping its space and the logo', () => {
 		const { body } = render(StickerSheet, {
 			props: { ...props, sender, logo: 'asset://logo.png', returnAddress: false },
 		});
 
 		expect(body).toContain('Ada Lovelace');
-		expect(body).not.toContain('Engine Records Ltd');
-		expect(body).not.toContain('<img');
+		expect(body).toMatch(hiddenSender);
+		expect(body).toContain('<img src="asset://logo.png"');
 	});
 
 	it('puts nine stickers on two sheets, the ninth alone on the second', () => {

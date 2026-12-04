@@ -2,7 +2,8 @@
 	import type { Snippet } from 'svelte';
 	import type { SellerAddress } from '#lib/appOwned';
 
-	/** A page printed for one order, such as a receipt: who it's from, unless `from` is off, its title, then the rest. */
+	/** A page printed for one order, such as a receipt: who it's from, its title, then the rest. With `from` off, who it's
+	 * from is left out, or only hidden beside a logo, so the logo keeps its size. */
 	let {
 		title,
 		band,
@@ -16,10 +17,10 @@
 
 <!-- On screen as a sheet of paper, and alone when printed -->
 <article class="printout" aria-label={title}>
-	{#if from}
+	{#if from || logo}
 		<!-- The band's name stands in for an empty one -->
 		<div class="from">
-			<address class="sender"><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+			<address class="sender" style:visibility={from ? undefined : 'hidden'}><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
 			<!-- As tall as the address, whatever the logo's own size -->
 			{#if logo}
 				<img src={logo} alt="" />

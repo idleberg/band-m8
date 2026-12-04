@@ -18,7 +18,7 @@
 		logo?: string;
 		/** The slot of the first sticker, counting from 0. */
 		start?: number;
-		/** Whether the seller address, and its logo, go above the buyer's. */
+		/** Whether the seller address shows above the buyer's. Off, it keeps its space, beside the logo if there is one. */
 		returnAddress?: boolean;
 	} = $props();
 </script>
@@ -48,15 +48,14 @@
 					style:height="{template.sticker.height}mm"
 					style:padding="{template.padding ?? defaultPadding}mm"
 				>
-					<!-- The band's name stands in for an empty one -->
-					{#if returnAddress}
-						<div class="from">
-							<address><strong>{sender?.name || sticker.band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
-							{#if logo}
-								<img src={logo} alt="" />
-							{/if}
-						</div>
-					{/if}
+					<!-- The band's name stands in for an empty one. Hidden, it still holds its space, so the buyer's address stays put
+					     and the logo keeps its size. -->
+					<div class="from">
+						<address style:visibility={returnAddress ? undefined : 'hidden'}><strong>{sender?.name || sticker.band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+						{#if logo}
+							<img src={logo} alt="" />
+						{/if}
+					</div>
 					<address class="to">{sticker.address}</address>
 				</div>
 			{/if}

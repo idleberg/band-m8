@@ -10,6 +10,7 @@
 	import { senderPicker } from '#lib/sender.svelte';
 	import { importedTemplates, type StickerTemplate, templates } from '#lib/stickers';
 	import { syncing } from '#lib/syncing.svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
 	/** Stored as `sticker-template`: the sheet last picked. An unknown stored value, or a deleted template's, counts as the
@@ -98,6 +99,8 @@
 	<!-- Print first, then what goes on the stickers -->
 	<aside class="sidebar">
 		<button type="button" class="large primary" disabled={!(physicals.length > 0 && template)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> {paymentIds.length > 1 ? 'Print stickers' : 'Print sticker'}</button>
+		<!-- The same orders' receipts -->
+		<button type="button" class="large" onclick={() => goto(`/receipts${page.url.search}`)}><Icon name="printer" /> {paymentIds.length > 1 ? 'Print receipts' : 'Print receipt'}</button>
 		<label>
 			Template
 			<select
@@ -114,7 +117,7 @@
 		</label>
 		{#if from.sender}
 			<label>
-				From
+				Address
 				<select value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
 					{#each from.addresses as address (address.id)}
 						<option value={address.id}>{address.label}</option>
@@ -128,7 +131,7 @@
 		<label><input type="checkbox" role="switch" bind:checked={returnAddress} /> Return address</label>
 		{#if from.sender?.logo}
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
-			<label><input type="checkbox" role="switch" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
+			<label><input type="checkbox" role="switch" bind:checked={showLogo} /> Logo</label>
 		{/if}
 	</aside>
 </div>

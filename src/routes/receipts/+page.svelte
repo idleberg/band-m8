@@ -9,6 +9,7 @@
 	import { print } from '#lib/print';
 	import { senderPicker } from '#lib/sender.svelte';
 	import { syncing } from '#lib/syncing.svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
 	/** The orders to print, in the order of their receipts. */
@@ -74,9 +75,13 @@
 	<!-- Print first, then what goes on the receipts -->
 	<aside class="sidebar">
 		<button type="button" class="large primary" disabled={!orders?.length || orders.includes(null)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> {paymentIds.length > 1 ? 'Print receipts' : 'Print receipt'}</button>
+		<!-- The same orders' stickers, when one has something to post -->
+		{#if orders?.some((order) => order?.items.some((row) => !row.digital))}
+			<button type="button" class="large" onclick={() => goto(`/sticker${page.url.search}`)}><Icon name="printer" /> {paymentIds.length > 1 ? 'Print stickers' : 'Print sticker'}</button>
+		{/if}
 		{#if from.sender}
 			<label>
-				From
+				Address
 				<select value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
 					{#each from.addresses as address (address.id)}
 						<option value={address.id}>{address.label}</option>
@@ -90,7 +95,7 @@
 		<label><input type="checkbox" role="switch" bind:checked={senderAddress} /> Sender address</label>
 		{#if from.sender?.logo}
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
-			<label><input type="checkbox" role="switch" bind:checked={showLogo} disabled={!senderAddress} /> Logo</label>
+			<label><input type="checkbox" role="switch" bind:checked={showLogo} /> Logo</label>
 		{/if}
 		{#if from.sender?.footer}
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
