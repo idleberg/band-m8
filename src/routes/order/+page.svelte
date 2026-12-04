@@ -135,7 +135,7 @@
 	{#if !row.digital && !row.ship_date && physical.length > 1}
 		<button type="button" onclick={(event) => {
 			ship(event, [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: `${row.buyer_name}: ${row.item_name}` }]);
-		}}>Mark shipped</button>
+		}}><Icon name="check-square" /> Mark shipped</button>
 	{/if}
 {/snippet}
 

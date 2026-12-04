@@ -390,12 +390,13 @@
 		<div class="buttons">
 			{#if selectedRows.length > 0}
 				<!-- WebKit doesn't focus buttons on click, so it focuses itself for the dialog to give focus back to -->
-				<button type="button" disabled={unshippedRows.length === 0} title={unshippedRows.length === 0 ? 'Every selected order item is shipped' : undefined} onclick={(event) => {
+				<!-- Large, the shipping one primary, like the order page's -->
+				<button type="button" class="large primary" disabled={unshippedRows.length === 0} title={unshippedRows.length === 0 ? 'Every selected order item is shipped' : undefined} onclick={(event) => {
 					event.currentTarget.focus();
 					shipSelected();
-				}}>Mark selected shipped</button>
-				<button type="button" onclick={() => printTicked('/sticker')}><Icon name="printer" /> Print stickers</button>
-				<button type="button" onclick={() => printTicked('/receipts')}><Icon name="printer" /> Print receipts</button>
+				}}><Icon name="check-square" /> Mark selected shipped</button>
+				<button type="button" class="large" onclick={() => printTicked('/sticker')}><Icon name="printer" /> Print stickers</button>
+				<button type="button" class="large" onclick={() => printTicked('/receipts')}><Icon name="printer" /> Print receipts</button>
 			{/if}
 		</div>
 	</div>
@@ -558,18 +559,21 @@
 		flex: 1 1 24ch;
 	}
 
-	/* The buttons on the right, on a line of their own when the count leaves them too little room */
+	/* The buttons on the right, all on a line of their own when the count leaves them too little room: the group wraps,
+	   never a single button. As tall as a large button, border included, so the tables don't move down when ticking a
+	   row shows them. */
 	.count {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 2ch;
-		align-items: baseline;
+		align-items: center;
+		min-height: calc(1lh + 0.5rem + 2px);
 	}
 
+	/* Nor does a label break inside its button */
 	.count .buttons {
-		flex-wrap: wrap;
-		justify-content: flex-end;
 		margin-left: auto;
+		white-space: nowrap;
 	}
 
 	.count p {
