@@ -344,6 +344,16 @@ input[type="checkbox"][role="switch"]:checked {
 	background-position: 100% 0;
 }
 
+/* The knob slides across as the track fills, unless the system asks for reduced motion */
+@media (prefers-reduced-motion: no-preference) {
+	input[type="checkbox"][role="switch"] {
+		transition:
+			background-position 150ms ease,
+			background-color 150ms ease,
+			border-color 150ms ease;
+	}
+}
+
 /* Faded with its label, so it reads as off-limits on paper and on indigo alike */
 input[type="checkbox"][role="switch"]:disabled {
 	opacity: 0.5;
@@ -460,12 +470,6 @@ button.plain {
 /* The page's main action, stretched across the sidebar with its icon and text centred */
 .sidebar > button {
 	justify-content: center;
-}
-
-/* Switches that share a line */
-.sidebar .switches {
-	display: flex;
-	gap: 2ch;
 }
 
 /* Printed, the content alone: no grid to fragment across pages, and no divider */

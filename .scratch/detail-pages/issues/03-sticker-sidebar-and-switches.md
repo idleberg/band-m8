@@ -8,7 +8,8 @@
   1. a large primary "Print sticker" button ("Print stickers" for several), with the printer icon
   2. a line with the template picker and its visible "Template" label
   3. a line with the "From" picker and its visible label
-  4. one line of switches: Return address, and Logo when the sender has a logo
+  4. a line with the Return address switch
+  5. a line with the Logo switch, when the sender has a logo
 - **Switch control:** a new toggle-switch style for checkboxes, which still behaves as a native checkbox and is announced as a switch.
 - **Bug fix:** turning off Return address now actually removes it from the stickers. Today the setting is never handed to the sheet, so it changes nothing.
 

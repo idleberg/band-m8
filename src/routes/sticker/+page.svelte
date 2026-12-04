@@ -124,13 +124,11 @@
 		{:else}
 			<a href="/settings">Add a seller address</a>
 		{/if}
-		<div class="switches">
+		<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
+		<label><input type="checkbox" role="switch" bind:checked={returnAddress} /> Return address</label>
+		{#if from.sender?.logo}
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
-			<label><input type="checkbox" role="switch" bind:checked={returnAddress} /> Return address</label>
-			{#if from.sender?.logo}
-				<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
-				<label><input type="checkbox" role="switch" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
-			{/if}
-		</div>
+			<label><input type="checkbox" role="switch" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
+		{/if}
 	</aside>
 </div>
