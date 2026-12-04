@@ -53,6 +53,20 @@
 	/** Every order item has the order's own fields; only a physical one has the address and notes. */
 	const first = $derived(physical[0] ?? order?.items[0]);
 
+	/** The amounts under the order items: shipping when something ships, tax when there is any. */
+	const totals = $derived(
+		order && first
+			? [
+					{ label: 'Subtotal', amount: order.amounts.subtotal, shown: true },
+					{ label: 'Shipping', amount: order.amounts.shipping, shown: physical.length > 0 },
+					{ label: 'Tax', amount: order.amounts.tax, shown: order.amounts.tax !== 0 },
+					{ label: 'Total', amount: order.amounts.total, shown: true },
+				]
+					.filter((total) => total.shown)
+					.map((total) => ({ label: total.label, amount: formatMoney(total.amount, first.currency) }))
+			: [],
+	);
+
 	const shipTo = $derived(physical[0] && shippingAddress(physical[0]));
 
 	/** Without the recipient's name, so the map service only learns where, not who. */
@@ -105,6 +119,15 @@
 	{/if}
 {/snippet}
 
+<!-- One line per amount, its label in the first column and the amount under the prices -->
+{#snippet foot(column: Column)}
+	{#if column === 'item' || column === 'price'}
+		{#each totals as total (total.label)}
+			<div class="sum">{column === 'item' ? total.label : total.amount}</div>
+		{/each}
+	{/if}
+{/snippet}
+
 {#snippet actions(row: OrderRow)}
 	<!-- With one physical order item, the order is the item -->
 	{#if !row.digital && !row.ship_date && physical.length > 1}
@@ -126,7 +149,6 @@
 	<h1>Order not found</h1>
 	<p>Order {paymentId} is no longer on Bandcamp.</p>
 {:else if order && first}
-	{@const currency = first.currency}
 	<div class="with-sidebar">
 		<div>
 			<h1>Order from {first.buyer_name}</h1>
@@ -137,18 +159,9 @@
 				rows={order.items}
 				key={(row) => row.sale_item_id}
 				{cell}
+				{foot}
 				actions={physical.length > 1 ? actions : undefined}
 			/>
-			<dl class="totals">
-				{@render field('Subtotal', formatMoney(order.amounts.subtotal, currency))}
-				{#if physical.length > 0}
-					{@render field('Shipping', formatMoney(order.amounts.shipping, currency))}
-				{/if}
-				{#if order.amounts.tax !== 0}
-					{@render field('Tax', formatMoney(order.amounts.tax, currency))}
-				{/if}
-				{@render field('Total', formatMoney(order.amounts.total, currency))}
-			</dl>
 
 			{#if order.shipments.length > 0}
 				<h2>Shipments</h2>
@@ -243,11 +256,9 @@
 		margin: 0;
 	}
 
-	/* Amounts with their labels in a column of their own */
-	.totals {
-		display: grid;
-		grid-template-columns: max-content 1fr;
-		gap: 0.25rem 2ch;
+	/* The footer is bold, as for the Orders tab's total, so the lines above Total take normal weight */
+	.sum:not(:last-child) {
+		font-weight: 400;
 	}
 
 	dt {
@@ -291,11 +302,6 @@
 
 	.reveals:is(:hover, :focus-within) > button {
 		opacity: 1;
-	}
-
-	/* The totals sit just under the table */
-	:global(table) + dl {
-		margin-top: 0.5rem;
 	}
 
 	ul {
