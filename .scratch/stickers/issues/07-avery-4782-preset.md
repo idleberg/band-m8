@@ -13,10 +13,10 @@
 
 ## Sources
 
-| Source                                                                                  | Top      | Left    | Gaps |
-| --------------------------------------------------------------------------------------- | -------- | ------- | ---- |
-| [Labelnation label table](https://www.red-bean.com/labelnation/label-dimensions.html)   | 12.98 mm | 8.01 mm | 0    |
-| A4 arithmetic: 2 × 97 mm and 4 × 67.7 mm, centred                                       | 13.1 mm  | 8 mm    | 0    |
+| Source                                                                                | Top      | Left    | Gaps |
+| ------------------------------------------------------------------------------------- | -------- | ------- | ---- |
+| [Labelnation label table](https://www.red-bean.com/labelnation/label-dimensions.html) | 12.98 mm | 8.01 mm | 0    |
+| A4 arithmetic: 2 × 97 mm and 4 × 67.7 mm, centred                                     | 13.1 mm  | 8 mm    | 0    |
 
 - Labelnation's row for 4782 is identical to its row for 3660. Its values are in twips: 736 for the top, 454 for the left and 443 for the right (7.81 mm).
 - Retailers agree on 97 × 67.7 mm, 8 per A4 sheet, with a border all round ([office-discount](https://www.office-discount.de/avery-zweckform-etiketten-437848), [officeworld](https://www.officeworld.ch/de/avery-zweckform-etiketten-4782-97-x-677-mm-30-blatt-151492)).
