@@ -35,28 +35,66 @@
 	// ponytail: one sender for all receipts, picked by the first band, as for stickers. Per-band senders if mixed-band
 	// batches matter.
 	const from = senderPicker(() => orders?.[0]?.items[0]?.band_id);
+
+	/** Stored as `receipt-sender-address`, `receipt-logo` and `receipt-footer`: whether the last print had them. All
+	 * default to on. */
+	let senderAddress = $state(localStorage.getItem('receipt-sender-address') !== 'false');
+	let showLogo = $state(localStorage.getItem('receipt-logo') !== 'false');
+	let footer = $state(localStorage.getItem('receipt-footer') !== 'false');
+
+	$effect(() => {
+		localStorage.setItem('receipt-sender-address', String(senderAddress));
+		localStorage.setItem('receipt-logo', String(showLogo));
+		localStorage.setItem('receipt-footer', String(footer));
+	});
 </script>
 
-<PageBar crumbs={printoutCrumbs('Receipt', paymentIds, orders)}>
-	{#if from.sender}
-		<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
-			{#each from.addresses as address (address.id)}
-				<option value={address.id}>{address.label}</option>
-			{/each}
-		</select>
-	{:else}
-		<a href="/settings">Add a seller address</a>
-	{/if}
-	<button type="button" class="large primary" disabled={!orders?.length || orders.includes(null)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> Print</button>
-</PageBar>
+<PageBar crumbs={printoutCrumbs('Receipt', paymentIds, orders)} />
 
-{#if orders?.includes(null)}
-	<h1>Order not found</h1>
-	<p>An order is no longer on Bandcamp.</p>
-{:else if orders}
-	{#each orders as order (order?.items[0]?.payment_id)}
-		{#if order}
-			<Receipt {order} sender={from.sender} logo={from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined} />
+<div class="with-sidebar">
+	<div>
+		{#if orders?.includes(null)}
+			<h1>Order not found</h1>
+			<p>An order is no longer on Bandcamp.</p>
+		{:else if orders}
+			{#each orders as order (order?.items[0]?.payment_id)}
+				{#if order}
+					<Receipt
+						{order}
+						{senderAddress}
+						{footer}
+						sender={from.sender}
+						logo={showLogo && from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
+					/>
+				{/if}
+			{/each}
 		{/if}
-	{/each}
-{/if}
+	</div>
+
+	<!-- Print first, then what goes on the receipts -->
+	<aside class="sidebar">
+		<button type="button" class="large primary" disabled={!orders?.length || orders.includes(null)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> {paymentIds.length > 1 ? 'Print receipts' : 'Print receipt'}</button>
+		{#if from.sender}
+			<label>
+				From
+				<select value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
+					{#each from.addresses as address (address.id)}
+						<option value={address.id}>{address.label}</option>
+					{/each}
+				</select>
+			</label>
+		{:else}
+			<a href="/settings">Add a seller address</a>
+		{/if}
+		<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
+		<label><input type="checkbox" role="switch" bind:checked={senderAddress} /> Sender address</label>
+		{#if from.sender?.logo}
+			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
+			<label><input type="checkbox" role="switch" bind:checked={showLogo} disabled={!senderAddress} /> Logo</label>
+		{/if}
+		{#if from.sender?.footer}
+			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
+			<label><input type="checkbox" role="switch" bind:checked={footer} /> Footer text</label>
+		{/if}
+	</aside>
+</div>

@@ -1,19 +1,18 @@
 <script lang="ts">
-
-	import type { Snippet } from 'svelte';
 	import type { SellerAddress } from '#lib/appOwned';
 	import Printout from '#lib/components/Printout.svelte';
 	import { formatDate, formatMoney, formatNumber } from '#lib/format';
 	import { type Order, shippingAddress, splitItemName } from '#lib/orders';
 
-	/** One order, digital sales included, from the seller address picked for it, if any, with the URL of its logo.
-	 * `controls` show on screen only. */
+	/** One order, digital sales included, from the seller address picked for it, if any, with the URL of its logo. Without
+	 * `senderAddress`, who it's from is left out, logo included; without `footer`, the seller address's footer. */
 	let {
 		order,
 		sender,
 		logo,
-		controls,
-	}: { order: Order; sender?: SellerAddress; logo?: string; controls?: Snippet } = $props();
+		senderAddress = true,
+		footer = true,
+	}: { order: Order; sender?: SellerAddress; logo?: string; senderAddress?: boolean; footer?: boolean } = $props();
 
 	/** Only a physical order item has an address. */
 	const physical = $derived(order.items.find((row) => !row.digital));
@@ -25,7 +24,7 @@
 <!-- What the buyer paid for: receipt-style, without an invoice number, since it can't be a valid invoice everywhere -->
 {#if first}
 	{@const currency = first.currency}
-	<Printout title="Receipt" band={first.band} {sender} {logo} {controls}>
+	<Printout title="Receipt" band={first.band} {sender} {logo} from={senderAddress}>
 		<dl>
 			<dt>Buyer</dt>
 			<dd>{first.buyer_name}</dd>
@@ -91,7 +90,7 @@
 				</tr>
 			</tfoot>
 		</table>
-		{#if sender?.footer}
+		{#if footer && sender?.footer}
 			<p class="footer">{sender.footer}</p>
 		{/if}
 	</Printout>

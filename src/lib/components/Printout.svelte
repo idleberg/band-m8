@@ -2,31 +2,30 @@
 	import type { Snippet } from 'svelte';
 	import type { SellerAddress } from '#lib/appOwned';
 
-	/** A page printed for one order, such as a receipt: who it's from, its title, then the rest. */
+	/** A page printed for one order, such as a receipt: who it's from, unless `from` is off, its title, then the rest. */
 	let {
 		title,
 		band,
 		sender,
 		logo,
-		controls,
+		from = true,
 		children,
-	}: { title: string; band: string; sender?: SellerAddress; logo?: string; controls?: Snippet; children: Snippet } = $props();
+	}: { title: string; band: string; sender?: SellerAddress; logo?: string; from?: boolean; children: Snippet } =
+		$props();
 </script>
 
 <!-- On screen as a sheet of paper, and alone when printed -->
 <article class="printout" aria-label={title}>
-	<!-- Controls for the sheet, such as a picker for who it's from: on screen only, so they're never printed -->
-	{#if controls}
-		<div class="controls">{@render controls()}</div>
+	{#if from}
+		<!-- The band's name stands in for an empty one -->
+		<div class="from">
+			<address class="sender"><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
+			<!-- As tall as the address, whatever the logo's own size -->
+			{#if logo}
+				<img src={logo} alt="" />
+			{/if}
+		</div>
 	{/if}
-	<!-- The band's name stands in for an empty one -->
-	<div class="from">
-		<address class="sender"><strong>{sender?.name || band}</strong>{#if sender?.address}<br />{sender.address}{/if}</address>
-		<!-- As tall as the address, whatever the logo's own size -->
-		{#if logo}
-			<img src={logo} alt="" />
-		{/if}
-	</div>
 	<h1>{title}</h1>
 	{@render children()}
 </article>
@@ -82,16 +81,8 @@
 		/* biome-ignore-end lint/complexity/noImportantStyles: outranks [data-theme] and the layout's scoped rules */
 	}
 
-	.controls {
-		margin-bottom: 1rem;
-	}
-
 	/* Several printed together, such as a batch of receipts, each on a page of its own */
 	@media print {
-		.controls {
-			display: none;
-		}
-
 		.printout:not(:first-of-type) {
 			break-before: page;
 		}
