@@ -325,6 +325,34 @@ button.dialog-close {
 		);
 }
 
+/* A checkbox drawn as a toggle switch: role="switch" makes screen readers announce it as one, and it stays a native
+   checkbox for the keyboard and the form. Off, a knob on the left in the text colour; on, the primary button's indigo
+   with a white knob on the right. */
+input[type="checkbox"][role="switch"] {
+	--knob: currentColor;
+	width: 1.75em;
+	border-radius: 0.5em;
+	background:
+		radial-gradient(circle closest-side, var(--knob) 60%, transparent calc(60% + 1px)) 0 0 /
+		calc(1em - 2px) 100% no-repeat;
+}
+
+input[type="checkbox"][role="switch"]:checked {
+	--knob: white;
+	border-color: var(--status);
+	background-color: var(--status);
+	background-position: 100% 0;
+}
+
+/* Faded with its label, so it reads as off-limits on paper and on indigo alike */
+input[type="checkbox"][role="switch"]:disabled {
+	opacity: 0.5;
+}
+
+label:has(input[role="switch"]:disabled) {
+	color: var(--muted);
+}
+
 input[type="search"] {
 	border: none;
 	border-bottom: 1px solid currentColor;
@@ -384,4 +412,69 @@ button.plain {
 
 .drop-below td {
 	box-shadow: inset 0 -2px var(--accent);
+}
+
+/* A page's content with a `.sidebar` on its right. The divider is the container's own ::after, in the sidebar's cell but
+   stretched to the content's height, short of both ends and faded at each. */
+.with-sidebar {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	column-gap: 2rem;
+}
+
+.with-sidebar::after {
+	content: "";
+	grid-area: 1 / 2;
+	justify-self: start;
+	width: 1px;
+	margin-block: 1rem;
+	background: linear-gradient(
+		transparent,
+		var(--line) 4rem,
+		var(--line) calc(100% - 4rem),
+		transparent
+	);
+}
+
+/* Pinned while the content scrolls: top 0 is the scroll container's padding edge, so it keeps <main>'s gutter. One
+   control or group per line. */
+.sidebar {
+	grid-area: 1 / 2;
+	position: sticky;
+	top: 0;
+	align-self: start;
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+	padding-inline-start: 2rem;
+}
+
+/* A label and its picker on one line, the picker on the right */
+.sidebar label:has(select) {
+	display: flex;
+	gap: 2ch;
+	align-items: center;
+	justify-content: space-between;
+}
+
+/* The page's main action, stretched across the sidebar with its icon and text centred */
+.sidebar > button {
+	justify-content: center;
+}
+
+/* Switches that share a line */
+.sidebar .switches {
+	display: flex;
+	gap: 2ch;
+}
+
+/* Printed, the content alone: no grid to fragment across pages, and no divider */
+@media print {
+	.with-sidebar {
+		display: block;
+	}
+
+	.with-sidebar::after {
+		display: none;
+	}
 }

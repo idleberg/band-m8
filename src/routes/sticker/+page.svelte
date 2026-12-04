@@ -74,46 +74,63 @@
 	let start = $state(0);
 </script>
 
-<PageBar crumbs={printoutCrumbs('Sticker', paymentIds, orders)}>
-	<select
-		aria-label="Sticker template"
-		value={template?.id}
-		onchange={(event) => {
-			templateId = event.currentTarget.value;
-			localStorage.setItem(storageKey, templateId);
-		}}
-	>
-		{#each available ?? [] as { id, name } (id)}
-			<option value={id}>{name}</option>
-		{/each}
-	</select>
-	{#if from.sender}
-		<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
-			{#each from.addresses as address (address.id)}
-				<option value={address.id}>{address.label}</option>
-			{/each}
-		</select>
-	{:else}
-		<a href="/settings">Add a seller address</a>
-	{/if}
-	<label><input type="checkbox" bind:checked={returnAddress} /> Return address</label>
-	{#if from.sender?.logo}
-		<label><input type="checkbox" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
-	{/if}
-	<button type="button" class="large primary" disabled={!(physicals.length > 0 && template)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> Print</button>
-</PageBar>
+<PageBar crumbs={printoutCrumbs('Sticker', paymentIds, orders)} />
 
-{#if orders?.includes(null)}
-	<h1>Order not found</h1>
-	<p>An order is no longer on Bandcamp.</p>
-{:else if physicals.length > 0 && template}
-	<StickerSheet
-		{template}
-		{start}
-		stickers={physicals.map((row) => ({ address: shippingAddress(row), band: row.band }))}
-		sender={from.sender}
-		logo={showLogo && from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
-	/>
-{:else if orders && available}
-	<p>This order has nothing to ship.</p>
-{/if}
+<div class="with-sidebar">
+	<div>
+		{#if orders?.includes(null)}
+			<h1>Order not found</h1>
+			<p>An order is no longer on Bandcamp.</p>
+		{:else if physicals.length > 0 && template}
+			<StickerSheet
+				{template}
+				{start}
+				{returnAddress}
+				stickers={physicals.map((row) => ({ address: shippingAddress(row), band: row.band }))}
+				sender={from.sender}
+				logo={showLogo && from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
+			/>
+		{:else if orders && available}
+			<p>This order has nothing to ship.</p>
+		{/if}
+	</div>
+
+	<!-- Print first, then what goes on the stickers -->
+	<aside class="sidebar">
+		<button type="button" class="large primary" disabled={!(physicals.length > 0 && template)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> {paymentIds.length > 1 ? 'Print stickers' : 'Print sticker'}</button>
+		<label>
+			Template
+			<select
+				value={template?.id}
+				onchange={(event) => {
+					templateId = event.currentTarget.value;
+					localStorage.setItem(storageKey, templateId);
+				}}
+			>
+				{#each available ?? [] as { id, name } (id)}
+					<option value={id}>{name}</option>
+				{/each}
+			</select>
+		</label>
+		{#if from.sender}
+			<label>
+				From
+				<select value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
+					{#each from.addresses as address (address.id)}
+						<option value={address.id}>{address.label}</option>
+					{/each}
+				</select>
+			</label>
+		{:else}
+			<a href="/settings">Add a seller address</a>
+		{/if}
+		<div class="switches">
+			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
+			<label><input type="checkbox" role="switch" bind:checked={returnAddress} /> Return address</label>
+			{#if from.sender?.logo}
+				<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
+				<label><input type="checkbox" role="switch" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
+			{/if}
+		</div>
+	</aside>
+</div>
