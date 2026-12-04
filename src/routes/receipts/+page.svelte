@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { convertFileSrc } from '@tauri-apps/api/core';
+	import Icon from '#lib/components/Icon.svelte';
+	import PageBar, { printoutCrumbs } from '#lib/components/PageBar.svelte';
 	import Receipt from '#lib/components/Receipt.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
@@ -35,21 +37,18 @@
 	const from = senderPicker(() => orders?.[0]?.items[0]?.band_id);
 </script>
 
-<div class="buttons bar">
-	<button type="button" onclick={() => history.back()}>Back</button>
-	<div class="buttons">
-		{#if from.sender}
-			<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
-				{#each from.addresses as address (address.id)}
-					<option value={address.id}>{address.label}</option>
-				{/each}
-			</select>
-		{:else}
-			<a href="/settings">Add a seller address</a>
-		{/if}
-		<button type="button" class="primary" disabled={!orders?.length || orders.includes(null)} onclick={() => print().catch(errors.report)}>Print</button>
-	</div>
-</div>
+<PageBar crumbs={printoutCrumbs('Receipt', paymentIds, orders)}>
+	{#if from.sender}
+		<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
+			{#each from.addresses as address (address.id)}
+				<option value={address.id}>{address.label}</option>
+			{/each}
+		</select>
+	{:else}
+		<a href="/settings">Add a seller address</a>
+	{/if}
+	<button type="button" class="large primary" disabled={!orders?.length || orders.includes(null)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> Print</button>
+</PageBar>
 
 {#if orders?.includes(null)}
 	<h1>Order not found</h1>
@@ -61,10 +60,3 @@
 		{/if}
 	{/each}
 {/if}
-
-<style>
-	/* Back stays on the left, the rest of the buttons go right */
-	.bar {
-		justify-content: space-between;
-	}
-</style>

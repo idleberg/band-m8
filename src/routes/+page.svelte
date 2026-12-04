@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import Flyout from '#lib/components/Flyout.svelte';
+	import Icon from '#lib/components/Icon.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
 	import { db } from '#lib/db';
@@ -405,8 +406,8 @@
 					event.currentTarget.focus();
 					shipSelected();
 				}}>Mark selected shipped</button>
-				<button type="button" onclick={() => printTicked('/sticker')}>Print stickers</button>
-				<button type="button" onclick={() => printTicked('/receipts')}>Print receipts</button>
+				<button type="button" onclick={() => printTicked('/sticker')}><Icon name="printer" /> Print stickers</button>
+				<button type="button" onclick={() => printTicked('/receipts')}><Icon name="printer" /> Print receipts</button>
 			{/if}
 		</div>
 	</div>

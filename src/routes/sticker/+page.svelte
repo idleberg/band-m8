@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { convertFileSrc } from '@tauri-apps/api/core';
+	import Icon from '#lib/components/Icon.svelte';
+	import PageBar, { printoutCrumbs } from '#lib/components/PageBar.svelte';
 	import StickerSheet from '#lib/components/StickerSheet.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
@@ -72,37 +74,34 @@
 	let start = $state(0);
 </script>
 
-<div class="buttons bar">
-	<button type="button" onclick={() => history.back()}>Back</button>
-	<div class="buttons">
-		<select
-			aria-label="Sticker template"
-			value={template?.id}
-			onchange={(event) => {
-				templateId = event.currentTarget.value;
-				localStorage.setItem(storageKey, templateId);
-			}}
-		>
-			{#each available ?? [] as { id, name } (id)}
-				<option value={id}>{name}</option>
+<PageBar crumbs={printoutCrumbs('Sticker', paymentIds, orders)}>
+	<select
+		aria-label="Sticker template"
+		value={template?.id}
+		onchange={(event) => {
+			templateId = event.currentTarget.value;
+			localStorage.setItem(storageKey, templateId);
+		}}
+	>
+		{#each available ?? [] as { id, name } (id)}
+			<option value={id}>{name}</option>
+		{/each}
+	</select>
+	{#if from.sender}
+		<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
+			{#each from.addresses as address (address.id)}
+				<option value={address.id}>{address.label}</option>
 			{/each}
 		</select>
-		{#if from.sender}
-			<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
-				{#each from.addresses as address (address.id)}
-					<option value={address.id}>{address.label}</option>
-				{/each}
-			</select>
-		{:else}
-			<a href="/settings">Add a seller address</a>
-		{/if}
-		<label><input type="checkbox" bind:checked={returnAddress} /> Return address</label>
-		{#if from.sender?.logo}
-			<label><input type="checkbox" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
-		{/if}
-		<button type="button" class="primary" disabled={!(physicals.length > 0 && template)} onclick={() => print().catch(errors.report)}>Print</button>
-	</div>
-</div>
+	{:else}
+		<a href="/settings">Add a seller address</a>
+	{/if}
+	<label><input type="checkbox" bind:checked={returnAddress} /> Return address</label>
+	{#if from.sender?.logo}
+		<label><input type="checkbox" bind:checked={showLogo} disabled={!returnAddress} /> Logo</label>
+	{/if}
+	<button type="button" class="large primary" disabled={!(physicals.length > 0 && template)} onclick={() => print().catch(errors.report)}><Icon name="printer" /> Print</button>
+</PageBar>
 
 {#if orders?.includes(null)}
 	<h1>Order not found</h1>
@@ -118,10 +117,3 @@
 {:else if orders && available}
 	<p>This order has nothing to ship.</p>
 {/if}
-
-<style>
-	/* Back stays on the left, the rest of the buttons go right */
-	.bar {
-		justify-content: space-between;
-	}
-</style>

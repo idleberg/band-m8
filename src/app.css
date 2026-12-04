@@ -248,6 +248,18 @@ button.icon {
 	padding: 0;
 }
 
+/* The page bar's buttons, a size up for a page's main actions */
+button.large {
+	padding: 0.25rem 1.5ch;
+}
+
+/* An icon beside a button's text, centred on it */
+button:not(.icon, .plain):has(> svg[data-icon]) {
+	display: inline-flex;
+	gap: 1ch;
+	align-items: center;
+}
+
 /* Every icon, from Icon.svelte: Feather's round strokes, a touch heavier than its 2 so they hold up at 1em */
 svg[data-icon] {
 	width: 1em;

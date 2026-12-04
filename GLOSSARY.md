@@ -31,7 +31,7 @@ The one-page printout for an order, for the parcel or a buyer who asks: its sell
 _Avoid_: Invoice, bill, proof of purchase, packing slip, delivery note
 
 **Preview**:
-The receipt shown at paper size in the window before it's printed, light in either appearance, since the print dialog's thumbnail is too small to judge it. Opened with the order page's Receipt button, with the seller address picked there, or for every ticked order at once with Print receipts in Orders, each receipt printing on a page of its own. Back returns to where it was opened; Print opens the print dialog with the receipts alone.
+The receipt shown at paper size in the window before it's printed, light in either appearance, since the print dialog's thumbnail is too small to judge it. Opened on a page of its own with the order page's Print receipt button, or for every ticked order at once with Print receipts in Orders, each receipt printing on a page of its own. Back returns to where it was opened; Print opens the print dialog with the receipts alone.
 _Avoid_: Print preview, proof
 
 **Sticker**:
@@ -51,7 +51,7 @@ App-owned record of a parcel sent for one or more order items of an order: carri
 _Avoid_: Tracking, delivery, parcel
 
 **Seller address**:
-App-owned record of who receipts are from: a label, unique and not printed, and a name, an address and a free-text footer, such as a tax note, a thank-you or terms, any of which can be left empty. Shared by all bands and kept in Settings, where one is the default. Picked on the order page, which remembers the pick for each band and prints the band's name for an empty name.
+App-owned record of who receipts are from: a label, unique and not printed, and a name, an address and a free-text footer, such as a tax note, a thank-you or terms, any of which can be left empty. Shared by all bands and kept in Settings, where one is the default. Picked on the sticker and receipt pages, which remember the pick for each band and prints the band's name for an empty name.
 _Avoid_: Seller details, business details, company details, letterhead
 
 **Merch item**:

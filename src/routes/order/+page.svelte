@@ -1,6 +1,7 @@
 <script lang="ts">
-	import { convertFileSrc, invoke } from '@tauri-apps/api/core';
-	import Receipt from '#lib/components/Receipt.svelte';
+	import { invoke } from '@tauri-apps/api/core';
+	import Icon from '#lib/components/Icon.svelte';
+	import PageBar, { orderCrumb } from '#lib/components/PageBar.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import Table, { type TableColumn } from '#lib/components/Table.svelte';
 	import { db } from '#lib/db';
@@ -8,8 +9,6 @@
 	import { formatDate, formatMoney, formatNumber, mapHref, telHref } from '#lib/format';
 	import { mapService } from '#lib/mapService.svelte';
 	import { loadOrder, type Order, type OrderRow, shippingAddress, splitItemName } from '#lib/orders';
-	import { print } from '#lib/print';
-	import { senderPicker } from '#lib/sender.svelte';
 	import { syncing } from '#lib/syncing.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -57,11 +56,6 @@
 
 	/** Without the recipient's name, so the map service only learns where, not who. */
 	const shipToPlace = $derived(physical[0] && shippingAddress(physical[0], false));
-
-	const from = senderPicker(() => first?.band_id);
-
-	/** The order whose receipt is previewed, so another order the palette opens shows its page, not the preview. */
-	let previewing = $state<number>();
 
 	/** The orders the shipment dialog is open for. */
 	let shipping = $state<ShippingOrder[] | null>(null);
@@ -113,128 +107,95 @@
 	{/if}
 {/snippet}
 
-{#snippet controls()}
-	{#if from.sender}
-		<select aria-label="From/Return to" value={from.sender.id} onchange={(event) => from.pick(Number(event.currentTarget.value))}>
-			{#each from.addresses as address (address.id)}
-				<option value={address.id}>{address.label}</option>
-			{/each}
-		</select>
-	{:else}
-		<a href="/settings">Add a seller address</a>
+<PageBar crumbs={[orderCrumb(paymentId, order)]}>
+	<!-- Only an order with something to post gets a sticker -->
+	{#if physical.length > 0}
+		<button type="button" class="large" onclick={() => goto(`/sticker?ids=${paymentId}`)}><Icon name="printer" /> Print sticker</button>
 	{/if}
-{/snippet}
+	<!-- An order of only digital sales gets a receipt too -->
+	{#if first}
+		<button type="button" class="large" onclick={() => goto(`/receipts?ids=${paymentId}`)}><Icon name="printer" /> Print receipt</button>
+	{/if}
+	{#if first && physical.some((row) => !row.ship_date)}
+		<button type="button" class="large primary" onclick={(event) => {
+			ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
+		}}>Mark order shipped</button>
+	{/if}
+</PageBar>
 
-<!-- The receipt at paper size, since the print dialog's thumbnail is too small to judge it. Printed alone, without the
-     buttons. -->
-{#if order && previewing === paymentId}
-	<div class="buttons bar">
-		<button type="button" onclick={() => {
-			previewing = undefined;
-		}}>Back</button>
-		<div class="buttons">
-			<button type="button" class="primary" onclick={() => print().catch(errors.report)}>Print</button>
-		</div>
-	</div>
-	<Receipt {order} sender={from.sender} logo={from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined} {controls} />
-{:else}
-	<div class="buttons bar">
-		<button type="button" onclick={() => history.back()}>Back</button>
-		<div class="buttons">
-			<!-- Only an order with something to post gets a sticker -->
-			{#if physical.length > 0}
-				<button type="button" onclick={() => goto(`/sticker?ids=${paymentId}`)}>Sticker</button>
+{#if order === null}
+	<h1>Order not found</h1>
+	<p>Order {paymentId} is no longer on Bandcamp.</p>
+{:else if order && first}
+	{@const currency = first.currency}
+	<h1>Order from {first.buyer_name}</h1>
+	<dl>
+		{@render field('Band', first.band)}
+		<dt>Buyer</dt>
+		<dd class="contact">
+			{first.buyer_name}
+			{#if first.buyer_email}
+				<a href="mailto:{first.buyer_email}" target="_blank" rel="noreferrer">{first.buyer_email}</a>
 			{/if}
-			<!-- An order of only digital sales gets a receipt too -->
-			{#if first}
-				<!-- From the top of the sheet, since <main> scrolls and keeps the order page's offset -->
-				<button type="button" onclick={() => {
-					previewing = paymentId;
-					document.querySelector('main')?.scrollTo(0, 0);
-				}}>Receipt</button>
+			{#if first.buyer_phone}
+				<a href={telHref(first.buyer_phone)} target="_blank" rel="noreferrer">{first.buyer_phone}</a>
 			{/if}
-			{#if first && physical.some((row) => !row.ship_date)}
-				<button type="button" class="primary" onclick={(event) => {
-					ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
-				}}>Mark order shipped</button>
-			{/if}
-		</div>
-	</div>
-
-	{#if order === null}
-		<h1>Order not found</h1>
-		<p>Order {paymentId} is no longer on Bandcamp.</p>
-	{:else if order && first}
-		{@const currency = first.currency}
-		<h1>Order from {first.buyer_name}</h1>
-		<dl>
-			{@render field('Band', first.band)}
-			<dt>Buyer</dt>
-			<dd class="contact">
-				{first.buyer_name}
-				{#if first.buyer_email}
-					<a href="mailto:{first.buyer_email}" target="_blank" rel="noreferrer">{first.buyer_email}</a>
-				{/if}
-				{#if first.buyer_phone}
-					<a href={telHref(first.buyer_phone)} target="_blank" rel="noreferrer">{first.buyer_phone}</a>
-				{/if}
+		</dd>
+		{#if shipTo}
+			<dt>Ship to</dt>
+			<dd>
+				<a
+					href={mapHref(shipToPlace ?? '', mapService.current)}
+					onclick={(event) => {
+						event.preventDefault();
+						invoke('plugin:opener|open_url', { url: event.currentTarget.href }).catch(errors.report);
+					}}
+				>{shipTo}</a>
 			</dd>
-			{#if shipTo}
-				<dt>Ship to</dt>
-				<dd>
-					<a
-						href={mapHref(shipToPlace ?? '', mapService.current)}
-						onclick={(event) => {
-							event.preventDefault();
-							invoke('plugin:opener|open_url', { url: event.currentTarget.href }).catch(errors.report);
-						}}
-					>{shipTo}</a>
-				</dd>
-			{/if}
-			{@render field('Ships from', physical[0]?.ship_from_country_name)}
-			{@render field('Buyer note', first.buyer_note)}
-			{@render field('Ship notes', first.ship_notes)}
-			{@render field('Payment', first.payment_state)}
-			{@render field('Payment ID', String(first.payment_id))}
-			{@render field('Ordered', formatDate(first.order_date))}
-		</dl>
-
-		<h2>Order items</h2>
-		<Table
-			label="Order items"
-			{columns}
-			rows={order.items}
-			key={(row) => row.sale_item_id}
-			{cell}
-			actions={physical.length > 1 ? actions : undefined}
-		/>
-		<dl>
-			{@render field('Subtotal', formatMoney(order.amounts.subtotal, currency))}
-			{#if physical.length > 0}
-				{@render field('Shipping', formatMoney(order.amounts.shipping, currency))}
-			{/if}
-			{#if order.amounts.tax !== 0}
-				{@render field('Tax', formatMoney(order.amounts.tax, currency))}
-			{/if}
-			{@render field('Discount code', order.amounts.discountCodes.join(', '))}
-			{@render field('Total', formatMoney(order.amounts.total, currency))}
-		</dl>
-
-		{#if order.shipments.length > 0}
-			<h2>Shipments</h2>
-			<ul>
-				{#each order.shipments as shipment, i (i)}
-					<li>
-						{[formatDate(shipment.ship_date), shipment.carrier].filter(Boolean).join(' · ')}
-						{#if shipment.tracking_url}
-							· <a href={shipment.tracking_url} target="_blank" rel="noreferrer">{shipment.tracking_code ?? 'tracking'}</a>
-						{:else if shipment.tracking_code}
-							· {shipment.tracking_code}
-						{/if}
-					</li>
-				{/each}
-			</ul>
 		{/if}
+		{@render field('Ships from', physical[0]?.ship_from_country_name)}
+		{@render field('Buyer note', first.buyer_note)}
+		{@render field('Ship notes', first.ship_notes)}
+		{@render field('Payment', first.payment_state)}
+		{@render field('Payment ID', String(first.payment_id))}
+		{@render field('Ordered', formatDate(first.order_date))}
+	</dl>
+
+	<h2>Order items</h2>
+	<Table
+		label="Order items"
+		{columns}
+		rows={order.items}
+		key={(row) => row.sale_item_id}
+		{cell}
+		actions={physical.length > 1 ? actions : undefined}
+	/>
+	<dl>
+		{@render field('Subtotal', formatMoney(order.amounts.subtotal, currency))}
+		{#if physical.length > 0}
+			{@render field('Shipping', formatMoney(order.amounts.shipping, currency))}
+		{/if}
+		{#if order.amounts.tax !== 0}
+			{@render field('Tax', formatMoney(order.amounts.tax, currency))}
+		{/if}
+		{@render field('Discount code', order.amounts.discountCodes.join(', '))}
+		{@render field('Total', formatMoney(order.amounts.total, currency))}
+	</dl>
+
+	{#if order.shipments.length > 0}
+		<h2>Shipments</h2>
+		<ul>
+			{#each order.shipments as shipment, i (i)}
+				<li>
+					{[formatDate(shipment.ship_date), shipment.carrier].filter(Boolean).join(' · ')}
+					{#if shipment.tracking_url}
+						· <a href={shipment.tracking_url} target="_blank" rel="noreferrer">{shipment.tracking_code ?? 'tracking'}</a>
+					{:else if shipment.tracking_code}
+						· {shipment.tracking_code}
+					{/if}
+				</li>
+			{/each}
+		</ul>
 	{/if}
 {/if}
 
@@ -245,11 +206,6 @@
 {/if}
 
 <style>
-	/* Back stays on the left, the rest of the buttons go right */
-	.bar {
-		justify-content: space-between;
-	}
-
 	h1,
 	h2 {
 		margin: 1rem 0 0.5rem;
