@@ -39,19 +39,10 @@ export interface StickerTemplate {
 /** The sheets Band M8 prints on. The first is the default. */
 export const templates: StickerTemplate[] = [
 	{
+		// Avery 3660 and 4782 share this die-cut. The id stays, so a remembered pick still finds it; a remembered
+		// 'avery-4782' falls back to the first template, which is this one.
 		id: 'avery-3660',
-		name: 'Avery 3660 (DIN A4)',
-		page: { width: 210, height: 297 },
-		sticker: { width: 97, height: 67.7 },
-		columns: 2,
-		rows: 4,
-		margin: { top: 13.1, left: 8 },
-		gap: { x: 0, y: 0 },
-	},
-	{
-		// Labelnation lists the same die-cut as 3660 (top 12.98 mm); 13.1 centres it on A4, like 3660.
-		id: 'avery-4782',
-		name: 'Avery 4782 (DIN A4)',
+		name: 'DIN A4 – Avery 2x4 (97x67.7mm)',
 		page: { width: 210, height: 297 },
 		sticker: { width: 97, height: 67.7 },
 		columns: 2,

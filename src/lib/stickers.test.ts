@@ -38,10 +38,13 @@ describe('sticker templates', () => {
 		}
 	});
 
-	it('Avery Zweckform 3660: 8 stickers of 97 × 67.7 mm on A4, in 2 columns', () => {
+	it('Avery 3660 and 4782 share one template: 8 stickers of 97 × 67.7 mm on A4, in 2 columns', () => {
 		const [avery] = templates;
 
+		expect(templates).toHaveLength(1);
 		expect(avery).toMatchObject({
+			id: 'avery-3660',
+			name: 'DIN A4 – Avery 2x4 (97x67.7mm)',
 			page: { width: 210, height: 297 },
 			sticker: { width: 97, height: 67.7 },
 			columns: 2,
@@ -49,19 +52,6 @@ describe('sticker templates', () => {
 		expect((avery?.columns ?? 0) * (avery?.rows ?? 0)).toBe(8);
 		expect(slotPosition(avery as (typeof templates)[number], 0)).toEqual({ left: 8, top: 13.1 });
 		expect(slotPosition(avery as (typeof templates)[number], 1).left).toBe(105);
-	});
-
-	it('Avery Zweckform 4782: listed after 3660, 8 stickers of 97 × 67.7 mm on A4, in 2 columns', () => {
-		expect(templates[1]).toMatchObject({
-			id: 'avery-4782',
-			name: 'Avery 4782 (DIN A4)',
-			page: { width: 210, height: 297 },
-			sticker: { width: 97, height: 67.7 },
-			columns: 2,
-			rows: 4,
-			margin: { top: 13.1, left: 8 },
-			gap: { x: 0, y: 0 },
-		});
 	});
 
 	it('slotPosition: an offset moves every slot by the same x and y', () => {
