@@ -11,6 +11,7 @@
 	import { print } from '#lib/print';
 	import { senderPicker } from '#lib/sender.svelte';
 	import { syncing } from '#lib/syncing.svelte';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 
 	type Column = 'item' | 'sku' | 'quantity' | 'price' | 'shipped';
@@ -140,6 +141,10 @@
 	<div class="buttons bar">
 		<button type="button" onclick={() => history.back()}>Back</button>
 		<div class="buttons">
+			<!-- Only an order with something to post gets a sticker -->
+			{#if physical.length > 0}
+				<button type="button" onclick={() => goto(`/sticker?ids=${paymentId}`)}>Sticker</button>
+			{/if}
 			<!-- An order of only digital sales gets a receipt too -->
 			{#if first}
 				<!-- From the top of the sheet, since <main> scrolls and keeps the order page's offset -->
