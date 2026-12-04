@@ -84,6 +84,12 @@
 			background: white;
 			box-shadow: 0 1px 4px rgb(0 0 0 / 30%);
 		}
+
+		/* The die-cut edges, never printed. Centred on the edge, so two stickers that touch share one line */
+		.sticker {
+			outline: 1px solid lightgrey;
+			outline-offset: -0.5px;
+		}
 	}
 
 	/* Nothing but the sheet, at its real size: no page margin, so the sticker lands on its label */
