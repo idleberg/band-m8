@@ -50,6 +50,8 @@
 
 	const physical = $derived(order?.items.filter((row) => !row.digital) ?? []);
 
+	const unshipped = $derived(physical.some((row) => !row.ship_date));
+
 	/** Every order item has the order's own fields; only a physical one has the address and notes. */
 	const first = $derived(physical[0] ?? order?.items[0]);
 
@@ -137,13 +139,7 @@
 	{/if}
 {/snippet}
 
-<PageBar crumbs={[orderCrumb(paymentId, order)]}>
-	{#if first && physical.some((row) => !row.ship_date)}
-		<button type="button" class="large primary" onclick={(event) => {
-			ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
-		}}>Mark order shipped</button>
-	{/if}
-</PageBar>
+<PageBar crumbs={[orderCrumb(paymentId, order)]} />
 
 {#if order === null}
 	<h1>Order not found</h1>
@@ -180,10 +176,13 @@
 			{/if}
 		</div>
 
-		<!-- Print first, where the print preview's buttons sit, then the order's details -->
+		<!-- Shipping and printing first, where the print preview's buttons sit, then the order's details -->
 		<aside class="sidebar">
-			<!-- Only an order with something to post gets a sticker -->
+			<!-- Only an order with something to post gets shipped and a sticker; once shipped, the button stays, disabled -->
 			{#if physical.length > 0}
+				<button type="button" class="large primary" disabled={!unshipped} title={unshipped ? undefined : 'Every order item is shipped'} onclick={(event) => {
+					ship(event, [{ paymentId, name: `${first.buyer_name}'s order` }]);
+				}}><Icon name="check-square" /> Mark order shipped</button>
 				<button type="button" class="large" onclick={() => goto(`/sticker?ids=${paymentId}`)}><Icon name="printer" /> Print sticker</button>
 			{/if}
 			<!-- An order of only digital sales gets a receipt too -->
