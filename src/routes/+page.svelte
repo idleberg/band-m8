@@ -453,6 +453,8 @@
 			<button type="button" role="menuitem" onclick={() => copy(shippingAddress(row), 'Address')}><Icon name="copy" /> Copy address</button>
 			<button type="button" role="menuitem" onclick={() => goto(`/sticker?ids=${row.payment_id}`)}><Icon name="printer" /> Print sticker</button>
 		{/if}
+		<!-- An order of only digital sales gets a receipt too -->
+		<button type="button" role="menuitem" onclick={() => goto(`/receipts?ids=${row.payment_id}`)}><Icon name="printer" /> Print receipt</button>
 	</Flyout>
 {/snippet}
 
