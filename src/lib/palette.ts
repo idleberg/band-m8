@@ -29,7 +29,16 @@ export interface PaletteResult {
 	entry: PaletteEntry;
 	/** The positions of the matched characters in `entry.text`, counted in code points. */
 	marks: number[];
+	/** Whether the entry is listed for being run recently, above the rest. */
+	recent: boolean;
 }
+
+/** How many commands the history keeps. */
+const remembered = 10;
+
+/** The history with `command` run last: newest first, each command once. */
+export const ran = (history: Command[], command: Command) =>
+	[command, ...history.filter((other) => other !== command)].slice(0, remembered);
 
 /** The scope prefixes, and the kind of entry each one limits the palette to. */
 const scopes: [string, EntryKind][] = [
@@ -120,11 +129,13 @@ export class Palette {
 	}
 
 	/** The entries matching `input`, best first. A scope prefix limits them to one kind; without a pattern, they are the
-	 * scope's entries, or the commands. The entry last picked for the same input comes first. */
-	search(input: string): PaletteResult[] {
+	 * scope's entries, or the commands with the `history` of commands run first. Otherwise the entry last picked for the
+	 * same input comes first. */
+	search(input: string, history: Command[] = []): PaletteResult[] {
 		const { kind, pattern } = scoped(input);
 		const inScope = (entry: PaletteEntry) => entry.kind === (kind ?? entry.kind);
 		let found: PaletteEntry[];
+		let recent: PaletteEntry[] = [];
 
 		if (pattern) {
 			const { indices } = this.#matcher.matchPatternIndexed(pattern) as { indices: Uint32Array };
@@ -142,9 +153,21 @@ export class Palette {
 			found = [learned, ...found.filter((entry) => entry !== learned)];
 		}
 
+		if (!pattern && (kind ?? 'command') === 'command') {
+			// A command no longer offered drops out of the history
+			recent = history.flatMap((command) =>
+				found.filter((entry) => entry.key === `command:${command}`),
+			);
+			found = [...recent, ...found.filter((entry) => !recent.includes(entry))];
+		}
+
 		found = found.slice(0, shown);
 
-		return found.map((entry) => ({ entry, marks: this.#marks(pattern, entry.text) }));
+		return found.map((entry) => ({
+			entry,
+			marks: this.#marks(pattern, entry.text),
+			recent: recent.includes(entry),
+		}));
 	}
 
 	/** Remembers that `entry` was picked for `input`, as app-owned data. */

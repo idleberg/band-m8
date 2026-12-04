@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Db } from './orders';
-import { Palette, type PaletteEntry } from './palette';
+import { type Command, Palette, type PaletteEntry, ran } from './palette';
 import { database } from './testing';
 
 /** Two orders, a merch item with two options, and two bands, as syncs leave them. */
@@ -127,6 +127,52 @@ describe('scope prefixes', () => {
 			'command:settings',
 			'command:appearance',
 		]);
+	});
+});
+
+describe('the command history', () => {
+	it('keeps the last ten commands run, newest first, each once', () => {
+		const run = (commands: string[], before: Command[] = []) =>
+			(commands as Command[]).reduce(ran, before);
+		const history = run(['sync', 'merch', 'orders', 'sync', 'settings']);
+
+		expect(history).toEqual(['settings', 'sync', 'orders', 'merch']);
+		expect(run(Array(12).fill('sync'), history)).toHaveLength(4);
+		expect(run(Array.from({ length: 12 }, (_, i) => `c${i}`))).toHaveLength(10);
+	});
+
+	it('lists its commands first without a pattern, then the rest once each', async () => {
+		const found = await palette();
+		const history: Command[] = ['settings', 'sync'];
+
+		for (const input of ['', '>']) {
+			const results = found.search(input, history);
+
+			expect(keys(results)).toEqual([
+				'command:settings',
+				'command:sync',
+				'command:fullResync',
+				'command:orders',
+				'command:merch',
+				'command:appearance',
+			]);
+			expect(results.map((result) => result.recent)).toEqual([
+				true,
+				true,
+				false,
+				false,
+				false,
+				false,
+			]);
+		}
+	});
+
+	it('is left out once a pattern or another scope is typed', async () => {
+		const found = await palette();
+		const history: Command[] = ['settings'];
+
+		expect(found.search('>sync', history).some((result) => result.recent)).toBe(false);
+		expect(keys(found.search('o:', history))).toEqual(['order:202', 'order:101']);
 	});
 });
 

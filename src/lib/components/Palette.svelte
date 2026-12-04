@@ -6,7 +6,7 @@
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { listOrderItems, shippingAddress } from '#lib/orders';
-	import { type Command, Palette, type PaletteEntry } from '#lib/palette';
+	import { type Command, Palette, type PaletteEntry, ran } from '#lib/palette';
 	import { syncing } from '#lib/syncing.svelte';
 	import { goto } from '$app/navigation';
 
@@ -31,11 +31,14 @@
 	/** Bumped once the palette is rebuilt, which can find other entries for the same input. */
 	let loads = $state(0);
 
+	/** The commands run last, newest first. */
+	let history = $state<Command[]>(JSON.parse(localStorage.getItem('command-history') ?? '[]'));
+
 	const results = $derived.by(() => {
 		// biome-ignore lint/suspicious/noUnusedExpressions: read so the results follow a rebuilt palette
 		loads;
 
-		return palette.search(input);
+		return palette.search(input, history);
 	});
 	const actions = $derived(subject ? actionsOf(subject) : []);
 	const count = $derived(subject ? actions.length : results.length);
@@ -122,11 +125,16 @@
 	}
 
 	/** Closes first, so focus is back where it was before an action opens a dialog or another page. Remembers what was
-	 * picked for what was typed. */
+	 * picked for what was typed, and the commands run. */
 	async function pick(entry: PaletteEntry, action: Action) {
 		const typed = input;
 
 		dialog.close();
+
+		if (entry.kind === 'command') {
+			history = ran(history, entry.command);
+			localStorage.setItem('command-history', JSON.stringify(history));
+		}
 
 		try {
 			await palette.learn(db, typed, entry);
@@ -257,7 +265,14 @@
 			{#each results as result, i (result.entry.key)}
 				<!-- svelte-ignore a11y_click_events_have_key_events -->
 				<!-- biome-ignore lint/a11y/useKeyWithClickEvents: the combobox handles the keyboard -->
-				<div id="{id}-option-{i}" class="option" role="option" tabindex="-1" aria-selected={i === active} onclick={() => choose(i)}>
+				<div
+					id="{id}-option-{i}"
+					class={['option', { divided: !result.recent && results[i - 1]?.recent }]}
+					role="option"
+					tabindex="-1"
+					aria-selected={i === active}
+					onclick={() => choose(i)}
+				>
 					<span class="kind">{result.entry.kind}</span>
 					<span class="text">
 						{#each segments(result.entry.text, result.marks) as run, j (j)}{#if run.marked}<mark>{run.text}</mark>{:else}{run.text}{/if}{/each}
@@ -284,6 +299,9 @@
 		margin-top: 15vh;
 		border: 1px solid currentColor;
 		padding: 0;
+
+		/* Only the list scrolls: a modal dialog scrolls itself by default, here for the status' margin */
+		overflow: hidden;
 		background: var(--paper);
 		color: var(--ink);
 		text-transform: var(--case);
@@ -300,11 +318,9 @@
 		color: inherit;
 	}
 
-	/* The input itself is the focus indicator's place: its line thickens */
+	/* The field holds focus while the palette is open, so the caret is indicator enough and the line stays 1px */
 	input:focus-visible {
 		outline: none;
-		border-bottom-width: 3px;
-		padding-bottom: calc(0.5rem - 2px);
 	}
 
 	.subject {
@@ -318,12 +334,28 @@
 		overflow-y: auto;
 	}
 
+	/* A plain ink bar from the input's line down, instead of the inset native one */
+	.listbox::-webkit-scrollbar {
+		width: 1ch;
+	}
+
+	/* The paper border keeps the bar apart from the active option */
+	.listbox::-webkit-scrollbar-thumb {
+		border-left: 1px solid var(--paper);
+		background: var(--ink);
+	}
+
 	.option {
 		display: flex;
 		gap: 2ch;
 		padding: 0.25rem 1ch;
 		cursor: default;
 		white-space: nowrap;
+	}
+
+	/* Divides the commands run recently from the rest */
+	.divided {
+		border-top: 1px solid currentColor;
 	}
 
 	/* The active option is inverted, like the active tab */
