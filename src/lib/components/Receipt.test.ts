@@ -12,6 +12,7 @@ const sender: SellerAddress = {
 	name: 'Engine Records Ltd',
 	address: '1 Analytical Row\nLondon',
 	footer: 'VAT exempt. Thank you!',
+	fine_print: '',
 	is_default: true,
 	logo: null,
 };
@@ -122,6 +123,20 @@ describe('receipt', () => {
 		expect(receiptText(order([row()]))).toMatch(fromBand);
 		expect(receiptText(order([row()]), { ...sender, name: '' })).toMatch(fromBandAtSenderAddress);
 		expect(receiptText(order([row()]), { ...sender, footer: '' })).toMatch(endsWithTotal);
+	});
+
+	it('closes with the fine print, and leaves it out with it turned off', () => {
+		const props = {
+			order: order([row()]),
+			sender: { ...sender, fine_print: 'Registered in England No. 1815' },
+		};
+
+		expect(text(render(Receipt, { props }).body)).toMatch(
+			/Thank you! Registered in England No\. 1815$/u,
+		);
+		expect(text(render(Receipt, { props: { ...props, finePrint: false } }).body)).toMatch(
+			endsWithFooter,
+		);
 	});
 
 	it('leaves out the footer with it turned off', () => {

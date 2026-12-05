@@ -17,7 +17,7 @@
 
 	// The dialog mounts afresh for each opening, so the props don't change under it
 	// svelte-ignore state_referenced_locally
-	let fields = $state({ label: address?.label ?? '', name: address?.name ?? name, address: address?.address ?? '', footer: address?.footer ?? '' });
+	let fields = $state({ label: address?.label ?? '', name: address?.name ?? name, address: address?.address ?? '', footer: address?.footer ?? '', fine_print: address?.fine_print ?? '' });
 	// svelte-ignore state_referenced_locally
 	let isDefault = $state(address?.is_default ?? false);
 	/** The logo as picked, not saved yet, and its preview. `removed` stands for a saved logo taken off. */
@@ -142,6 +142,11 @@
 			<div>
 				<textarea id="{id}-footer" rows="2" bind:value={fields.footer}></textarea>
 				<span class="muted">a tax note, a thank-you or terms</span>
+			</div>
+			<label for="{id}-fine-print">Fine print</label>
+			<div>
+				<textarea id="{id}-fine-print" rows="2" bind:value={fields.fine_print}></textarea>
+				<span class="muted">printed small at the foot, such as the registered office</span>
 			</div>
 			<span>Logo</span>
 			<div>

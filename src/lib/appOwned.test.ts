@@ -51,7 +51,7 @@ function bandcamp(items: OrderItem[]): Call {
 const entry = (key: string) => ({ key }) as PaletteEntry;
 
 /** A seller address with nothing but its label. */
-const address = (label: string) => ({ label, name: '', address: '', footer: '' });
+const address = (label: string) => ({ label, name: '', address: '', footer: '', fine_print: '' });
 
 /** The labels of the seller addresses, the default marked with a star. */
 const labels = async (db: ReturnType<typeof database>) =>
@@ -95,6 +95,7 @@ async function seeded() {
 		name: 'Band Ltd',
 		address: '1 High St\nLondon',
 		footer: 'Thank you!',
+		fine_print: 'Registered in England',
 	});
 	await saveSellerAddress(db, address('Home'));
 	await importTemplate(db, JSON.stringify(herma));
@@ -197,6 +198,7 @@ describe('export and import', () => {
 					name: 'Band Ltd',
 					address: '1 High St\nLondon',
 					footer: 'Thank you!',
+					fine_print: 'Registered in England',
 					is_default: true,
 				},
 				{ ...address('Home'), is_default: false },
@@ -231,6 +233,19 @@ describe('export and import', () => {
 			seller_addresses: [],
 			sticker_templates: [],
 		});
+	});
+
+	it('imports an export from before fine print, without any', async () => {
+		const { db } = await seeded();
+		const exported = await exportAppOwned(db);
+		const addresses = exported.seller_addresses.map(({ fine_print: _, ...rest }) => rest);
+		const empty = database();
+
+		await importAppOwned(empty, JSON.stringify({ ...exported, seller_addresses: addresses }));
+
+		expect((await exportAppOwned(empty)).seller_addresses).toEqual(
+			addresses.map((saved) => ({ ...saved, fine_print: '' })),
+		);
 	});
 
 	it('imports an export from before sticker templates', async () => {

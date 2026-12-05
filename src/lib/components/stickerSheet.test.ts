@@ -12,6 +12,7 @@ const sender: SellerAddress = {
 	name: 'Engine Records Ltd',
 	address: '1 Analytical Row\nLondon',
 	footer: '',
+	fine_print: '',
 	is_default: true,
 	logo: null,
 };

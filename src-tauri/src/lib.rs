@@ -219,6 +219,12 @@ fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0008_sticker_templates.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 9,
+            description: "seller address fine print",
+            sql: include_str!("../migrations/0009_seller_address_fine_print.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 

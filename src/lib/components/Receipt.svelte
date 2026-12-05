@@ -5,14 +5,23 @@
 	import { type Order, shippingAddress, splitItemName } from '#lib/orders';
 
 	/** One order, digital sales included, from the seller address picked for it, if any, with the URL of its logo. Without
-	 * `senderAddress`, who it's from is left out, all but the logo; without `footer`, the seller address's footer. */
+	 * `senderAddress`, who it's from is left out, all but the logo; without `footer` or `finePrint`, the seller address's
+	 * footer or fine print. */
 	let {
 		order,
 		sender,
 		logo,
 		senderAddress = true,
 		footer = true,
-	}: { order: Order; sender?: SellerAddress; logo?: string; senderAddress?: boolean; footer?: boolean } = $props();
+		finePrint = true,
+	}: {
+		order: Order;
+		sender?: SellerAddress;
+		logo?: string;
+		senderAddress?: boolean;
+		footer?: boolean;
+		finePrint?: boolean;
+	} = $props();
 
 	/** Only a physical order item has an address. */
 	const physical = $derived(order.items.find((row) => !row.digital));
@@ -93,12 +102,21 @@
 		{#if footer && sender?.footer}
 			<p class="footer">{sender.footer}</p>
 		{/if}
+		{#if finePrint && sender?.fine_print}
+			<p class="fine-print">{sender.fine_print}</p>
+		{/if}
 	</Printout>
 {/if}
 
 <style>
 	.footer {
 		margin: 1.5rem 0 0;
+		white-space: pre-line;
+	}
+
+	.fine-print {
+		margin: 1.5rem 0 0;
+		font-size: 8pt;
 		white-space: pre-line;
 	}
 </style>

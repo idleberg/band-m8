@@ -37,16 +37,18 @@
 	// batches matter.
 	const from = senderPicker(() => orders?.[0]?.items[0]?.band_id);
 
-	/** Stored as `receipt-sender-address`, `receipt-logo` and `receipt-footer`: whether the last print had them. All
-	 * default to on. */
+	/** Stored as `receipt-sender-address`, `receipt-logo`, `receipt-footer` and `receipt-fine-print`: whether the last
+	 * print had them. All default to on. */
 	let senderAddress = $state(localStorage.getItem('receipt-sender-address') !== 'false');
 	let showLogo = $state(localStorage.getItem('receipt-logo') !== 'false');
 	let footer = $state(localStorage.getItem('receipt-footer') !== 'false');
+	let finePrint = $state(localStorage.getItem('receipt-fine-print') !== 'false');
 
 	$effect(() => {
 		localStorage.setItem('receipt-sender-address', String(senderAddress));
 		localStorage.setItem('receipt-logo', String(showLogo));
 		localStorage.setItem('receipt-footer', String(footer));
+		localStorage.setItem('receipt-fine-print', String(finePrint));
 	});
 </script>
 
@@ -64,6 +66,7 @@
 						{order}
 						{senderAddress}
 						{footer}
+						{finePrint}
 						sender={from.sender}
 						logo={showLogo && from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
 					/>
@@ -100,6 +103,10 @@
 		{#if from.sender?.footer}
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
 			<label><input type="checkbox" role="switch" bind:checked={footer} /> Footer text</label>
+		{/if}
+		{#if from.sender?.fine_print}
+			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
+			<label><input type="checkbox" role="switch" bind:checked={finePrint} /> Fine print</label>
 		{/if}
 	</aside>
 </div>
