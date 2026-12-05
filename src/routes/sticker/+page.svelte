@@ -72,13 +72,13 @@
 	});
 
 	/** The slots to leave blank before the first sticker, as typed. */
-	let start = $state(0);
+	let typedStart = $state(0);
 
-	/** The template's last slot, the most `offset` can skip to. */
+	/** The template's last slot, the latest `start` can be. */
 	const lastSlot = $derived(template ? template.columns * template.rows - 1 : 0);
 
-	/** `start` kept within the template, so a smaller template picked after it never skips a whole sheet. */
-	const offset = $derived(Math.min(Math.max(Math.trunc(start), 0), lastSlot));
+	/** `typedStart` kept within the template, so a smaller template picked after it never skips a whole sheet. */
+	const start = $derived(Math.min(Math.max(Math.trunc(typedStart), 0), lastSlot));
 </script>
 
 <PageBar crumbs={printoutCrumbs('Sticker', paymentIds, orders)} />
@@ -91,7 +91,7 @@
 		{:else if physicals.length > 0 && template}
 			<StickerSheet
 				{template}
-				start={offset}
+				{start}
 				{returnAddress}
 				stickers={physicals.map((row) => ({ address: shippingAddress(row), band: row.band }))}
 				sender={from.sender}
@@ -124,8 +124,8 @@
 		<!-- Skips used slots, to reuse a partly used sheet -->
 		<label>
 			Offset
-			<input type="number" min="0" max={lastSlot} step="1" bind:value={() => offset, (value) => {
-					start = value ?? 0;
+			<input type="number" min="0" max={lastSlot} step="1" bind:value={() => start, (value) => {
+					typedStart = value ?? 0;
 				}} />
 		</label>
 		{#if from.sender}
