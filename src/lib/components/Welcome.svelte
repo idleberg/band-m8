@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { invoke } from '@tauri-apps/api/core';
 	import { errors } from '#lib/errors.svelte';
 	import { session } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
@@ -16,6 +17,14 @@
 	const store =
 		stores.find(([os]) => navigator.userAgent.includes(os))?.[1] ??
 		'the system keyring through the Secret Service, such as GNOME Keyring or KWallet';
+
+	const developer = 'https://bandcamp.com/developer';
+
+	/** Opens Bandcamp's API page in the browser, as following the link would load it in the app's window */
+	function openDeveloper(event: MouseEvent) {
+		event.preventDefault();
+		invoke('plugin:opener|open_url', { url: developer }).catch(errors.report);
+	}
 
 	/** Saves the credentials in the keychain once Bandcamp accepts them, then starts the first sync. A failure shows in
 	 * the banner and keeps the form filled, so a typo can be fixed. */
@@ -39,7 +48,8 @@
 	<h1>Welcome to Band M8</h1>
 	<p>
 		Band M8 keeps your Bandcamp orders and merch on this computer, so you can search them, print receipts and track
-		shipments. To fetch them, it needs your Bandcamp API client ID and secret.
+		shipments. To fetch them, it needs your Bandcamp API
+		<a href={developer} onclick={openDeveloper}>client ID</a> and secret.
 	</p>
 
 	<form onsubmit={connect}>
