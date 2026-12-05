@@ -38,10 +38,9 @@ describe('sticker templates', () => {
 		}
 	});
 
-	it('Avery 3660 and 4782 share one template: 8 stickers of 97 × 67.7 mm on A4, in 2 columns', () => {
+	it('Avery 3660 and 4782 share the first, default template: 8 stickers of 97 × 67.7 mm on A4, in 2 columns', () => {
 		const [avery] = templates;
 
-		expect(templates).toHaveLength(1);
 		expect(avery).toMatchObject({
 			id: 'avery-3660',
 			name: 'DIN A4 – Avery 2x4 (97x67.7mm)',
