@@ -21,7 +21,7 @@ describe('page bar', () => {
 		);
 
 		expect(links).toEqual([
-			['/', 'Orders'],
+			['/', 'Overview'],
 			['/order?id=1', 'Order from Jane Doe'],
 		]);
 		expect(nav).toMatch(/<span aria-current="page"[^>]*>Sticker<\/span>/u);

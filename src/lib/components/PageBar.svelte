@@ -31,10 +31,10 @@
 	import type { Snippet } from 'svelte';
 	import Icon from '#lib/components/Icon.svelte';
 
-	/** The crumbs after Orders, where every trail starts, and the page's buttons, which go on the right. */
+	/** The crumbs after Overview, where every trail starts, and the page's buttons, which go on the right. */
 	let { crumbs, children }: { crumbs: Crumb[]; children?: Snippet } = $props();
 
-	const trail = $derived([{ label: 'Orders', href: '/' }, ...crumbs]);
+	const trail = $derived([{ label: 'Overview', href: '/' }, ...crumbs]);
 </script>
 
 <!-- Between the tabs and the page: Back and the trail on the left, the page's buttons on the right -->
