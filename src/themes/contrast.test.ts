@@ -97,6 +97,7 @@ const pairs: [string, [Rgb, Rgb], [Rgb, Rgb]][] = [
 	['ink on paper', token('ink'), token('paper')],
 	['muted text on paper', token('muted'), token('paper')],
 	['hovered tabs', token('on-highlight'), token('highlight')],
+	['the demo bar', token('on-demo'), token('demo')],
 	['the error banner', white, token('accent')],
 	['the update banner', white, token('notice')],
 	['the status bar', white, token('status')],

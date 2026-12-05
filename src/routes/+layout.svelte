@@ -10,7 +10,7 @@
 	import { backUp, db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { openOrders } from '#lib/orders';
-	import { session } from '#lib/session';
+	import { demo, session, setDemo } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
 	import { updates } from '#lib/updates.svelte';
@@ -99,6 +99,16 @@
 		}
 	}}
 />
+
+<!-- Topmost, on every page, while the app runs on the sample data. Near-black on one yellow in both appearances. -->
+{#if demo}
+	<aside class="demo-banner" role="status">
+		<span>Demo mode: sample data, and nothing is sent to Bandcamp</span>
+		<div class="buttons">
+			<button type="button" onclick={() => setDemo(false)}>Exit demo</button>
+		</div>
+	</aside>
+{/if}
 
 <!-- Above the tabs, which sit right on the page. White on one red in both appearances. -->
 {#if errors.message}
@@ -213,6 +223,20 @@
 
 	.toast button {
 		margin-left: 1ch;
+	}
+
+	.demo-banner {
+		display: flex;
+		gap: 1rem;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.5rem 1rem;
+		/* Redefined, so the text and tint are near-black on yellow */
+		--ink: var(--on-demo);
+		--paper: var(--demo);
+		background: var(--paper);
+		color: var(--ink);
+		text-transform: var(--case);
 	}
 
 	.error-banner {

@@ -6,6 +6,23 @@ import { retrying } from './retry';
 /** Dev mode, started with `pnpm tauri:fixtures`: recorded responses instead of Bandcamp. */
 export const fixtures = import.meta.env.VITE_FIXTURES === '1';
 
+/** Demo mode, entered from the welcome view: the same recorded responses, kept across restarts until it's exited. */
+export const demo = localStorage.getItem('demo') === 'true';
+
+/** Dev mode or demo mode: recorded responses, no keychain, and a database of their own. */
+export const sample = fixtures || demo;
+
+/** Enters or leaves demo mode. The session and database are chosen at launch, so the window reloads, on Orders. */
+export function setDemo(on: boolean) {
+	if (on) {
+		localStorage.setItem('demo', 'true');
+	} else {
+		localStorage.removeItem('demo');
+	}
+
+	location.replace('/');
+}
+
 /** The OS keychain, through the Rust commands. */
 const keychain: CredentialStore = {
 	load: () => invoke<Credentials | null>('load_credentials'),
@@ -13,7 +30,7 @@ const keychain: CredentialStore = {
 	remove: () => invoke('delete_credentials'),
 };
 
-/** Dev mode starts connected, and never touches the keychain, so real credentials stay as they are. */
+/** Dev and demo mode start connected, and never touch the keychain, so real credentials stay as they are. */
 function memoryStore(): CredentialStore {
 	let saved: Credentials | null = { id: 'fixture', secret: 'fixture', refreshToken: 'fixture' };
 
@@ -33,6 +50,6 @@ function memoryStore(): CredentialStore {
 }
 
 /** Bandcamp's API is for servers, so requests go through Rust rather than the webview (ADR 0002). */
-export const session = fixtures
+export const session = sample
 	? new Session({ fetch: (await import('./fixtures')).fixtureFetch, store: memoryStore() })
 	: new Session({ fetch: retrying(fetch), store: keychain });

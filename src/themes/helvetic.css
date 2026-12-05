@@ -41,7 +41,7 @@
 	--gutter: 2rem;
 }
 
-:root[data-skin="helvetic"] :is(.error-banner, .update-banner, nav, footer) {
+:root[data-skin="helvetic"] :is(.demo-banner, .error-banner, .update-banner, nav, footer) {
 	padding-inline: 2rem;
 }
 

@@ -219,6 +219,18 @@ fn migrations() -> Vec<Migration> {
             sql: include_str!("../migrations/0008_sticker_templates.sql"),
             kind: MigrationKind::Up,
         },
+        Migration {
+            version: 9,
+            description: "seller address fine print",
+            sql: include_str!("../migrations/0009_seller_address_fine_print.sql"),
+            kind: MigrationKind::Up,
+        },
+        Migration {
+            version: 10,
+            description: "seller address note",
+            sql: include_str!("../migrations/0010_seller_address_note.sql"),
+            kind: MigrationKind::Up,
+        },
     ]
 }
 
@@ -330,7 +342,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         // Opens links with target="_blank", such as tracking URLs, in the default browser
         .plugin(tauri_plugin_opener::init())
-        // Dev mode's fixtures get a database of their own, so they never mix with real orders
+        // Dev and demo mode's sample data gets a database of its own, so it never mixes with real orders
         .plugin(
             tauri_plugin_sql::Builder::default()
                 .add_migrations("sqlite:band-m8.db", migrations())

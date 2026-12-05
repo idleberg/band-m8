@@ -34,7 +34,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke: () => Promise.resolve() }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: () => Promise.resolve() }));
 vi.mock('./db', () => ({ db: {} }));
 vi.mock('./network.svelte', () => ({ network: { online: true } }));
-vi.mock('./session', () => ({ session: fake.session }));
+vi.mock('./session', () => ({ sample: false, session: fake.session }));
 vi.mock('./merch', () => ({ syncMerch: () => Promise.resolve() }));
 
 vi.mock('./orders', () => ({

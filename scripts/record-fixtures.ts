@@ -1,7 +1,8 @@
 /**
- * Records dev mode's fixtures from the live API, with buyer details replaced. Reads BANDCAMP_CLIENT_ID and
+ * Records dev and demo mode's fixtures from the live API, with buyer details replaced. Reads BANDCAMP_CLIENT_ID and
  * BANDCAMP_CLIENT_SECRET from the environment or `.env`, and overwrites `src/lib/fixtures/`. Read-only: it changes
- * nothing on Bandcamp. Check the diff before committing it.
+ * nothing on Bandcamp. Check the diff before committing it: the fixtures ship in the app for demo mode, and only buyer
+ * details are replaced, so band and merch names are the recording account's own.
  */
 import { writeFileSync } from 'node:fs';
 import process from 'node:process';

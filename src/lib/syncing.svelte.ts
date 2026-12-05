@@ -5,7 +5,10 @@ import { errors } from './errors.svelte';
 import { syncMerch } from './merch';
 import { network } from './network.svelte';
 import { checkDue, deleteMirrored, check as findNewOrders, notifications, sync } from './orders';
-import { session } from './session';
+import { sample, session } from './session';
+
+/** The sample data's last check is kept apart, so leaving demo mode opens the app as if it never happened. */
+const lastCheckKey = sample ? 'sampleLastCheck' : 'lastCheck';
 
 /** When the last order check started (ISO 8601), and how it went: in full for Settings, and whether it failed for the
  * status bar. A sync counts as one. */
@@ -45,7 +48,7 @@ class Syncing {
 	/** Minutes between order checks, from Settings. 0 is off. */
 	checkInterval = $state(stored('orderChecks', 30));
 
-	lastCheck = $state<LastCheck | null>(stored('lastCheck', null));
+	lastCheck = $state<LastCheck | null>(stored(lastCheckKey, null));
 
 	/** Keep running in the menu bar or tray when the window closes. On by default, as in Rinse M8. */
 	keepRunning = $state(stored('keepRunning', true));
@@ -133,7 +136,7 @@ class Syncing {
 
 	#checked(at: string, result: string, failed = false) {
 		this.lastCheck = { at, result, failed };
-		store('lastCheck', this.lastCheck);
+		store(lastCheckKey, this.lastCheck);
 	}
 
 	setCheckInterval = (minutes: number) => {
@@ -158,7 +161,7 @@ class Syncing {
 
 		// Nothing left to have checked, which is also what brings back the welcome view when disconnected
 		this.lastCheck = null;
-		localStorage.removeItem('lastCheck');
+		localStorage.removeItem(lastCheckKey);
 		this.version += 1;
 	};
 }

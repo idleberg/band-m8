@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
 	import { errors } from '#lib/errors.svelte';
-	import { session } from '#lib/session';
+	import { session, setDemo } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
 
 	let id = $state('');
@@ -47,7 +47,7 @@
 <main>
 	<h1>Welcome to Band M8</h1>
 	<p>
-		Band M8 keeps your Bandcamp orders and merch on this computer, so you can search them, print receipts and track
+		This app keeps your Bandcamp orders and merch on this computer, so you can search them, print receipts and track
 		shipments. To fetch them, it needs your Bandcamp API
 		<a href={developer} onclick={openDeveloper}>client ID</a> and secret.
 	</p>
@@ -57,7 +57,10 @@
 		<input id="client-id" autocomplete="off" spellcheck="false" required bind:value={id} />
 		<label for="client-secret">Client secret</label>
 		<input id="client-secret" type="password" autocomplete="off" required bind:value={secret} />
-		<button type="submit" class="primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</button>
+		<div class="buttons">
+			<button type="submit" class="primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</button>
+			<button type="button" disabled={busy} onclick={() => setDemo(true)}>Try the demo</button>
+		</div>
 	</form>
 
 	<p class="fine">Your client ID and secret are kept in {store} on this computer, and are only ever sent to Bandcamp.</p>
@@ -116,8 +119,13 @@
 		font-size: inherit;
 	}
 
-	button {
+	.buttons {
 		margin-top: 1rem;
+	}
+
+	/* Sharing the form's width */
+	button {
+		flex: 1;
 		font-size: inherit;
 	}
 </style>

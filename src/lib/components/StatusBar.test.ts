@@ -4,6 +4,7 @@ import { statusText } from './StatusBar.svelte';
 
 // The component's own script reads these, which need a window and Tauri
 vi.mock('#lib/network.svelte', () => ({ network: {} }));
+vi.mock('#lib/session', () => ({ session: {} }));
 vi.mock('#lib/syncing.svelte', () => ({ syncing: {} }));
 
 const lastCheck = { at: '2026-12-01T09:30:00.000Z', result: '2 new orders', failed: false };

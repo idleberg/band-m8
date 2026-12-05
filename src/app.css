@@ -15,6 +15,9 @@
 	--status: rgb(79 70 229);
 	/* The status bar's quieter text, a pale indigo */
 	--on-status: rgb(224 231 255);
+	/* The demo bar's yellow, one for both, with near-black text, since white on yellow is under 2:1 */
+	--demo: rgb(250 204 21);
+	--on-demo: rgb(20 20 20);
 	/* The active tab's underline, and Helvetic's highlight */
 	--indigo: light-dark(rgb(79 70 229), rgb(129 140 248));
 	/* The element's text colour, resolved where it's used: ink on most, but paper on idle tabs, where ink is the bar */
