@@ -27,7 +27,7 @@ The page showing one whole order: its buyer, ship-to address, every order item, 
 _Avoid_: Order details, order view, order screen
 
 **Receipt**:
-The one-page printout for an order, for the parcel or a buyer who asks: its seller address, the buyer and ship-to address, order date, payment ID as its reference, every order item, digital sales included, with option, quantity and price, the order's amounts, and the seller address's footer and fine print. Receipt-style, not an invoice: no invoice number, since Band M8 can't produce a valid invoice for every seller's country. An order of only digital sales gets one without an address. Printed, or saved as PDF, from its preview through the system print dialog.
+The one-page printout for an order, for the parcel or a buyer who asks: its seller address, the buyer and ship-to address, order date, payment ID as its reference, every order item, digital sales included, with option, quantity and price, the order's amounts, and the seller address's note and fine print. Receipt-style, not an invoice: no invoice number, since Band M8 can't produce a valid invoice for every seller's country. An order of only digital sales gets one without an address. Printed, or saved as PDF, from its preview through the system print dialog.
 _Avoid_: Invoice, bill, proof of purchase, packing slip, delivery note
 
 **Preview**:
@@ -51,7 +51,7 @@ App-owned record of a parcel sent for one or more order items of an order: carri
 _Avoid_: Tracking, delivery, parcel
 
 **Seller address**:
-App-owned record of who receipts are from: a label, unique and not printed, and a name, an address and a free-text footer, such as a tax note, a thank-you or terms, and fine print printed small at the foot of a receipt, such as the registered office, any of which can be left empty. Shared by all bands and kept in Settings, where one is the default. Picked on the sticker and receipt pages, which remember the pick for each band and prints the band's name for an empty name.
+App-owned record of who receipts are from: a label, unique and not printed, and a name, an address and a free-text note, such as a tax note, a thank-you or terms, and fine print printed small at the foot of a receipt, such as the registered office, any of which can be left empty. Shared by all bands and kept in Settings, where one is the default. Picked on the sticker and receipt pages, which remember the pick for each band and prints the band's name for an empty name.
 _Avoid_: Seller details, business details, company details, letterhead
 
 **Merch item**:

@@ -11,7 +11,7 @@ const sender: SellerAddress = {
 	label: 'Warehouse',
 	name: 'Engine Records Ltd',
 	address: '1 Analytical Row\nLondon',
-	footer: '',
+	note: '',
 	fine_print: '',
 	is_default: true,
 	logo: null,

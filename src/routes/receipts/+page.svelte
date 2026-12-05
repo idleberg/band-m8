@@ -37,17 +37,17 @@
 	// batches matter.
 	const from = senderPicker(() => orders?.[0]?.items[0]?.band_id);
 
-	/** Stored as `receipt-sender-address`, `receipt-logo`, `receipt-footer` and `receipt-fine-print`: whether the last
+	/** Stored as `receipt-sender-address`, `receipt-logo`, `receipt-note` and `receipt-fine-print`: whether the last
 	 * print had them. All default to on. */
 	let senderAddress = $state(localStorage.getItem('receipt-sender-address') !== 'false');
 	let showLogo = $state(localStorage.getItem('receipt-logo') !== 'false');
-	let footer = $state(localStorage.getItem('receipt-footer') !== 'false');
+	let note = $state(localStorage.getItem('receipt-note') !== 'false');
 	let finePrint = $state(localStorage.getItem('receipt-fine-print') !== 'false');
 
 	$effect(() => {
 		localStorage.setItem('receipt-sender-address', String(senderAddress));
 		localStorage.setItem('receipt-logo', String(showLogo));
-		localStorage.setItem('receipt-footer', String(footer));
+		localStorage.setItem('receipt-note', String(note));
 		localStorage.setItem('receipt-fine-print', String(finePrint));
 	});
 </script>
@@ -65,7 +65,7 @@
 					<Receipt
 						{order}
 						{senderAddress}
-						{footer}
+						{note}
 						{finePrint}
 						sender={from.sender}
 						logo={showLogo && from.sender?.logo ? convertFileSrc(from.sender.logo) : undefined}
@@ -100,9 +100,9 @@
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
 			<label><input type="checkbox" role="switch" bind:checked={showLogo} /> Logo</label>
 		{/if}
-		{#if from.sender?.footer}
+		{#if from.sender?.note}
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
-			<label><input type="checkbox" role="switch" bind:checked={footer} /> Footer text</label>
+			<label><input type="checkbox" role="switch" bind:checked={note} /> Note</label>
 		{/if}
 		{#if from.sender?.fine_print}
 			<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->

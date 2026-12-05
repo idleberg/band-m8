@@ -17,7 +17,7 @@ export interface SellerAddress {
 	label: string;
 	name: string;
 	address: string;
-	footer: string;
+	note: string;
 	/** Printed small at the foot of a receipt. */
 	fine_print: string;
 	is_default: boolean;
@@ -41,7 +41,7 @@ export interface AppOwned {
 /** The seller addresses, the default first, then by label. */
 export async function sellerAddresses(db: Db): Promise<SellerAddress[]> {
 	const rows = await db.select<(Omit<SellerAddress, 'is_default'> & { is_default: number })[]>(
-		'SELECT id, label, name, address, footer, fine_print, is_default, logo FROM seller_addresses ORDER BY is_default DESC, label',
+		'SELECT id, label, name, address, note, fine_print, is_default, logo FROM seller_addresses ORDER BY is_default DESC, label',
 	);
 
 	return rows.map((row) => ({ ...row, is_default: row.is_default === 1 }));
@@ -82,16 +82,16 @@ export async function saveSellerAddress(
 		throw new Error(`There's already a seller address labelled “${label}”`);
 	}
 
-	const values = [label, fields.name, fields.address, fields.footer, fields.fine_print];
+	const values = [label, fields.name, fields.address, fields.note, fields.fine_print];
 
 	if (id === undefined) {
 		await db.execute(
-			'INSERT INTO seller_addresses (label, name, address, footer, fine_print, logo) VALUES (?, ?, ?, ?, ?, ?)',
+			'INSERT INTO seller_addresses (label, name, address, note, fine_print, logo) VALUES (?, ?, ?, ?, ?, ?)',
 			[...values, fields.logo ?? null],
 		);
 	} else {
 		await db.execute(
-			`UPDATE seller_addresses SET label = ?, name = ?, address = ?, footer = ?, fine_print = ?,
+			`UPDATE seller_addresses SET label = ?, name = ?, address = ?, note = ?, fine_print = ?,
 			logo = CASE WHEN ? THEN ? ELSE logo END WHERE id = ?`,
 			[...values, fields.logo === undefined ? 0 : 1, fields.logo ?? null, id],
 		);
@@ -179,9 +179,8 @@ const isSellerAddress = (value: unknown) => {
 		address.label.trim() !== '' &&
 		typeof address.name === 'string' &&
 		typeof address.address === 'string' &&
-		typeof address.footer === 'string' &&
-		// Exports from before fine print have none
-		(address.fine_print === undefined || typeof address.fine_print === 'string') &&
+		typeof address.note === 'string' &&
+		typeof address.fine_print === 'string' &&
 		typeof address.is_default === 'boolean'
 	);
 };
@@ -343,9 +342,9 @@ export async function importAppOwned(db: Db, file: string) {
 	const addresses = data.seller_addresses ?? [];
 
 	await db.execute(
-		`INSERT INTO seller_addresses (label, name, address, footer, fine_print)
-		SELECT trim(value ->> 'label'), value ->> 'name', value ->> 'address', value ->> 'footer',
-		coalesce(value ->> 'fine_print', '') FROM json_each(?) WHERE true
+		`INSERT INTO seller_addresses (label, name, address, note, fine_print)
+		SELECT trim(value ->> 'label'), value ->> 'name', value ->> 'address', value ->> 'note',
+		value ->> 'fine_print' FROM json_each(?) WHERE true
 		ON CONFLICT (label) DO NOTHING`,
 		[JSON.stringify(addresses)],
 	);

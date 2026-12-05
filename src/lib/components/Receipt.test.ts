@@ -11,7 +11,7 @@ const sender: SellerAddress = {
 	label: 'Warehouse',
 	name: 'Engine Records Ltd',
 	address: '1 Analytical Row\nLondon',
-	footer: 'VAT exempt. Thank you!',
+	note: 'VAT exempt. Thank you!',
 	fine_print: '',
 	is_default: true,
 	logo: null,
@@ -20,8 +20,8 @@ const sender: SellerAddress = {
 /** Opens with the seller address, then the title. */
 const fromSender = /^Engine Records Ltd 1 Analytical Row London Receipt /u;
 
-/** Closes with the seller address's footer. */
-const endsWithFooter = /VAT exempt\. Thank you!$/u;
+/** Closes with the seller address's note. */
+const endsWithNote = /VAT exempt\. Thank you!$/u;
 
 /** Anything calling it an invoice. */
 const invoice = /invoice/iu;
@@ -54,14 +54,14 @@ function text(body: string) {
 }
 
 describe('receipt', () => {
-	it('shows the seller, buyer, address, date, payment ID and footer', () => {
+	it('shows the seller, buyer, address, date, payment ID and note', () => {
 		const text = receiptText(order([row()]), sender);
 
 		expect(text).toMatch(fromSender);
 		expect(text).toContain('Ada Lovelace 12 Engine Lane NW1 London United Kingdom');
 		expect(text).toContain('2026/11/01');
 		expect(text).toContain('4242');
-		expect(text).toMatch(endsWithFooter);
+		expect(text).toMatch(endsWithNote);
 		expect(text).not.toContain('Warehouse');
 		expect(text).not.toMatch(invoice);
 	});
@@ -119,10 +119,10 @@ describe('receipt', () => {
 		expect(text).not.toContain('Shipping');
 	});
 
-	it("shows the band's name without a seller address, or for an empty name, and no footer without one", () => {
+	it("shows the band's name without a seller address, or for an empty name, and no note without one", () => {
 		expect(receiptText(order([row()]))).toMatch(fromBand);
 		expect(receiptText(order([row()]), { ...sender, name: '' })).toMatch(fromBandAtSenderAddress);
-		expect(receiptText(order([row()]), { ...sender, footer: '' })).toMatch(endsWithTotal);
+		expect(receiptText(order([row()]), { ...sender, note: '' })).toMatch(endsWithTotal);
 	});
 
 	it('closes with the fine print, and leaves it out with it turned off', () => {
@@ -135,12 +135,12 @@ describe('receipt', () => {
 			/Thank you! Registered in England No\. 1815$/u,
 		);
 		expect(text(render(Receipt, { props: { ...props, finePrint: false } }).body)).toMatch(
-			endsWithFooter,
+			endsWithNote,
 		);
 	});
 
-	it('leaves out the footer with it turned off', () => {
-		const { body } = render(Receipt, { props: { order: order([row()]), sender, footer: false } });
+	it('leaves out the note with it turned off', () => {
+		const { body } = render(Receipt, { props: { order: order([row()]), sender, note: false } });
 
 		expect(text(body)).toMatch(fromSender);
 		expect(text(body)).toMatch(endsWithTotal);
@@ -151,7 +151,7 @@ describe('receipt', () => {
 		const { body } = render(Receipt, { props: { ...props, logo: 'asset://logo.png' } });
 
 		expect(text(render(Receipt, { props }).body)).toMatch(fromNobody);
-		expect(text(render(Receipt, { props }).body)).toMatch(endsWithFooter);
+		expect(text(render(Receipt, { props }).body)).toMatch(endsWithNote);
 		expect(body).toMatch(hiddenSender);
 		expect(body).toContain('<img src="asset://logo.png"');
 	});

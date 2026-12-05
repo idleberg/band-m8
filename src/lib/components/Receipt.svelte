@@ -5,21 +5,21 @@
 	import { type Order, shippingAddress, splitItemName } from '#lib/orders';
 
 	/** One order, digital sales included, from the seller address picked for it, if any, with the URL of its logo. Without
-	 * `senderAddress`, who it's from is left out, all but the logo; without `footer` or `finePrint`, the seller address's
-	 * footer or fine print. */
+	 * `senderAddress`, who it's from is left out, all but the logo; without `note` or `finePrint`, the seller address's
+	 * note or fine print. */
 	let {
 		order,
 		sender,
 		logo,
 		senderAddress = true,
-		footer = true,
+		note = true,
 		finePrint = true,
 	}: {
 		order: Order;
 		sender?: SellerAddress;
 		logo?: string;
 		senderAddress?: boolean;
-		footer?: boolean;
+		note?: boolean;
 		finePrint?: boolean;
 	} = $props();
 
@@ -99,8 +99,8 @@
 				</tr>
 			</tfoot>
 		</table>
-		{#if footer && sender?.footer}
-			<p class="footer">{sender.footer}</p>
+		{#if note && sender?.note}
+			<p class="note">{sender.note}</p>
 		{/if}
 		{#if finePrint && sender?.fine_print}
 			<p class="fine-print">{sender.fine_print}</p>
@@ -109,7 +109,7 @@
 {/if}
 
 <style>
-	.footer {
+	.note {
 		margin: 1.5rem 0 0;
 		white-space: pre-line;
 	}
