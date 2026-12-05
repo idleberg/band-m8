@@ -67,7 +67,8 @@ class Syncing {
 
 	// Arrow functions, so they can be passed as callbacks
 
-	/** A failure keeps the previous data, and shows Bandcamp's message in the error banner. Offline, it doesn't start. */
+	/** A failure keeps the previous data, and shows Bandcamp's message in the error banner, unless Bandcamp was
+	 * disconnected while it ran. Offline, it doesn't start. */
 	run = async ({ full = false } = {}) => {
 		if (this.disabled) {
 			return;
@@ -84,6 +85,11 @@ class Syncing {
 			await syncMerch(db, session.call);
 			this.#checked(at, 'synced');
 		} catch (e) {
+			// Disconnected while it ran: the status bar already says so
+			if (!session.connected) {
+				return;
+			}
+
 			errors.report(`Sync failed: ${message(e)}`);
 			this.#checked(at, `sync failed: ${message(e)}`, true);
 		} finally {
@@ -93,7 +99,7 @@ class Syncing {
 	};
 
 	/** An order check, when one is due, notifying about each new paid order. Never during a sync, and a failure shows
-	 * only in Settings. */
+	 * only in Settings, and not at all if Bandcamp was disconnected while it ran. */
 	check = async () => {
 		if (this.disabled || !checkDue(this.lastCheck?.at ?? null, this.checkInterval)) {
 			return;
@@ -114,6 +120,10 @@ class Syncing {
 
 			this.#checked(at, counts[orders.length] ?? `${orders.length} new orders`);
 		} catch (e) {
+			if (!session.connected) {
+				return;
+			}
+
 			this.#checked(at, `failed: ${message(e)}`, true);
 		} finally {
 			this.task = null;
