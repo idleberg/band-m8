@@ -7,6 +7,16 @@
 	let secret = $state('');
 	let busy = $state(false);
 
+	const stores = [
+		['Mac', 'the macOS Keychain'],
+		['Windows', 'Windows Credential Manager'],
+	];
+
+	// Where the keyring crate keeps them on this platform, Linux being the rest
+	const store =
+		stores.find(([os]) => navigator.userAgent.includes(os))?.[1] ??
+		'the system keyring through the Secret Service, such as GNOME Keyring or KWallet';
+
 	/** Saves the credentials in the keychain once Bandcamp accepts them, then starts the first sync. A failure shows in
 	 * the banner and keeps the form filled, so a typo can be fixed. */
 	async function connect(event: SubmitEvent) {
@@ -39,6 +49,8 @@
 		<input id="client-secret" type="password" autocomplete="off" required bind:value={secret} />
 		<button type="submit" class="primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</button>
 	</form>
+
+	<p class="fine">Your client ID and secret are kept in {store} on this computer, and are only ever sent to Bandcamp.</p>
 </main>
 
 <style>
@@ -64,6 +76,12 @@
 	p {
 		max-width: 40ch;
 		margin: 0;
+	}
+
+	/* Its 40ch are measured in the smaller font, so it stays narrower than the intro */
+	.fine {
+		color: var(--muted);
+		font-size: 0.875rem;
 	}
 
 	form {
