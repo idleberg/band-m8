@@ -1,8 +1,10 @@
 <script lang="ts">
 	import { invoke } from '@tauri-apps/api/core';
+	import Icon from '#lib/components/Icon.svelte';
 	import { errors } from '#lib/errors.svelte';
 	import { session, setDemo } from '#lib/session';
 	import { syncing } from '#lib/syncing.svelte';
+	import { goto } from '$app/navigation';
 
 	let id = $state('');
 	let secret = $state('');
@@ -26,8 +28,8 @@
 		invoke('plugin:opener|open_url', { url: developer }).catch(errors.report);
 	}
 
-	/** Saves the credentials in the keychain once Bandcamp accepts them, then starts the first sync. A failure shows in
-	 * the banner and keeps the form filled, so a typo can be fixed. */
+	/** Saves the credentials in the keychain once Bandcamp accepts them, then starts the first sync, which ends on Orders.
+	 * A failure shows in the banner and keeps the form filled, so a typo can be fixed. */
 	async function connect(event: SubmitEvent) {
 		event.preventDefault();
 		errors.clear();
@@ -36,6 +38,8 @@
 		try {
 			await session.connect(id.trim(), secret.trim());
 			syncing.run();
+			// The welcome view covers whichever page was open, such as Settings after disconnecting there
+			goto('/');
 		} catch (e) {
 			errors.report(e);
 		} finally {
@@ -45,25 +49,34 @@
 </script>
 
 <main>
-	<h1>Welcome to Band M8</h1>
-	<p>
-		This app keeps your Bandcamp orders and merch on this computer, so you can search them, print receipts and track
-		shipments. To fetch them, it needs your Bandcamp API
-		<a href={developer} onclick={openDeveloper}>client ID</a> and secret.
-	</p>
-
-	<form onsubmit={connect}>
-		<label for="client-id">Client ID</label>
-		<input id="client-id" autocomplete="off" spellcheck="false" required bind:value={id} />
-		<label for="client-secret">Client secret</label>
-		<input id="client-secret" type="password" autocomplete="off" required bind:value={secret} />
-		<div class="buttons">
-			<button type="submit" class="primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</button>
-			<button type="button" disabled={busy} onclick={() => setDemo(true)}>Try the demo</button>
+	<!-- The first sync, in place of the form, until there's something for the tabs to show -->
+	{#if syncing.task === 'sync'}
+		<div class="sync">
+			<Icon name="refresh-cw" />
 		</div>
-	</form>
+		<h1 role="status">Syncing…</h1>
+		<p>Fetching your orders and merch from Bandcamp. The first sync can take a while.</p>
+	{:else}
+		<h1>Welcome to Band M8</h1>
+		<p>
+			This app keeps your Bandcamp orders and merch on this computer, so you can search them, print receipts and track
+			shipments. To fetch them, it needs your Bandcamp API
+			<a href={developer} onclick={openDeveloper}>client ID</a> and secret.
+		</p>
 
-	<p class="fine">Your client ID and secret are kept in {store} on this computer, and are only ever sent to Bandcamp.</p>
+		<form onsubmit={connect}>
+			<label for="client-id">Client ID</label>
+			<input id="client-id" autocomplete="off" spellcheck="false" required bind:value={id} />
+			<label for="client-secret">Client secret</label>
+			<input id="client-secret" type="password" autocomplete="off" required bind:value={secret} />
+			<div class="buttons">
+				<button type="submit" class="primary" disabled={busy}>{busy ? 'Connecting…' : 'Connect'}</button>
+				<button type="button" disabled={busy} onclick={() => setDemo(true)}>Try the demo</button>
+			</div>
+		</form>
+
+		<p class="fine">Your client ID and secret are kept in {store} on this computer, and are only ever sent to Bandcamp.</p>
+	{/if}
 </main>
 
 <style>
@@ -127,5 +140,24 @@
 	button {
 		flex: 1;
 		font-size: inherit;
+	}
+
+	/* Icons are 1em, so this sizes it. Spins like the status bar's, and holds still with reduced motion. */
+	.sync {
+		display: flex;
+		color: var(--indigo);
+		font-size: 6rem;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.sync :global(svg) {
+			animation: spin 1s linear infinite;
+		}
+	}
+
+	@keyframes spin {
+		to {
+			rotate: 1turn;
+		}
 	}
 </style>

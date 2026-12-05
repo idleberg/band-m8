@@ -26,8 +26,9 @@
 	 * underlined. */
 	const tab = $derived(['/order', '/sticker', '/receipts'].includes(pathname) ? '/' : pathname);
 
-	/** The first launch: nothing connected and nothing ever synced, so the tabs and status bar have nothing to show. */
-	const welcome = $derived(!(session.connected || syncing.lastCheck));
+	/** The first launch: nothing ever synced, and either nothing connected or the first sync running, so the tabs and
+	 * status bar have nothing to show. */
+	const welcome = $derived(!syncing.lastCheck && (!session.connected || syncing.task === 'sync'));
 
 	const tabs = [
 		['/', 'Orders'],
