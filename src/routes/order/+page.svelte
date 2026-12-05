@@ -130,15 +130,6 @@
 	{/if}
 {/snippet}
 
-{#snippet actions(row: OrderRow)}
-	<!-- With one physical order item, the order is the item -->
-	{#if !row.digital && !row.ship_date && physical.length > 1}
-		<button type="button" onclick={(event) => {
-			ship(event, [{ paymentId: row.payment_id, saleItemIds: [row.sale_item_id], name: `${row.buyer_name}: ${row.item_name}` }]);
-		}}><Icon name="check-square" /> Mark shipped</button>
-	{/if}
-{/snippet}
-
 <PageBar crumbs={[orderCrumb(paymentId, order)]} />
 
 {#if order === null}
@@ -156,7 +147,6 @@
 				key={(row) => row.sale_item_id}
 				{cell}
 				{foot}
-				actions={physical.length > 1 ? actions : undefined}
 			/>
 
 			{#if order.shipments.length > 0}
