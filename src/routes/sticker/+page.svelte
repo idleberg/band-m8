@@ -46,15 +46,22 @@
 	// ponytail: one sender for all stickers, picked by the first band. Per-band senders if mixed-band sheets matter.
 	const from = senderPicker(() => physicals[0]?.band_id);
 
-	/** The built-in templates, then those imported in Settings. Undefined while they load, so a stored pick of an
-	 * imported one isn't shown as the first meanwhile. */
-	let available = $state<StickerTemplate[]>();
+	/** The templates imported in Settings. Undefined while they load, so a stored pick of an imported one isn't shown
+	 * as the first meanwhile. */
+	let imported = $state<StickerTemplate[]>();
 
 	importedTemplates(db)
-		.then((imported) => {
-			available = [...templates, ...imported];
+		.then((loaded) => {
+			imported = loaded;
 		})
 		.catch(errors.report);
+
+	/** The built-in templates, then the imported ones. */
+	const available = $derived(imported && [...templates, ...imported]);
+
+	/** The built-in templates as the picker lists them: narrowest sticker first. */
+	// ponytail: one "DIN A4" group, since every built-in sheet is A4. Group by `page` once another size is built in.
+	const builtIns = [...templates].sort((a, b) => a.sticker.width - b.sticker.width);
 
 	let templateId = $state(localStorage.getItem(storageKey));
 
@@ -116,9 +123,20 @@
 					localStorage.setItem(storageKey, templateId);
 				}}
 			>
-				{#each available ?? [] as { id, name } (id)}
-					<option value={id}>{name}</option>
-				{/each}
+				{#if imported}
+					<optgroup label="DIN A4">
+						{#each builtIns as { id, name } (id)}
+							<option value={id}>{name}</option>
+						{/each}
+					</optgroup>
+					{#if imported.length > 0}
+						<optgroup label="Imported">
+							{#each imported as { id, name } (id)}
+								<option value={id}>{name}</option>
+							{/each}
+						</optgroup>
+					{/if}
+				{/if}
 			</select>
 		</label>
 		<!-- Skips used slots, to reuse a partly used sheet -->

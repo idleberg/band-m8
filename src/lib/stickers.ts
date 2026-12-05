@@ -42,13 +42,44 @@ export const templates: StickerTemplate[] = [
 		// Avery 3660 and 4782 share this die-cut. The id stays, so a remembered pick still finds it; a remembered
 		// 'avery-4782' falls back to the first template, which is this one.
 		id: 'avery-3660',
-		name: 'DIN A4 – Avery 2x4 (97x67.7mm)',
+		name: 'Avery 2x4 (97x67.7mm)',
 		page: { width: 210, height: 297 },
 		sticker: { width: 97, height: 67.7 },
 		columns: 2,
 		rows: 4,
 		margin: { top: 13.1, left: 8 },
 		gap: { x: 0, y: 0 },
+	},
+	{
+		id: 'avery-105x74',
+		name: 'Avery 2x4 (105x74mm)',
+		page: { width: 210, height: 297 },
+		// 297 / 4, so the last row ends at the page's bottom edge.
+		sticker: { width: 105, height: 74.25 },
+		columns: 2,
+		rows: 4,
+		margin: { top: 0, left: 0 },
+		gap: { x: 0, y: 0 },
+	},
+	{
+		id: 'avery-96x63-5',
+		name: 'Avery 2x4 (96x63.5mm)',
+		page: { width: 210, height: 297 },
+		sticker: { width: 96, height: 63.5 },
+		columns: 2,
+		rows: 4,
+		margin: { top: 21.53, left: 7.73 },
+		gap: { x: 2.54, y: 0 },
+	},
+	{
+		id: 'avery-90x65',
+		name: 'Avery 2x4 (90x65mm)',
+		page: { width: 210, height: 297 },
+		sticker: { width: 90, height: 65 },
+		columns: 2,
+		rows: 4,
+		margin: { top: 11, left: 12.5 },
+		gap: { x: 5, y: 5 },
 	},
 ];
 

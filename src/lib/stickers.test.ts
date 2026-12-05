@@ -43,7 +43,7 @@ describe('sticker templates', () => {
 
 		expect(avery).toMatchObject({
 			id: 'avery-3660',
-			name: 'DIN A4 – Avery 2x4 (97x67.7mm)',
+			name: 'Avery 2x4 (97x67.7mm)',
 			page: { width: 210, height: 297 },
 			sticker: { width: 97, height: 67.7 },
 			columns: 2,
@@ -52,6 +52,22 @@ describe('sticker templates', () => {
 		expect(slotPosition(avery as (typeof templates)[number], 0)).toEqual({ left: 8, top: 13.1 });
 		expect(slotPosition(avery as (typeof templates)[number], 1).left).toBe(105);
 	});
+
+	it.each([
+		['avery-105x74', { left: 0, top: 0 }, { left: 105, top: 222.75 }],
+		['avery-96x63-5', { left: 7.73, top: 21.53 }, { left: 106.27, top: 212.03 }],
+		['avery-90x65', { left: 12.5, top: 11 }, { left: 107.5, top: 221 }],
+	])(
+		'%s: the first and the last sticker sit where Avery’s template has them',
+		(id, first, last) => {
+			const avery = templates.find((template) => template.id === id) as (typeof templates)[number];
+			const slot = slotPosition(avery, 7);
+
+			expect(slotPosition(avery, 0)).toEqual(first);
+			expect(slot.left).toBeCloseTo(last.left);
+			expect(slot.top).toBeCloseTo(last.top);
+		},
+	);
 
 	it('slotPosition: an offset moves every slot by the same x and y', () => {
 		const [avery] = templates as [(typeof templates)[number]];
