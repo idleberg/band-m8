@@ -21,6 +21,11 @@ const responses: Record<string, unknown> = {
 	'/api/merchorders/get_merch_details': merchDetails,
 	'/api/merchorders/get_shipping_origin_details': shippingOrigins,
 	'/api/sales/sales_report': salesReport,
+
+	// Changes succeed but aren't kept: a later sync answers from the recordings above
+	'/api/merchorders/update_shipped': { success: true },
+	'/api/merchorders/update_quantities': { success: true },
+	'/api/merchorders/update_sku': { success: true },
 };
 
 /** Stands in for Bandcamp in dev mode, answering from the recorded fixtures. Unknown endpoints answer 404. */
