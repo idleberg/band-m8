@@ -228,8 +228,8 @@
 		font-weight: 700;
 	}
 
-	/* Within a group, the shared cells drop their line, so they read as one cell spanning the group's rows */
-	.continues td.grouped {
+	/* Within a group, rows drop their line, so the group reads as one row, with its shared cells spanning it */
+	.continues td {
 		background: none;
 	}
 

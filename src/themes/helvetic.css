@@ -53,8 +53,7 @@
 }
 
 /* And a light grey hairline below each row, in place of Base's row of `-`. Still a background, so the drop line, an
-   inset shadow, sits over it, and grouped cells within an order still drop it, since Base's rule for them is more
-   specific. */
+   inset shadow, sits over it, and rows within an order still drop it, since Base's rule for them is more specific. */
 :root[data-skin="helvetic"] td {
 	background: linear-gradient(var(--line) 0 0) left bottom / 100% 1px no-repeat;
 }
