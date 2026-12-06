@@ -89,39 +89,54 @@
 		</header>
 		<div class="fields">
 			<label for="{id}-type">Order items</label>
-			<select id="{id}-type" bind:value={type}>
+			<select id="{id}-type" bind:value={type} aria-describedby="{id}-type-hint">
 				<option value={undefined}>All</option>
 				<option value="physical">Physical</option>
 				<option value="digital">Digital</option>
 			</select>
+			<span id="{id}-type-hint" class="hint">the Orders table's filters don't apply</span>
 			<label for="{id}-format">Format</label>
 			<select
 				id="{id}-format"
 				bind:value={format}
+				aria-describedby="{id}-format-hint"
 				onchange={(event) => localStorage.setItem('order-export-format', event.currentTarget.value)}
 			>
 				<option value="json">JSON</option>
 				<option value="csv">CSV</option>
 			</select>
+			<span id="{id}-format-hint" class="hint">
+				{format === 'csv' ? 'for spreadsheets, a row per order item' : 'for other tools, with a JSON Schema'}
+			</span>
 			{#if format === 'csv'}
 				<label for="{id}-separator">Separator</label>
 				<select
 					id="{id}-separator"
 					bind:value={separator}
+					aria-describedby="{id}-separator-hint"
 					onchange={(event) => localStorage.setItem('order-export-separator', event.currentTarget.value)}
 				>
 					<option value=",">Comma</option>
 					<option value=";">Semicolon</option>
 				</select>
+				<span id="{id}-separator-hint" class="hint">
+					{separator === ';' ? 'amounts with a decimal comma, as in much of Europe' : 'amounts with a decimal point'}
+				</span>
 				<label for="{id}-encoding">Encoding</label>
 				<select
 					id="{id}-encoding"
 					bind:value={encoding}
+					aria-describedby="{id}-encoding-hint"
 					onchange={(event) => localStorage.setItem('order-export-encoding', event.currentTarget.value)}
 				>
 					<option value="unicode">Unicode</option>
 					<option value="western">Western (Windows-1252)</option>
 				</select>
+				<span id="{id}-encoding-hint" class="hint">
+					{encoding === 'western'
+						? 'for older Excel and accounting tools'
+						: 'for current spreadsheets, every character kept'}
+				</span>
 			{/if}
 		</div>
 		{#if failure}
@@ -137,7 +152,9 @@
 </dialog>
 
 <style>
+	/* As wide as its longest hint, up to where a hint wraps once */
 	dialog {
+		max-width: 60ch;
 		border: 1px solid currentColor;
 		padding: 0;
 		background: var(--paper);
@@ -175,6 +192,13 @@
 
 	label {
 		text-transform: var(--case);
+	}
+
+	/* Under its select, like the notes in Settings, and closer to it than to the next field */
+	.hint {
+		grid-column: 2;
+		margin: -0.25rem 0 0.25rem;
+		color: var(--muted);
 	}
 
 	/* Like the error banner: white on red */
