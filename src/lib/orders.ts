@@ -350,14 +350,15 @@ export async function deleteMirrored(db: Db) {
 	}
 }
 
-/** An order item's shipping address, one line per part, as it goes on a parcel. `withName: false` leaves the recipient out. */
+/** An order item's shipping address, one line per part, as it goes on a parcel. `withName: false` leaves the recipient out.
+ * A state of "Not available", which a checkout can fill in for a country without states, is left out. */
 export const shippingAddress = (orderItem: OrderItem, withName = true) =>
 	[
 		withName && orderItem.ship_to_name,
 		orderItem.ship_to_street,
 		orderItem.ship_to_street_2,
 		[orderItem.ship_to_zip, orderItem.ship_to_city].filter(Boolean).join(' '),
-		orderItem.ship_to_state,
+		orderItem.ship_to_state !== 'Not available' && orderItem.ship_to_state,
 		orderItem.ship_to_country,
 	]
 		.filter(Boolean)

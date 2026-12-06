@@ -14,6 +14,7 @@ import {
 	type OrderItem,
 	openOrders,
 	type ReportRow,
+	shippingAddress,
 	splitItemName,
 	sync,
 	totals,
@@ -1135,6 +1136,18 @@ describe('item names', () => {
 		{ name: 'Night Moves by The Band', artist: '' },
 	])('keeps $name whole when it doesn\'t end in " by $artist"', ({ name, artist }) => {
 		expect(splitItemName(name, artist)).toEqual({ title: name, artist: null });
+	});
+});
+
+describe('shipping addresses', () => {
+	it('keep the state', () => {
+		expect(shippingAddress(item({ ship_to_state: 'NY' }))).toContain('\nNY\n');
+	});
+
+	it('leave out a state of "Not available"', () => {
+		expect(shippingAddress(item({ ship_to_state: 'Not available' }))).not.toContain(
+			'Not available',
+		);
 	});
 });
 
