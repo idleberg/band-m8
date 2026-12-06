@@ -204,6 +204,7 @@
 						<button type="button" class="icon" aria-label={label} title={label} onclick={() => {
 							invoke('plugin:opener|open_url', { url: mapHref(shipToPlace ?? '', mapService.current) }).catch(errors.report);
 						}}><Icon name="compass" /></button>
+						{@render copyButton(shipTo, 'Shipping address')}
 					</dd>
 				{/if}
 				{@render field('Ships from', physical[0]?.ship_from_country_name)}
