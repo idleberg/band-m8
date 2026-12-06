@@ -246,6 +246,14 @@
 		margin: 0;
 	}
 
+	/* The order's own data, selectable to copy what has no copy button. Global for the cells, since they're Table's
+	   markup. */
+	dd,
+	li,
+	.with-sidebar :global(td) {
+		-webkit-user-select: text;
+	}
+
 	/* The footer is bold, as for the Orders tab's total, so the lines above Total take normal weight */
 	.sum:not(:last-child) {
 		font-weight: 400;

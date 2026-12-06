@@ -48,6 +48,9 @@ body {
 	font:
 		14px / 1.5 ui-monospace,
 		monospace;
+	/* Labels and chrome can't be selected, as in a native app. Content worth copying opts back in with `text`. WebKit,
+	   which Tauri uses on macOS, only knows the prefixed name. */
+	-webkit-user-select: none;
 }
 
 /* SvelteKit's wrapper around the app, in app.html */
@@ -481,4 +484,10 @@ button.plain {
 	.with-sidebar::after {
 		display: none;
 	}
+}
+
+/* Typed into, so selectable whatever their ancestors say */
+input,
+textarea {
+	-webkit-user-select: text;
 }
