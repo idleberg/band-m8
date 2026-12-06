@@ -11,9 +11,11 @@ import {
 	loadOrder,
 	markShipped,
 	notifications,
+	type OrderExport,
 	type OrderItem,
 	openOrders,
 	orderExport,
+	orderExportCsv,
 	type ReportRow,
 	shippingAddress,
 	splitItemName,
@@ -464,6 +466,130 @@ describe('digital sales', () => {
 			},
 		});
 		expect(row).not.toHaveProperty('physical_items');
+	});
+});
+
+describe('a CSV order export', () => {
+	/** An order item as an order export has it, shipped with DHL unless `fields` say otherwise. */
+	const exported = (fields: Partial<OrderExport['order_items'][number]> = {}) => ({
+		...item(),
+		order_date: '2026-11-01T10:12:00.000Z',
+		band_id: 3,
+		band: 'Artist',
+		digital: false,
+		shipment: {
+			carrier: 'DHL',
+			tracking_code: 'JJD01',
+			tracking_url: null,
+			ship_date: '2026-11-30',
+		},
+		...fields,
+	});
+
+	const lines = (csv: string) => csv.split('\r\n');
+
+	it('has a header row of field names in the schema order, with the shipment in columns of its own', () => {
+		const header = lines(orderExportCsv([], ','))[0].split(',');
+
+		expect(header).toHaveLength(41);
+		expect(header.slice(0, 5)).toEqual([
+			'order_date',
+			'sale_item_id',
+			'payment_id',
+			'paypal_id',
+			'payment_state',
+		]);
+		expect(header.slice(-9)).toEqual([
+			'ship_date',
+			'begins_shipping_on',
+			'band_id',
+			'band',
+			'digital',
+			'shipment_carrier',
+			'shipment_tracking_code',
+			'shipment_tracking_url',
+			'shipment_ship_date',
+		]);
+	});
+
+	it('writes empty fields and a missing shipment as empty cells', () => {
+		const [, shipped, unshipped] = lines(
+			orderExportCsv([exported({ ship_to_street_2: null }), exported({ shipment: null })], ','),
+		);
+
+		expect(shipped).toContain(',1 Example Street,,Exampletown,');
+		expect(shipped.split(',').slice(-6)).toEqual([
+			'Artist',
+			'false',
+			'DHL',
+			'JJD01',
+			'',
+			'2026-11-30',
+		]);
+		expect(unshipped.split(',').slice(-6)).toEqual(['Artist', 'false', '', '', '', '']);
+	});
+
+	it('ends every line with CRLF', () => {
+		const csv = orderExportCsv([exported(), exported()], ',');
+
+		expect(csv.endsWith('\r\n')).toBe(true);
+		expect(lines(csv)).toHaveLength(4);
+		expect(csv.replaceAll('\r\n', '')).not.toContain('\n');
+		expect(csv.replaceAll('\r\n', '')).not.toContain('\r');
+	});
+
+	it('quotes cells holding the separator, quotes or line breaks, and doubles the quotes', () => {
+		const note = 'Say "hi"; then\nbye, please';
+		const [, comma] = lines(
+			orderExportCsv([exported({ buyer_note: note, ship_notes: 'a;b' })], ','),
+		);
+		const [, semicolon] = lines(
+			orderExportCsv([exported({ buyer_note: note, ship_notes: 'a,b' })], ';'),
+		);
+
+		expect(comma).toContain(',"Say ""hi""; then\nbye, please",a;b,');
+		expect(semicolon).toContain(';"Say ""hi""; then\nbye, please";a,b;');
+	});
+
+	it('writes amounts with a decimal comma when separated by semicolons', () => {
+		const amounts = { sub_total: 1234.5, tax: -0.25, shipping: 4.9, order_total: 1239.15 };
+
+		expect(lines(orderExportCsv([exported(amounts)], ';'))[1]).toContain(
+			';1234,5;-0,25;4,9;1239,15;EUR;',
+		);
+		expect(lines(orderExportCsv([exported(amounts)], ','))[1]).toContain(
+			',1234.5,-0.25,4.9,1239.15,EUR,',
+		);
+	});
+
+	it('guards text cells that a spreadsheet would run as a formula, but not negative numbers', () => {
+		const [, row] = lines(
+			orderExportCsv(
+				[
+					exported({
+						buyer_note: '=HYPERLINK("https://example.com")',
+						ship_notes: '@SUM(A1)',
+						ship_to_phone: '+49 30 1234',
+						ship_to_state: '-x',
+						option: '\tsize',
+						discount_code: 'A=B',
+						tax: -2,
+					}),
+				],
+				',',
+			),
+		);
+
+		expect(row).toContain(`,"'=HYPERLINK(""https://example.com"")",'@SUM(A1),`);
+		expect(row).toContain(",'+49 30 1234,");
+		expect(row).toContain(",'-x,");
+		expect(row).toContain(",'\tsize,");
+		expect(row).toContain(',A=B,');
+		expect(row).toContain(',-2,');
+	});
+
+	it('guards a text cell starting with a carriage return, and quotes it', () => {
+		expect(orderExportCsv([exported({ buyer_note: '\r=1' })], ',')).toContain(`,"'\r=1",`);
 	});
 });
 

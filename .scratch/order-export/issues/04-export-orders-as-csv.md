@@ -15,13 +15,13 @@ It saves to Downloads as `band-m8-orders-<hash>.csv`. The chosen format and sepa
 
 **Blocked by:** 03: JSON Schema for the order export
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Picking CSV shows the separator choice; picking JSON hides it
-- [ ] The separator defaults to Semicolon on a host with a decimal comma, and to Comma otherwise
-- [ ] Format and separator are remembered across openings and restarts; Order items is not
-- [ ] With Semicolon, amounts use a decimal comma
-- [ ] Cells holding the separator, quotes or line breaks are quoted, and quotes doubled
-- [ ] Formula-like text cells are guarded; negative numbers are not
+- [x] Picking CSV shows the separator choice; picking JSON hides it
+- [x] The separator defaults to Semicolon on a host with a decimal comma, and to Comma otherwise
+- [x] Format and separator are remembered across openings and restarts; Order items is not
+- [x] With Semicolon, amounts use a decimal comma
+- [x] Cells holding the separator, quotes or line breaks are quoted, and quotes doubled
+- [x] Formula-like text cells are guarded; negative numbers are not
 - [ ] The file opens in Numbers and Excel with umlauts intact and amounts as numbers
-- [ ] Writing CSV is covered by a test: quoting, decimal mark, empty cells, the formula guard and the shipment columns
+- [x] Writing CSV is covered by a test: quoting, decimal mark, empty cells, the formula guard and the shipment columns

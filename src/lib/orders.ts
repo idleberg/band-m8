@@ -637,6 +637,13 @@ const text = (about: string) => pipe(string(), description(about));
 const maybeText = (about: string) => pipe(nullable(string()), description(about));
 const figure = (about: string) => pipe(number(), description(about));
 
+const shipmentExport = strictObject({
+	carrier: maybeText('Who carries the parcel.'),
+	tracking_code: maybeText("The carrier's tracking code."),
+	tracking_url: maybeText('Where to track the parcel.'),
+	ship_date: text('When it was sent, as YYYY-MM-DD.'),
+});
+
 /** An order item in an order export: the fields of `get_orders`, then the app's own. Null where a digital sale has
  * nothing. */
 const orderExportItem = strictObject({
@@ -681,14 +688,7 @@ const orderExportItem = strictObject({
 	band: text('The name of the band it was sold by.'),
 	digital: pipe(boolean(), description('Whether it is a digital sale, with nothing to ship.')),
 	shipment: pipe(
-		nullable(
-			strictObject({
-				carrier: maybeText('Who carries the parcel.'),
-				tracking_code: maybeText("The carrier's tracking code."),
-				tracking_url: maybeText('Where to track the parcel.'),
-				ship_date: text('When it was sent, as YYYY-MM-DD.'),
-			}),
-		),
+		nullable(shipmentExport),
 		description(
 			'The latest parcel Band M8 recorded for it. Null if none was, such as for one shipped on bandcamp.com.',
 		),
@@ -732,6 +732,55 @@ function digitalExportItem(row: Record<string, unknown>) {
 	const fields = Object.keys(orderExportItem.entries).map((key) => [key, row[key] ?? null]);
 
 	return Object.fromEntries(fields) as OrderExportItem;
+}
+
+export type Separator = ',' | ';';
+
+/** The columns of a CSV order export: the schema's fields, in its order, with the shipment's own as `shipment_<field>`
+ * in its place. */
+const csvColumns = (Object.keys(orderExportItem.entries) as (keyof OrderExportItem)[]).flatMap<{
+	name: string;
+	value: (item: OrderExportItem) => unknown;
+}>((key) =>
+	key === 'shipment'
+		? (Object.keys(shipmentExport.entries) as (keyof Shipment)[]).map((field) => ({
+				name: `shipment_${field}`,
+				value: (item: OrderExportItem) => item.shipment?.[field],
+			}))
+		: [{ name: key, value: (item: OrderExportItem) => item[key] }],
+);
+
+/** Starts a text cell a spreadsheet would run as a formula. */
+const formulaLike = /^[=+\-@\t\r]/u;
+
+const needsQuotes = /["\r\n]/u;
+
+/** A cell per RFC 4180. With `;`, as where the decimal mark is a comma, numbers take a decimal comma, so a spreadsheet
+ * reads them as numbers. Formula-like text gets a leading `'`, so a buyer's note can't run as one. */
+function csvCell(value: unknown, separator: Separator) {
+	let cell = String(value ?? '');
+
+	if (typeof value === 'number' && separator === ';') {
+		cell = cell.replace('.', ',');
+	} else if (typeof value === 'string' && formulaLike.test(cell)) {
+		cell = `'${cell}`;
+	}
+
+	if (cell.includes(separator) || needsQuotes.test(cell)) {
+		return `"${cell.replaceAll('"', '""')}"`;
+	}
+
+	return cell;
+}
+
+/** An order export as CSV: a header row of the column names, then a row per order item. Every line ends in CRLF. */
+export function orderExportCsv(items: OrderExportItem[], separator: Separator) {
+	const header = csvColumns.map((column) => column.name);
+	const rows = items.map((item) => csvColumns.map((column) => column.value(item)));
+
+	return [header, ...rows]
+		.map((row) => `${row.map((value) => csvCell(value, separator)).join(separator)}\r\n`)
+		.join('');
 }
 
 /** An order as its page shows it: its order items, digital sales included, its shipments, oldest first, and what its

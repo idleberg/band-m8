@@ -2,8 +2,13 @@
 	import { onMount } from 'svelte';
 	import { db } from '#lib/db';
 	import { saveExport } from '#lib/exports';
-	import { type Filters, orderExport } from '#lib/orders';
+	import { type Filters, orderExport, orderExportCsv, type Separator } from '#lib/orders';
 	import { toast } from '#lib/toast.svelte';
+
+	/** Whether the host writes numbers with a decimal comma, as spreadsheets that then split CSV on `;` do. */
+	// ponytail: the webview's locale, as format.ts uses; a custom decimal mark in the host's region settings isn't seen
+	const decimalComma =
+		new Intl.NumberFormat().formatToParts(0.5).find((part) => part.type === 'decimal')?.value === ',';
 
 	let { onclose }: { onclose: () => void } = $props();
 
@@ -16,6 +21,15 @@
 
 	/** All, every time, since the dialog mounts afresh for each opening. */
 	let type = $state<Filters['type']>();
+
+	/** Stored as `order-export-format` and `order-export-separator` once picked. The separator defaults to `;` where
+	 * the decimal mark is a comma, as Excel and Numbers do. */
+	let format = $state<'json' | 'csv'>(localStorage.getItem('order-export-format') === 'csv' ? 'csv' : 'json');
+	let separator = $state<Separator>(
+		([',', ';'] as const).find((value) => value === localStorage.getItem('order-export-separator')) ??
+			(decimalComma ? ';' : ','),
+	);
+
 	let busy = $state(false);
 	let failure = $state('');
 
@@ -31,7 +45,13 @@
 			const file = await orderExport(db, type);
 			const count = file.order_items.length;
 
-			await saveExport('orders', 'json', new TextEncoder().encode(JSON.stringify(file, null, '\t')));
+			// A BOM, so Excel reads the CSV as UTF-8 and shows umlauts
+			const text =
+				format === 'csv'
+					? `\uFEFF${orderExportCsv(file.order_items, separator)}`
+					: JSON.stringify(file, null, '\t');
+
+			await saveExport('orders', format, new TextEncoder().encode(text));
 			toast.show(`Exported ${count} order item${count === 1 ? '' : 's'} to Downloads`);
 			dialog.close();
 		} catch (e) {
@@ -64,9 +84,25 @@
 				<option value="digital">Digital</option>
 			</select>
 			<label for="{id}-format">Format</label>
-			<select id="{id}-format">
-				<option>JSON</option>
+			<select
+				id="{id}-format"
+				bind:value={format}
+				onchange={(event) => localStorage.setItem('order-export-format', event.currentTarget.value)}
+			>
+				<option value="json">JSON</option>
+				<option value="csv">CSV</option>
 			</select>
+			{#if format === 'csv'}
+				<label for="{id}-separator">Separator</label>
+				<select
+					id="{id}-separator"
+					bind:value={separator}
+					onchange={(event) => localStorage.setItem('order-export-separator', event.currentTarget.value)}
+				>
+					<option value=",">Comma</option>
+					<option value=";">Semicolon</option>
+				</select>
+			{/if}
 		</div>
 		{#if failure}
 			<p class="failure" role="alert">{failure}</p>
