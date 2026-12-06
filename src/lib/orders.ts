@@ -783,6 +783,26 @@ export function orderExportCsv(items: OrderExportItem[], separator: Separator) {
 		.join('');
 }
 
+export type Encoding = 'unicode' | 'western';
+
+/** Each character of Windows-1252 at its byte, as the platform's decoder reads all 256. */
+const windows1252 = new Map(
+	Array.from(
+		new TextDecoder('windows-1252').decode(Uint8Array.from({ length: 256 }, (_, byte) => byte)),
+		(char, byte) => [char, byte],
+	),
+);
+
+/** A CSV order export as a file's bytes. Unicode is UTF-8 with a BOM, so Excel shows umlauts; Western is
+ * Windows-1252, for tools that can't read Unicode, with `?` for a character it can't hold. */
+export function csvBytes(csv: string, encoding: Encoding) {
+	if (encoding === 'unicode') {
+		return new TextEncoder().encode(`\uFEFF${csv}`);
+	}
+
+	return Uint8Array.from(csv, (char) => windows1252.get(char) ?? 0x3f);
+}
+
 /** An order as its page shows it: its order items, digital sales included, its shipments, oldest first, and what its
  * order items add up to, in the order's one currency. Null once Bandcamp no longer returns it. */
 export async function loadOrder(db: Db, paymentId: number) {

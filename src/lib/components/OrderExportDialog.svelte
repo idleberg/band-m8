@@ -2,7 +2,14 @@
 	import { onMount } from 'svelte';
 	import { db } from '#lib/db';
 	import { saveExport } from '#lib/exports';
-	import { type Filters, orderExport, orderExportCsv, type Separator } from '#lib/orders';
+	import {
+		csvBytes,
+		type Encoding,
+		type Filters,
+		orderExport,
+		orderExportCsv,
+		type Separator,
+	} from '#lib/orders';
 	import { toast } from '#lib/toast.svelte';
 
 	/** Whether the host writes numbers with a decimal comma, as spreadsheets that then split CSV on `;` do. */
@@ -22,20 +29,21 @@
 	/** All, every time, since the dialog mounts afresh for each opening. */
 	let type = $state<Filters['type']>();
 
-	/** Stored as `order-export-format` and `order-export-separator` once picked. The separator defaults to `;` where
-	 * the decimal mark is a comma, as Excel and Numbers do. */
+	/** Stored as `order-export-format`, `order-export-separator` and `order-export-encoding` once picked. The separator
+	 * defaults to `;` where the decimal mark is a comma, as Excel and Numbers do. */
 	let format = $state<'json' | 'csv'>(localStorage.getItem('order-export-format') === 'csv' ? 'csv' : 'json');
 	let separator = $state<Separator>(
 		([',', ';'] as const).find((value) => value === localStorage.getItem('order-export-separator')) ??
 			(decimalComma ? ';' : ','),
 	);
+	let encoding = $state<Encoding>(localStorage.getItem('order-export-encoding') === 'western' ? 'western' : 'unicode');
 
 	let busy = $state(false);
 	let failure = $state('');
 
 	onMount(() => dialog.showModal());
 
-	/** A failure shows here, and the dialog stays open so it can be tried again. */
+	/** A failure shows here, and the dialog stays open so it can be tried again, as it does when saving is cancelled. */
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		failure = '';
@@ -45,15 +53,18 @@
 			const file = await orderExport(db, type);
 			const count = file.order_items.length;
 
-			// A BOM, so Excel reads the CSV as UTF-8 and shows umlauts
-			const text =
+			const bytes =
 				format === 'csv'
-					? `\uFEFF${orderExportCsv(file.order_items, separator)}`
-					: JSON.stringify(file, null, '\t');
+					? csvBytes(orderExportCsv(file.order_items, separator), encoding)
+					: new TextEncoder().encode(JSON.stringify(file, null, '\t'));
 
-			await saveExport('orders', format, new TextEncoder().encode(text));
-			toast.show(`Exported ${count} order item${count === 1 ? '' : 's'} to Downloads`);
-			dialog.close();
+			const name = await saveExport('orders', format, bytes);
+
+			// Cancelling the save dialog leaves this one open
+			if (name) {
+				toast.show(`Exported ${count} order item${count === 1 ? '' : 's'} to ${name}`);
+				dialog.close();
+			}
 		} catch (e) {
 			failure = e instanceof Error ? e.message : String(e);
 		} finally {
@@ -101,6 +112,15 @@
 				>
 					<option value=",">Comma</option>
 					<option value=";">Semicolon</option>
+				</select>
+				<label for="{id}-encoding">Encoding</label>
+				<select
+					id="{id}-encoding"
+					bind:value={encoding}
+					onchange={(event) => localStorage.setItem('order-export-encoding', event.currentTarget.value)}
+				>
+					<option value="unicode">Unicode</option>
+					<option value="western">Western (Windows-1252)</option>
 				</select>
 			{/if}
 		</div>

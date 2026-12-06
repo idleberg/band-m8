@@ -145,7 +145,7 @@ The app-owned data as a JSON file, saved from Settings and imported there again.
 _Avoid_: Backup, dump, order export
 
 **Order export**:
-Every order item of one kind, all, physical or digital, with its band and latest shipment, saved to Downloads from the palette's Export orders. The Orders table's filters don't apply. Read by other tools, never imported.
+Every order item of one kind, all, physical or digital, with its band and latest shipment, saved from the palette's Export orders wherever the save dialog says. The Orders table's filters don't apply. Read by other tools, never imported.
 _Avoid_: Export, report, download
 
 **Demo mode**:

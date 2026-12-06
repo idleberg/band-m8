@@ -4,8 +4,8 @@
 
 **Blocked by:** 04: Export orders as CSV
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] Encoding shows for CSV only, defaults to Unicode, and is remembered
-- [ ] A Western file has no BOM, and its characters are Windows-1252 bytes
-- [ ] Encoding is covered by a test: the UTF-8 BOM, `€` as 0x80, `ü` as 0xFC, and an unmappable character as `?`
+- [x] Encoding shows for CSV only, defaults to Unicode, and is remembered
+- [x] A Western file has no BOM, and its characters are Windows-1252 bytes
+- [x] Encoding is covered by a test: the UTF-8 BOM, `€` as 0x80, `ü` as 0xFC, and an unmappable character as `?`

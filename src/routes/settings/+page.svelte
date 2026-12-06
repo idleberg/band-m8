@@ -183,8 +183,11 @@
 	async function exportData() {
 		const json = JSON.stringify(await exportAppOwned(db), null, '\t');
 
-		await saveExport('settings', 'json', new TextEncoder().encode(json));
-		toast.show('Exported to Downloads');
+		const name = await saveExport('settings', 'json', new TextEncoder().encode(json));
+
+		if (name) {
+			toast.show(`Exported to ${name}`);
+		}
 	}
 
 	async function importData() {

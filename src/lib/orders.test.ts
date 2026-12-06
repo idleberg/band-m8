@@ -4,6 +4,7 @@ import {
 	byYear,
 	check,
 	checkDue,
+	csvBytes,
 	deleteMirrored,
 	type Filters,
 	filterOptions,
@@ -590,6 +591,18 @@ describe('a CSV order export', () => {
 
 	it('guards a text cell starting with a carriage return, and quotes it', () => {
 		expect(orderExportCsv([exported({ buyer_note: '\r=1' })], ',')).toContain(`,"'\r=1",`);
+	});
+
+	it('is UTF-8 with a BOM in Unicode', () => {
+		expect(Array.from(csvBytes('ü€\r\n', 'unicode'))).toEqual([
+			0xef, 0xbb, 0xbf, 0xc3, 0xbc, 0xe2, 0x82, 0xac, 0x0d, 0x0a,
+		]);
+	});
+
+	it('is Windows-1252 without a BOM in Western, with a character it lacks as ?', () => {
+		expect(Array.from(csvBytes('a€ü→🎸\r\n', 'western'))).toEqual([
+			0x61, 0x80, 0xfc, 0x3f, 0x3f, 0x0d, 0x0a,
+		]);
 	});
 });
 

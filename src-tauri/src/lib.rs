@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 use tauri::menu::MenuBuilder;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{Emitter, Manager};
+use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_notification::NotificationExt;
 use tauri_plugin_sql::{Migration, MigrationKind};
 
@@ -112,19 +113,14 @@ fn backup_path(app: tauri::AppHandle, day: String) -> Result<Option<PathBuf>, St
     backup_target(&dir, &day)
 }
 
-/// An export's file name from the webview. Only a bare name starting with `band-m8-`, so nothing lands outside Downloads.
-fn checked_name(name: &str) -> Result<&str, String> {
-    if name.starts_with("band-m8-") && !name.contains(['/', '\\']) && !name.contains("..") {
-        Ok(name)
-    } else {
-        Err(format!("Not an export name: {name}"))
-    }
-}
-
-/// Saves an export to the Downloads folder. The body is the file's raw bytes and the `name` header its file name, which
-/// the webview derives from the bytes, so saving the same export again replaces the same file.
+/// Saves an export wherever the user picks in the system's save dialog. The body is the file's raw bytes and the `name`
+/// header the file name the dialog suggests. Returns the name the file was saved under, or none if the dialog was
+/// cancelled. Async, so the dialog doesn't block the main thread it needs.
 #[tauri::command]
-fn save_export(app: tauri::AppHandle, request: tauri::ipc::Request) -> Result<(), String> {
+async fn save_export(
+    window: tauri::Window,
+    request: tauri::ipc::Request<'_>,
+) -> Result<Option<String>, String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
         return Err("An export must be raw bytes".to_string());
     };
@@ -134,13 +130,22 @@ fn save_export(app: tauri::AppHandle, request: tauri::ipc::Request) -> Result<()
         .ok_or("An export needs a name")?
         .to_str()
         .map_err(|e| e.to_string())?;
-    let path = app
-        .path()
-        .download_dir()
-        .map_err(|e| e.to_string())?
-        .join(checked_name(name)?);
+    let Some(path) = window
+        .dialog()
+        .file()
+        .set_parent(&window)
+        .set_file_name(name)
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(|e| e.to_string())?;
 
-    fs::write(path, bytes).map_err(|e| e.to_string())
+    fs::write(&path, bytes).map_err(|e| e.to_string())?;
+
+    Ok(path
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned()))
 }
 
 /// Where seller address logos live, in the app's data folder.
@@ -355,6 +360,8 @@ fn show_window(app: &tauri::AppHandle) {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_http::init())
+        // Opened only from Rust, by save_export, so the webview gets no dialog permission
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
@@ -511,22 +518,5 @@ mod tests {
     fn refuses_a_day_that_could_leave_the_folder() {
         assert!(backup_target(&empty_dir("day"), "../../x").is_err());
         assert!(checked_day("2026-1-002").is_err());
-    }
-
-    #[test]
-    fn takes_a_bare_export_name() {
-        assert_eq!(
-            checked_name("band-m8-settings-e3b0c44.json"),
-            Ok("band-m8-settings-e3b0c44.json")
-        );
-    }
-
-    #[test]
-    fn refuses_an_export_name_that_could_leave_the_folder() {
-        assert!(checked_name("band-m8-x/../../evil.json").is_err());
-        assert!(checked_name("band-m8-x\\evil.json").is_err());
-        assert!(checked_name("band-m8-..").is_err());
-        assert!(checked_name("settings.json").is_err());
-        assert!(checked_name("/band-m8-x.json").is_err());
     }
 }
