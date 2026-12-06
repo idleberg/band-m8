@@ -13,6 +13,7 @@ import {
 	notifications,
 	type OrderItem,
 	openOrders,
+	orderExport,
 	type ReportRow,
 	shippingAddress,
 	splitItemName,
@@ -430,6 +431,39 @@ describe('digital sales', () => {
 		expect(await ids({ type: 'digital', search: 'lovelace' })).toEqual([sameCart]);
 		expect(await ids({ type: 'digital', search: 'analytical' })).toEqual([alone]);
 		expect(await ids({ type: 'physical', search: 'analytical' })).toEqual([]);
+	});
+
+	it('go into an order export of all or digital order items, with their band and shipment', async () => {
+		const { db, call, physical, sameCart, alone, paymentId } = await mixed();
+
+		await markShipped(db, call, [{ paymentId, trackingCode: 'JJD01' }], {
+			carrier: 'DHL',
+			shipDate: '2026-11-30',
+			notify: false,
+		});
+
+		const exported = async (type?: 'physical' | 'digital') =>
+			(await orderExport(db, type)).map((listed) => listed.sale_item_id).sort(byNumber);
+
+		expect(await exported()).toEqual([physical, sameCart, alone].sort(byNumber));
+		expect(await exported('physical')).toEqual([physical]);
+		expect(await exported('digital')).toEqual([sameCart, alone].sort(byNumber));
+
+		const [row] = await orderExport(db, 'physical');
+
+		expect(row).toMatchObject({
+			buyer_name: 'Ada Lovelace',
+			band_id: 3,
+			band: 'Artist',
+			digital: false,
+			shipment: {
+				carrier: 'DHL',
+				tracking_code: 'JJD01',
+				tracking_url: null,
+				ship_date: '2026-11-30',
+			},
+		});
+		expect(row).not.toHaveProperty('physical_items');
 	});
 });
 

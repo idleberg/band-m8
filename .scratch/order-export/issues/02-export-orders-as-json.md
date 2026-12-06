@@ -11,13 +11,13 @@ GLOSSARY gains **Order export**, kept apart from **Export**, which stays the app
 
 **Blocked by:** 01: Name the file a Settings export saves
 
-**Status:** ready-for-agent
+**Status:** resolved
 
-- [ ] "Export orders" appears among the palette's commands and opens the export dialog
-- [ ] The dialog opens on All every time
-- [ ] All, Physical and Digital each export exactly those order items, regardless of the Orders table's filters
-- [ ] The JSON file holds every field of each order item, its band and its shipment, without the physical-item count
-- [ ] The file lands in Downloads as `band-m8-orders-<hash>.json`, and a toast says so
-- [ ] Esc and Cancel close the dialog and give focus back
-- [ ] Building the export from order items is covered by a test
-- [ ] GLOSSARY has **Order export**, and it is distinguished from **Export**
+- [x] "Export orders" appears among the palette's commands and opens the export dialog
+- [x] The dialog opens on All every time
+- [x] All, Physical and Digital each export exactly those order items, regardless of the Orders table's filters
+- [x] The JSON file holds every field of each order item, its band and its shipment, without the physical-item count
+- [x] The file lands in Downloads as `band-m8-orders-<hash>.json`, and a toast says so
+- [x] Esc and Cancel close the dialog and give focus back
+- [x] Building the export from order items is covered by a test
+- [x] GLOSSARY has **Order export**, and it is distinguished from **Export**

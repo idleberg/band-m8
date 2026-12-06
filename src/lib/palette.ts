@@ -9,6 +9,7 @@ export const commands = {
 	merch: 'Go to Merch',
 	settings: 'Go to Settings',
 	appearance: 'Toggle appearance',
+	exportOrders: 'Export orders',
 } as const;
 
 export type Command = keyof typeof commands;

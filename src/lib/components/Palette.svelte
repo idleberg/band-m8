@@ -2,6 +2,7 @@
 	import { invoke } from '@tauri-apps/api/core';
 	import { appearance } from '#lib/appearance.svelte';
 	import { copy } from '#lib/clipboard';
+	import OrderExportDialog from '#lib/components/OrderExportDialog.svelte';
 	import ShipmentDialog, { type ShippingOrder } from '#lib/components/ShipmentDialog.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
@@ -27,6 +28,9 @@
 
 	/** The order "Mark shipped" opened the shipment dialog for. */
 	let shipping = $state<ShippingOrder[] | null>(null);
+
+	/** Whether "Export orders" opened the export dialog. */
+	let exporting = $state(false);
 
 	/** Bumped once the palette is rebuilt, which can find other entries for the same input. */
 	let loads = $state(0);
@@ -66,6 +70,9 @@
 		merch: () => goto('/merch'),
 		settings: () => goto('/settings'),
 		appearance: () => appearance.toggle(),
+		exportOrders: () => {
+			exporting = true;
+		},
 	};
 
 	/** An order item of the order, for what only the database has, such as the address. */
@@ -290,6 +297,12 @@
 {#if shipping}
 	<ShipmentDialog orders={shipping} onclose={() => {
 		shipping = null;
+	}} />
+{/if}
+
+{#if exporting}
+	<OrderExportDialog onclose={() => {
+		exporting = false;
 	}} />
 {/if}
 

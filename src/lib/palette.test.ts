@@ -126,6 +126,7 @@ describe('scope prefixes', () => {
 			'command:merch',
 			'command:settings',
 			'command:appearance',
+			'command:exportOrders',
 		]);
 	});
 });
@@ -155,10 +156,12 @@ describe('the command history', () => {
 				'command:orders',
 				'command:merch',
 				'command:appearance',
+				'command:exportOrders',
 			]);
 			expect(results.map((result) => result.recent)).toEqual([
 				true,
 				true,
+				false,
 				false,
 				false,
 				false,

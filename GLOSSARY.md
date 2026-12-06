@@ -142,7 +142,11 @@ _Avoid_: Snapshot, export
 
 **Export**:
 The app-owned data as a JSON file, saved from Settings and imported there again.
-_Avoid_: Backup, dump
+_Avoid_: Backup, dump, order export
+
+**Order export**:
+Every order item of one kind, all, physical or digital, with its band and latest shipment, saved to Downloads from the palette's Export orders. The Orders table's filters don't apply. Read by other tools, never imported.
+_Avoid_: Export, report, download
 
 **Demo mode**:
 Band M8 running on recorded sample data, to try it without Bandcamp API credentials. Entered with Try the demo on the welcome view, and kept across restarts until Exit demo on the yellow bar every page shows, which returns to the welcome view. Nothing is sent to Bandcamp and the keychain is never touched. Its data and last check are kept apart from the real ones, in a database of its own, shared with dev mode, without backups.

@@ -619,6 +619,14 @@ export async function listOrderItems(
 	}));
 }
 
+/** An order export: every order item of `type`, or every one, whatever the table's filters, with all its fields, its
+ * band and its latest shipment. Not the physical-item count, which only the table uses. */
+export async function orderExport(db: Db, type?: Filters['type']) {
+	const rows = await listOrderItems(db, { type });
+
+	return rows.map(({ physical_items, ...row }) => row);
+}
+
 /** An order as its page shows it: its order items, digital sales included, its shipments, oldest first, and what its
  * order items add up to, in the order's one currency. Null once Bandcamp no longer returns it. */
 export async function loadOrder(db: Db, paymentId: number) {
