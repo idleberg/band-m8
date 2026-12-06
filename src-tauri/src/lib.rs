@@ -112,17 +112,35 @@ fn backup_path(app: tauri::AppHandle, day: String) -> Result<Option<PathBuf>, St
     backup_target(&dir, &day)
 }
 
-/// Saves Settings' export of app-owned data to the Downloads folder, named for the day, replacing one from earlier that
-/// day.
+/// An export's file name from the webview. Only a bare name starting with `band-m8-`, so nothing lands outside Downloads.
+fn checked_name(name: &str) -> Result<&str, String> {
+    if name.starts_with("band-m8-") && !name.contains(['/', '\\']) && !name.contains("..") {
+        Ok(name)
+    } else {
+        Err(format!("Not an export name: {name}"))
+    }
+}
+
+/// Saves an export to the Downloads folder. The body is the file's raw bytes and the `name` header its file name, which
+/// the webview derives from the bytes, so saving the same export again replaces the same file.
 #[tauri::command]
-fn save_export(app: tauri::AppHandle, day: String, json: String) -> Result<(), String> {
+fn save_export(app: tauri::AppHandle, request: tauri::ipc::Request) -> Result<(), String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err("An export must be raw bytes".to_string());
+    };
+    let name = request
+        .headers()
+        .get("name")
+        .ok_or("An export needs a name")?
+        .to_str()
+        .map_err(|e| e.to_string())?;
     let path = app
         .path()
         .download_dir()
         .map_err(|e| e.to_string())?
-        .join(format!("band-m8-{}.json", checked_day(&day)?));
+        .join(checked_name(name)?);
 
-    fs::write(path, json).map_err(|e| e.to_string())
+    fs::write(path, bytes).map_err(|e| e.to_string())
 }
 
 /// Where seller address logos live, in the app's data folder.
@@ -493,5 +511,22 @@ mod tests {
     fn refuses_a_day_that_could_leave_the_folder() {
         assert!(backup_target(&empty_dir("day"), "../../x").is_err());
         assert!(checked_day("2026-1-002").is_err());
+    }
+
+    #[test]
+    fn takes_a_bare_export_name() {
+        assert_eq!(
+            checked_name("band-m8-settings-e3b0c44.json"),
+            Ok("band-m8-settings-e3b0c44.json")
+        );
+    }
+
+    #[test]
+    fn refuses_an_export_name_that_could_leave_the_folder() {
+        assert!(checked_name("band-m8-x/../../evil.json").is_err());
+        assert!(checked_name("band-m8-x\\evil.json").is_err());
+        assert!(checked_name("band-m8-..").is_err());
+        assert!(checked_name("settings.json").is_err());
+        assert!(checked_name("/band-m8-x.json").is_err());
     }
 }

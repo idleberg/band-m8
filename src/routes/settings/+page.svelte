@@ -15,7 +15,8 @@
 	import { confirm } from '#lib/confirm.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
-	import { formatDate, type MapService, mapServices, today } from '#lib/format';
+	import { saveExport } from '#lib/exports';
+	import { formatDate, type MapService, mapServices } from '#lib/format';
 	import { mapService } from '#lib/mapService.svelte';
 	import { network } from '#lib/network.svelte';
 	import { checkIntervals } from '#lib/orders';
@@ -182,7 +183,7 @@
 	async function exportData() {
 		const json = JSON.stringify(await exportAppOwned(db), null, '\t');
 
-		await invoke('save_export', { day: today(), json });
+		await saveExport('settings', 'json', new TextEncoder().encode(json));
 		toast.show('Exported to Downloads');
 	}
 
