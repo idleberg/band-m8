@@ -28,10 +28,11 @@
 		busy = true;
 
 		try {
-			const rows = await orderExport(db, type);
+			const file = await orderExport(db, type);
+			const count = file.order_items.length;
 
-			await saveExport('orders', 'json', new TextEncoder().encode(JSON.stringify(rows, null, '\t')));
-			toast.show(`Exported ${rows.length} order item${rows.length === 1 ? '' : 's'} to Downloads`);
+			await saveExport('orders', 'json', new TextEncoder().encode(JSON.stringify(file, null, '\t')));
+			toast.show(`Exported ${count} order item${count === 1 ? '' : 's'} to Downloads`);
 			dialog.close();
 		} catch (e) {
 			failure = e instanceof Error ? e.message : String(e);

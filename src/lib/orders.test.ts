@@ -443,13 +443,13 @@ describe('digital sales', () => {
 		});
 
 		const exported = async (type?: 'physical' | 'digital') =>
-			(await orderExport(db, type)).map((listed) => listed.sale_item_id).sort(byNumber);
+			(await orderExport(db, type)).order_items.map((listed) => listed.sale_item_id).sort(byNumber);
 
 		expect(await exported()).toEqual([physical, sameCart, alone].sort(byNumber));
 		expect(await exported('physical')).toEqual([physical]);
 		expect(await exported('digital')).toEqual([sameCart, alone].sort(byNumber));
 
-		const [row] = await orderExport(db, 'physical');
+		const [row] = (await orderExport(db, 'physical')).order_items;
 
 		expect(row).toMatchObject({
 			buyer_name: 'Ada Lovelace',

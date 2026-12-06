@@ -1,4 +1,18 @@
 import type Bandcamp from '@nutriot/bandcamp-api';
+import {
+	array,
+	boolean,
+	description,
+	type InferOutput,
+	metadata,
+	nullable,
+	number,
+	picklist,
+	pipe,
+	strictObject,
+	string,
+	title,
+} from 'valibot';
 import { flatten, type Session } from './bandcamp.svelte';
 
 /** What the app needs of tauri-plugin-sql's `Database`, so tests can run the same SQL in Node. */
@@ -619,12 +633,105 @@ export async function listOrderItems(
 	}));
 }
 
+const text = (about: string) => pipe(string(), description(about));
+const maybeText = (about: string) => pipe(nullable(string()), description(about));
+const figure = (about: string) => pipe(number(), description(about));
+
+/** An order item in an order export: the fields of `get_orders`, then the app's own. Null where a digital sale has
+ * nothing. */
+const orderExportItem = strictObject({
+	order_date: text('When it was ordered, in ISO 8601.'),
+	sale_item_id: figure("Bandcamp's id of the order item."),
+	payment_id: figure("Bandcamp's id of the order, which its order items share."),
+	paypal_id: text("PayPal's id of the payment."),
+	payment_state: pipe(
+		picklist(['pending', 'paid', 'failed', 'refunded']),
+		description('Whether it was paid. A digital sale is always paid.'),
+	),
+	sku: maybeText('The stock keeping unit.'),
+	item_name: text('What was bought. A digital sale names its artist, as in "Album by Artist".'),
+	item_url: text('Its page on Bandcamp.'),
+	artist: text('Who it is by.'),
+	option: maybeText('The option chosen, such as a size.'),
+	quantity: figure('How many were bought.'),
+	discount_code: maybeText('The discount code used.'),
+	sub_total: figure('The price of all of them, without tax and shipping.'),
+	tax: figure('The tax.'),
+	shipping: pipe(nullable(number()), description('The shipping cost.')),
+	order_total: figure('What the buyer paid for it, in `currency`.'),
+	currency: text('The ISO 4217 code of the currency.'),
+	ship_from_country_name: maybeText('The country it ships from.'),
+	buyer_name: text("The buyer's name."),
+	buyer_email: text("The buyer's email address."),
+	buyer_phone: maybeText("The buyer's phone number."),
+	buyer_note: maybeText('What the buyer wrote to the seller.'),
+	ship_notes: maybeText('Notes on shipping.'),
+	ship_to_name: maybeText('Who it ships to.'),
+	ship_to_street: maybeText('The street it ships to.'),
+	ship_to_street_2: maybeText("The street address's second line."),
+	ship_to_city: maybeText('The city it ships to.'),
+	ship_to_state: maybeText('The state or region it ships to.'),
+	ship_to_zip: maybeText('The postcode it ships to.'),
+	ship_to_country: maybeText('The country it ships to.'),
+	ship_to_country_code: maybeText('The ISO 3166-1 alpha-2 code of the country it ships to.'),
+	ship_to_phone: maybeText('The phone number to ship with.'),
+	ship_date: maybeText('When Bandcamp has it as shipped, in ISO 8601. Null while unshipped.'),
+	begins_shipping_on: maybeText('When a preorder starts shipping, as Bandcamp gives it.'),
+	band_id: figure("Bandcamp's id of the band it was sold by."),
+	band: text('The name of the band it was sold by.'),
+	digital: pipe(boolean(), description('Whether it is a digital sale, with nothing to ship.')),
+	shipment: pipe(
+		nullable(
+			strictObject({
+				carrier: maybeText('Who carries the parcel.'),
+				tracking_code: maybeText("The carrier's tracking code."),
+				tracking_url: maybeText('Where to track the parcel.'),
+				ship_date: text('When it was sent, as YYYY-MM-DD.'),
+			}),
+		),
+		description(
+			'The latest parcel Band M8 recorded for it. Null if none was, such as for one shipped on bandcamp.com.',
+		),
+	),
+});
+
+const orderExportSchema =
+	'https://raw.githubusercontent.com/idleberg/band-m8/main/docs/order-export.schema.json';
+
+/** An order export file. The JSON Schema in `docs/` is generated from this, by a test. */
+export const orderExportFile = pipe(
+	strictObject({
+		$schema: text('Where the JSON Schema is, for editors.'),
+		order_items: pipe(array(orderExportItem), description('The order items.')),
+	}),
+	title('Band M8 order export'),
+	metadata({ $id: orderExportSchema }),
+);
+
+export type OrderExport = InferOutput<typeof orderExportFile>;
+
+type OrderExportItem = OrderExport['order_items'][number];
+
 /** An order export: every order item of `type`, or every one, whatever the table's filters, with all its fields, its
- * band and its latest shipment. Not the physical-item count, which only the table uses. */
-export async function orderExport(db: Db, type?: Filters['type']) {
+ * band and its latest shipment. Not the physical-item count, which only the table uses. A digital sale is cut to the
+ * fields of an order item, so every order item has the same ones. */
+export async function orderExport(db: Db, type?: Filters['type']): Promise<OrderExport> {
 	const rows = await listOrderItems(db, { type });
 
-	return rows.map(({ physical_items, ...row }) => row);
+	return {
+		$schema: orderExportSchema,
+		order_items: rows.map(({ physical_items, ...row }) =>
+			row.digital ? digitalExportItem(row) : row,
+		),
+	};
+}
+
+/** A digital sale as an order item: without the sales report's own fields, and null for the order item fields the
+ * report lacks. */
+function digitalExportItem(row: Record<string, unknown>) {
+	const fields = Object.keys(orderExportItem.entries).map((key) => [key, row[key] ?? null]);
+
+	return Object.fromEntries(fields) as OrderExportItem;
 }
 
 /** An order as its page shows it: its order items, digital sales included, its shipments, oldest first, and what its

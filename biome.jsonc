@@ -1,15 +1,9 @@
 {
 	"$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
 	"vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-	// Written by pnpm, SvelteKit and a test (the sticker template schema), not by hand.
+	// Written by pnpm, SvelteKit and tests (the JSON Schemas), not by hand.
 	"files": {
-		"includes": [
-			"**",
-			"!pnpm-lock.yaml",
-			"!.svelte-kit",
-			"!__public",
-			"!docs/sticker-template.schema.json"
-		]
+		"includes": ["**", "!pnpm-lock.yaml", "!.svelte-kit", "!__public", "!docs/*.schema.json"]
 	},
 	"formatter": { "indentStyle": "tab", "lineWidth": 100 },
 	"javascript": {

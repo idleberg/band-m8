@@ -1,0 +1,411 @@
+{
+	"type": "object",
+	"properties": {
+		"$schema": {
+			"type": "string",
+			"description": "Where the JSON Schema is, for editors."
+		},
+		"order_items": {
+			"type": "array",
+			"items": {
+				"type": "object",
+				"properties": {
+					"order_date": {
+						"type": "string",
+						"description": "When it was ordered, in ISO 8601."
+					},
+					"sale_item_id": {
+						"type": "number",
+						"description": "Bandcamp's id of the order item."
+					},
+					"payment_id": {
+						"type": "number",
+						"description": "Bandcamp's id of the order, which its order items share."
+					},
+					"paypal_id": {
+						"type": "string",
+						"description": "PayPal's id of the payment."
+					},
+					"payment_state": {
+						"enum": [
+							"pending",
+							"paid",
+							"failed",
+							"refunded"
+						],
+						"type": "string",
+						"description": "Whether it was paid. A digital sale is always paid."
+					},
+					"sku": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The stock keeping unit."
+					},
+					"item_name": {
+						"type": "string",
+						"description": "What was bought. A digital sale names its artist, as in \"Album by Artist\"."
+					},
+					"item_url": {
+						"type": "string",
+						"description": "Its page on Bandcamp."
+					},
+					"artist": {
+						"type": "string",
+						"description": "Who it is by."
+					},
+					"option": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The option chosen, such as a size."
+					},
+					"quantity": {
+						"type": "number",
+						"description": "How many were bought."
+					},
+					"discount_code": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The discount code used."
+					},
+					"sub_total": {
+						"type": "number",
+						"description": "The price of all of them, without tax and shipping."
+					},
+					"tax": {
+						"type": "number",
+						"description": "The tax."
+					},
+					"shipping": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The shipping cost."
+					},
+					"order_total": {
+						"type": "number",
+						"description": "What the buyer paid for it, in `currency`."
+					},
+					"currency": {
+						"type": "string",
+						"description": "The ISO 4217 code of the currency."
+					},
+					"ship_from_country_name": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The country it ships from."
+					},
+					"buyer_name": {
+						"type": "string",
+						"description": "The buyer's name."
+					},
+					"buyer_email": {
+						"type": "string",
+						"description": "The buyer's email address."
+					},
+					"buyer_phone": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The buyer's phone number."
+					},
+					"buyer_note": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "What the buyer wrote to the seller."
+					},
+					"ship_notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Notes on shipping."
+					},
+					"ship_to_name": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "Who it ships to."
+					},
+					"ship_to_street": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The street it ships to."
+					},
+					"ship_to_street_2": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The street address's second line."
+					},
+					"ship_to_city": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The city it ships to."
+					},
+					"ship_to_state": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The state or region it ships to."
+					},
+					"ship_to_zip": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The postcode it ships to."
+					},
+					"ship_to_country": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The country it ships to."
+					},
+					"ship_to_country_code": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The ISO 3166-1 alpha-2 code of the country it ships to."
+					},
+					"ship_to_phone": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The phone number to ship with."
+					},
+					"ship_date": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "When Bandcamp has it as shipped, in ISO 8601. Null while unshipped."
+					},
+					"begins_shipping_on": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "When a preorder starts shipping, as Bandcamp gives it."
+					},
+					"band_id": {
+						"type": "number",
+						"description": "Bandcamp's id of the band it was sold by."
+					},
+					"band": {
+						"type": "string",
+						"description": "The name of the band it was sold by."
+					},
+					"digital": {
+						"type": "boolean",
+						"description": "Whether it is a digital sale, with nothing to ship."
+					},
+					"shipment": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"carrier": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										],
+										"description": "Who carries the parcel."
+									},
+									"tracking_code": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										],
+										"description": "The carrier's tracking code."
+									},
+									"tracking_url": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										],
+										"description": "Where to track the parcel."
+									},
+									"ship_date": {
+										"type": "string",
+										"description": "When it was sent, as YYYY-MM-DD."
+									}
+								},
+								"required": [
+									"carrier",
+									"tracking_code",
+									"tracking_url",
+									"ship_date"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						],
+						"description": "The latest parcel Band M8 recorded for it. Null if none was, such as for one shipped on bandcamp.com."
+					}
+				},
+				"required": [
+					"order_date",
+					"sale_item_id",
+					"payment_id",
+					"paypal_id",
+					"payment_state",
+					"sku",
+					"item_name",
+					"item_url",
+					"artist",
+					"option",
+					"quantity",
+					"discount_code",
+					"sub_total",
+					"tax",
+					"shipping",
+					"order_total",
+					"currency",
+					"ship_from_country_name",
+					"buyer_name",
+					"buyer_email",
+					"buyer_phone",
+					"buyer_note",
+					"ship_notes",
+					"ship_to_name",
+					"ship_to_street",
+					"ship_to_street_2",
+					"ship_to_city",
+					"ship_to_state",
+					"ship_to_zip",
+					"ship_to_country",
+					"ship_to_country_code",
+					"ship_to_phone",
+					"ship_date",
+					"begins_shipping_on",
+					"band_id",
+					"band",
+					"digital",
+					"shipment"
+				],
+				"additionalProperties": false
+			},
+			"description": "The order items."
+		}
+	},
+	"required": [
+		"$schema",
+		"order_items"
+	],
+	"additionalProperties": false,
+	"title": "Band M8 order export",
+	"$id": "https://raw.githubusercontent.com/idleberg/band-m8/main/docs/order-export.schema.json",
+	"$schema": "https://json-schema.org/draft/2020-12/schema"
+}
