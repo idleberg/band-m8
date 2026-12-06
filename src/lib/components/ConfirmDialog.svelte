@@ -46,7 +46,12 @@
 			<h2 id="{id}-title">{confirmation.question?.title}</h2>
 			<button type="submit" class="plain dialog-close" value="cancel" aria-label="Close">[×]</button>
 		</header>
-		<p>{confirmation.question?.message}</p>
+		<p>
+			{confirmation.question?.message}
+			{#if confirmation.question?.option}
+				<label><input type="checkbox" bind:checked={confirmation.checked} /> {confirmation.question.option}</label>
+			{/if}
+		</p>
 		<footer class="buttons">
 			<button type="submit" value="cancel" bind:this={cancel}>Cancel</button>
 			<button type="submit" class="danger" value="confirm">{confirmation.question?.action}</button>
@@ -87,6 +92,12 @@
 	p {
 		margin: 0;
 		padding: 1rem 1ch calc(1rem + 1px);
+	}
+
+	/* A line of its own below the message */
+	label {
+		display: block;
+		margin-top: 0.5rem;
 	}
 
 	footer {

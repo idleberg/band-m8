@@ -3,11 +3,17 @@ export interface Question {
 	message: string;
 	/** The label of the button that confirms, such as "Delete". The other is always "Cancel". */
 	action: string;
+	/** The label of a checkbox below the message, off whenever the question shows. */
+	option?: string;
 }
 
 /** The question `ConfirmDialog` shows, and how it's answered. */
 class Confirmation {
 	question = $state<Question | null>(null);
+
+	/** The option's checkbox, to read once `confirm` resolved. */
+	checked = $state(false);
+
 	#resolve: ((confirmed: boolean) => void) | undefined;
 
 	/** Declines a second question rather than replacing the one already showing. */
@@ -17,6 +23,7 @@ class Confirmation {
 		}
 
 		this.question = question;
+		this.checked = false;
 
 		return new Promise((resolve) => {
 			this.#resolve = resolve;

@@ -24,6 +24,14 @@ it('resolves false when declined', async () => {
 	expect(confirmation.question).toBeNull();
 });
 
+it('unchecks the option whenever a question shows', () => {
+	confirmation.checked = true;
+	confirm({ ...question, option: 'Also delete all mirrored data' });
+
+	expect(confirmation.checked).toBe(false);
+	confirmation.answer(true);
+});
+
 it('declines a second question while one is showing', async () => {
 	const first = confirm(question);
 

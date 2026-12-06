@@ -12,7 +12,7 @@
 	} from '#lib/appOwned';
 	import AddressDialog from '#lib/components/AddressDialog.svelte';
 	import AppearanceToggle from '#lib/components/AppearanceToggle.svelte';
-	import { confirm } from '#lib/confirm.svelte';
+	import { confirm, confirmation } from '#lib/confirm.svelte';
 	import { db } from '#lib/db';
 	import { errors } from '#lib/errors.svelte';
 	import { saveExport } from '#lib/exports';
@@ -60,11 +60,23 @@
 			title: 'Disconnect',
 			message: 'Disconnect from Bandcamp? The client ID and secret have to be entered again to connect.',
 			action: 'Disconnect',
+			option: 'Also delete all mirrored data',
 		});
 
-		if (confirmed) {
-			await run(session.disconnect);
+		if (!confirmed) {
+			return;
 		}
+
+		const wipe = confirmation.checked;
+
+		// Disconnected first, so no sync or order check starts and writes the data back
+		await run(async () => {
+			await session.disconnect();
+
+			if (wipe) {
+				await syncing.deleteMirrored();
+			}
+		});
 	}
 
 	async function deleteMirrored() {
