@@ -8,7 +8,7 @@
 	import { loadOrder, type Order, shippingAddress } from '#lib/orders';
 	import { print } from '#lib/print';
 	import { senderPicker } from '#lib/sender.svelte';
-	import { importedTemplates, type StickerTemplate, templates } from '#lib/stickers';
+	import { importedTemplates, importTemplate, type StickerTemplate, templates } from '#lib/stickers';
 	import { syncing } from '#lib/syncing.svelte';
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
@@ -69,6 +69,38 @@
 		available && (available.find((t) => t.id === templateId) ?? templates[0]),
 	);
 
+	function pickTemplate(id: string) {
+		templateId = id;
+		localStorage.setItem(storageKey, id);
+	}
+
+	/** The picker's "Import template…" entry. Empty, so no template id, which can't be, takes it. */
+	const importEntry = '';
+
+	let templateFile: HTMLInputElement;
+
+	/** Imports the picked template file, as Settings does, then picks it. */
+	async function importStickerTemplate() {
+		const [file] = templateFile.files ?? [];
+
+		// Cleared, so picking the same file again, once fixed, still counts as a change
+		templateFile.value = '';
+
+		if (!file) {
+			return;
+		}
+
+		errors.clear();
+
+		try {
+			const id = await importTemplate(db, await file.text());
+			imported = await importedTemplates(db);
+			pickTemplate(id);
+		} catch (e) {
+			errors.report(e);
+		}
+	}
+
 	/** Stored as `sticker-return-address` and `sticker-logo`: whether the last print had them. Both default to on. */
 	let returnAddress = $state(localStorage.getItem('sticker-return-address') !== 'false');
 	let showLogo = $state(localStorage.getItem('sticker-logo') !== 'false');
@@ -119,11 +151,17 @@
 			<select
 				value={template?.id}
 				onchange={(event) => {
-					templateId = event.currentTarget.value;
-					localStorage.setItem(storageKey, templateId);
+					if (event.currentTarget.value === importEntry) {
+						// Back to the template in use until the import picks the new one
+						event.currentTarget.value = template?.id ?? '';
+						templateFile.click();
+					} else {
+						pickTemplate(event.currentTarget.value);
+					}
 				}}
 			>
 				{#if imported}
+					<option value={importEntry}>Import template…</option>
 					<optgroup label="DIN A4">
 						{#each builtIns as { id, name } (id)}
 							<option value={id}>{name}</option>
@@ -138,6 +176,7 @@
 					{/if}
 				{/if}
 			</select>
+			<input type="file" accept=".json,application/json" hidden bind:this={templateFile} onchange={importStickerTemplate} />
 		</label>
 		<!-- Skips used slots, to reuse a partly used sheet -->
 		<label>

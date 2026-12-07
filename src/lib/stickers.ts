@@ -214,7 +214,7 @@ export function parseImportableTemplate(text: string) {
 	return template;
 }
 
-/** Imports a template file from Settings, refused as `parseImportableTemplate` refuses it. One with an imported
+/** Imports a template file, refused as `parseImportableTemplate` refuses it, and returns its id. One with an imported
  * template's id replaces it, so a changed file is imported again. */
 export async function importTemplate(db: Db, text: string) {
 	const template = parseImportableTemplate(text);
@@ -223,6 +223,8 @@ export async function importTemplate(db: Db, text: string) {
 		template.id,
 		JSON.stringify(template),
 	]);
+
+	return template.id;
 }
 
 /** Deletes an imported template from Settings. A sticker preview set to it falls back to the first template. */
