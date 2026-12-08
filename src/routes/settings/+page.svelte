@@ -21,10 +21,12 @@
 	import { network } from '#lib/network.svelte';
 	import { checkIntervals } from '#lib/orders';
 	import { fixtures, session } from '#lib/session';
+	import { filterSettings, linkSettings } from '#lib/settings';
 	import { deleteTemplate, importedTemplates, importTemplate, type StickerTemplate } from '#lib/stickers';
 	import { syncing } from '#lib/syncing.svelte';
 	import { toast } from '#lib/toast.svelte';
 	import { updates } from '#lib/updates.svelte';
+	import { page } from '$app/state';
 
 	let id = $state('');
 	let secret = $state('');
@@ -245,6 +247,96 @@
 		localStorage.setItem('font', name);
 	}
 
+	let query = $state('');
+	let nothingMatches = $state(false);
+
+	/** The id a link to `/settings#<id>` names, until typing in the filter clears it. Overridden, not removed from the
+	 * URL: Kit 3 deprecates `replaceState`, and a shallow `goto` leaves `page.url` as it is. */
+	let target = $derived(page.url.hash.slice(1));
+
+	/** Hides the settings a link doesn't name, or else those whose rendered text doesn't contain the query, and the
+	 * sections left empty. Each setting is a dt/dd pair, or the connect form as a whole. */
+	function applyFilter(groups: HTMLElement) {
+		const sections = [...groups.querySelectorAll('section')].map((section) => ({
+			section,
+			heading: section.querySelector('h2')?.textContent ?? '',
+			settings: [...section.querySelectorAll(':scope > dl > dt, :scope > form')].map((element) =>
+				element.tagName === 'DT' ? [element, element.nextElementSibling as HTMLElement] : [element],
+			) as HTMLElement[][],
+		}));
+
+		const linked = linkSettings(
+			sections.map(({ section, settings }) => ({
+				id: section.id,
+				settings: settings.map((parts) =>
+					parts.flatMap((part) => [part.id, ...[...part.querySelectorAll('[id]')].map((element) => element.id)]),
+				),
+			})),
+			target,
+		);
+
+		const visible =
+			linked ??
+			filterSettings(
+				sections.map(({ heading, settings }) => ({
+					heading,
+					settings: settings.map((parts) => parts.map((part) => part.textContent).join(' ')),
+				})),
+				query,
+			);
+
+		sections.forEach(({ section, settings }, i) => {
+			settings.forEach((parts, j) => {
+				for (const part of parts) {
+					part.hidden = !visible[i]?.[j];
+				}
+			});
+
+			section.hidden = !visible[i]?.includes(true);
+		});
+
+		nothingMatches = !visible.flat().includes(true);
+		highlightMatches(groups);
+	}
+
+	/** Marks each match in the rendered text, like the palette. A highlight, not `<mark>`, since Svelte owns the text
+	 * nodes. */
+	function highlightMatches(groups: HTMLElement) {
+		const needle = query.toLowerCase();
+		const highlight = new Highlight();
+
+		if (needle) {
+			const walker = document.createTreeWalker(groups, NodeFilter.SHOW_TEXT);
+
+			for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+				const text = node.textContent?.toLowerCase() ?? '';
+
+				for (let at = text.indexOf(needle); at !== -1; at = text.indexOf(needle, at + needle.length)) {
+					const range = new Range();
+					range.setStart(node, at);
+					range.setEnd(node, at + needle.length);
+					highlight.add(range);
+				}
+			}
+		}
+
+		CSS.highlights.set('settings-filter', highlight);
+	}
+
+	/** Filters as the query changes, and again whenever the settings do, such as the Bandcamp ones appearing on
+	 * connecting. Only text and elements are observed, so hiding them doesn't start it over. */
+	function filterGroups(groups: HTMLElement) {
+		applyFilter(groups);
+
+		const observer = new MutationObserver(() => applyFilter(groups));
+		observer.observe(groups, { childList: true, subtree: true, characterData: true });
+
+		return () => {
+			observer.disconnect();
+			CSS.highlights.delete('settings-filter');
+		};
+	}
+
 	// Not fetched at launch, so they're listed once Settings opens
 	if (session.connected && session.bands.length === 0) {
 		run(session.loadBands);
@@ -254,9 +346,15 @@
 <!-- Like the other tabs' headings, for screen readers: the active tab already shows the name -->
 <h1 class="visually-hidden">Settings</h1>
 
+<search>
+	<input type="search" spellcheck="false" aria-label="Filter settings" placeholder="Filter settings" bind:value={query} oninput={() => {
+			target = '';
+		}} />
+</search>
+
 <!-- One grid for all groups, so the labels share a column; the sections and lists are display: contents -->
-<div class="groups">
-	<section>
+<div class="groups" class:filtering={query} {@attach filterGroups}>
+	<section id="general">
 		<h2>General</h2>
 		<dl>
 			<dt>Appearance</dt>
@@ -301,7 +399,7 @@
 			</dd>
 		</dl>
 	</section>
-	<section>
+	<section id="bandcamp">
 		<h2>Bandcamp</h2>
 		{#if session.connected}
 			<dl>
@@ -341,7 +439,7 @@
 			</form>
 		{/if}
 	</section>
-	<section class="addresses">
+	<section id="seller-addresses" class="addresses">
 		<h2>Seller addresses</h2>
 		<dl>
 			<dt>Addresses</dt>
@@ -369,7 +467,7 @@
 			</dd>
 		</dl>
 	</section>
-	<section>
+	<section id="sticker-templates">
 		<h2>Sticker templates</h2>
 		<dl>
 			<dt>Templates</dt>
@@ -391,7 +489,7 @@
 			</dd>
 		</dl>
 	</section>
-	<section>
+	<section id="data">
 		<h2>Data</h2>
 		<dl>
 			<dt>Mirrored data</dt>
@@ -447,6 +545,10 @@
 	</section>
 </div>
 
+{#if nothingMatches}
+	<p class="muted">No settings match</p>
+{/if}
+
 {#if editing}
 	<AddressDialog
 		address={editing === 'new' ? undefined : editing}
@@ -479,8 +581,35 @@
 		text-transform: var(--case);
 	}
 
-	section:not(:first-child) h2 {
+	/* display: contents overrides the UA style for hidden. Global, since the filter sets it, not the markup */
+	.groups :global([hidden]) {
+		display: none;
+	}
+
+	/* Separates a section from the visible one above it, so the first visible heading has no margin */
+	section:not([hidden]) ~ section h2 {
 		margin-top: 1rem;
+	}
+
+	/* WebKit paints a highlight only on selectable text, and paints whole text nodes if any of its ranges isn't */
+	.filtering {
+		-webkit-user-select: text;
+	}
+
+	/* In the demo banner's colours */
+	:global(::highlight(settings-filter)) {
+		background-color: var(--demo);
+		color: var(--on-demo);
+	}
+
+	search {
+		display: block;
+		margin: 0 0 1rem;
+	}
+
+	search input {
+		width: 40ch;
+		max-width: 100%;
 	}
 
 	dt,

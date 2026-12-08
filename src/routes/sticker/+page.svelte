@@ -195,7 +195,7 @@
 				</select>
 			</label>
 		{:else}
-			<a href="/settings">Add a seller address</a>
+			<a href="/settings#seller-addresses">Add a seller address</a>
 		{/if}
 		<!-- biome-ignore lint/a11y/useAriaPropsForRole: a native checkbox exposes its checked state itself -->
 		<label><input type="checkbox" role="switch" bind:checked={returnAddress} /> Return address</label>

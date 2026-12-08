@@ -60,7 +60,7 @@
 		{#if session.connected}
 			{text}
 		{:else}
-			Bandcamp isn't connected. <a href="/settings">Connect it in Settings</a>
+			Bandcamp isn't connected. <a href="/settings#bandcamp">Connect it in Settings</a>
 		{/if}
 	</span>
 	{#if version}
