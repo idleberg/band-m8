@@ -103,6 +103,7 @@ jobs:
           APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER || '' }}
           APPLE_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY || '' }}
         run: |
+          : "${TAURI_SIGNING_PRIVATE_KEY:?secret is not set}"
           pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} \
             --config '{"bundle":{"createUpdaterArtifacts":true}}'
 
