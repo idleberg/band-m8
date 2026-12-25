@@ -59,7 +59,7 @@
 					{@const name = splitItemName(row.item_name, row.artist)}
 					<tr>
 						<td>
-							{name.title}{#if row.option} ({row.option}){/if}
+							{name.title}{#if row.option}{' '}({row.option}){/if}
 							{#if name.artist}
 								<br />{name.artist}
 							{/if}

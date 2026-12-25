@@ -414,7 +414,7 @@
 	{:else if column === 'item'}
 		{@const name = splitItemName(row.item_name, row.artist)}
 		<!-- The keyboard's way to the order page, which a click anywhere in the row opens too -->
-		<div class="line"><a href="/order?id={row.payment_id}">{name.title}</a>{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
+		<div class="line"><a href="/order?id={row.payment_id}">{name.title}</a>{#if row.option}<span class="muted">{' '}({row.option})</span>{/if}</div>
 		{#if name.artist}
 			<div class="line muted">{name.artist}</div>
 		{/if}
@@ -437,7 +437,7 @@
 	<!-- A digital sale has nothing to ship, so nothing here can send it to Bandcamp as shipped -->
 	<Flyout>
 		<!-- A shipped item of a multi-item order may still have unshipped siblings, which the order covers -->
-		{#if !row.digital && !(row.ship_date && row.physical_items === 1)}
+		{#if !(row.digital || (row.ship_date && row.physical_items === 1))}
 			<button type="button" role="menuitem" onclick={() => {
 				shipping = [{ paymentId: row.payment_id, name: `${row.buyer_name}'s order` }];
 			}}>Mark order shipped</button>

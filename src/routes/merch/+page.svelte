@@ -138,7 +138,7 @@
 	</search>
 
 	<div class="count">
-		<p role="status">{formatNumber(rows.length)} {rows.length === 1 ? 'row' : 'rows'}{#if filters.packageId !== undefined} of one merch item{/if}</p>
+		<p role="status">{formatNumber(rows.length)} {rows.length === 1 ? 'row' : 'rows'}{#if filters.packageId !== undefined}{' '}of one merch item{/if}</p>
 		{#if filters.packageId !== undefined}
 			<button type="button" onclick={() => goto('/merch')}>Show all</button>
 		{/if}

@@ -102,7 +102,7 @@
 {#snippet cell(row: OrderRow, column: Column)}
 	{#if column === 'item'}
 		{@const name = splitItemName(row.item_name, row.artist)}
-		<div class="line">{name.title}{#if row.option}<span class="muted"> ({row.option})</span>{/if}</div>
+		<div class="line">{name.title}{#if row.option}<span class="muted">{' '}({row.option})</span>{/if}</div>
 		{#if name.artist}
 			<div class="line muted">{name.artist}</div>
 		{/if}
