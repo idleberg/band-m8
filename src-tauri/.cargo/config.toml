@@ -1,0 +1,3 @@
+# `tauri dev` starts the app with `cargo run`, which hands the binary to this runner.
+[target.'cfg(target_os = "macos")']
+runner = "../scripts/sign-dev.sh"

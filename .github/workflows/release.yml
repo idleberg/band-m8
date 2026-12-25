@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*"
+  # A dry run: builds, signs and notarizes, but publishes no release.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -61,6 +63,7 @@ jobs:
       # would publish v0.2.0 with files called 0.1.0. Without the updater's
       # public key, a release could never update itself.
       - name: Check version and updater key
+        if: github.event_name == 'push'
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -77,13 +80,28 @@ jobs:
       - name: Install frontend dependencies
         run: pnpm install --frozen-lockfile
 
+      # Tauri reads the notary API key from a file, not from a variable.
+      - name: Write notary API key
+        if: runner.os == 'macOS'
+        env:
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: |
+          printf '%s\n' "${APPLE_API_PRIVATE_KEY:?secret is not set}" > "$RUNNER_TEMP/notary-key.p8"
+          echo "APPLE_API_KEY_PATH=$RUNNER_TEMP/notary-key.p8" >> "$GITHUB_ENV"
+
       # Updater artifacts are enabled here rather than in tauri.conf.json, so
       # local builds don't need the signing key.
+      # With the APPLE_* variables, Tauri signs and notarizes the macOS builds.
       - name: Build
         shell: bash
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          APPLE_CERTIFICATE: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE || '' }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ runner.os == 'macOS' && secrets.APPLE_CERTIFICATE_PASSWORD || '' }}
+          APPLE_SIGNING_IDENTITY: ${{ runner.os == 'macOS' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          APPLE_API_ISSUER: ${{ runner.os == 'macOS' && secrets.APPLE_API_ISSUER || '' }}
+          APPLE_API_KEY: ${{ runner.os == 'macOS' && secrets.APPLE_API_KEY || '' }}
         run: |
           pnpm tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} \
             --config '{"bundle":{"createUpdaterArtifacts":true}}'
@@ -117,6 +135,7 @@ jobs:
 
   create-release:
     needs: build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     steps:
       - name: Download artifacts
