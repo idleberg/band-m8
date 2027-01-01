@@ -21,6 +21,19 @@ A desktop back office for [Bandcamp](https://bandcamp.com) sellers. Work through
 
 Download the latest version for macOS, Windows or Linux from the [releases page](https://github.com/idleberg/band-m8/releases/latest).
 
+On macOS, you can install using Homebrew:
+
+```sh
+brew install --cask idleberg/asahi/band-m8
+```
+
+On Windows, you can install using Scoop:
+
+```sh
+scoop bucket add idleberg https://github.com/idleberg/bucket
+scoop install idleberg/band-m8
+```
+
 ## License
 
 This work is licensed under [The MIT License](LICENSE).
