@@ -233,8 +233,20 @@
 	}}
 />
 
-<!-- A modal: focus stays inside, Esc closes it, and the page behind is inert -->
-<dialog bind:this={dialog} class="palette" aria-label="Palette">
+<!-- A modal: focus stays inside, Esc or a press outside closes it, and the page behind is inert -->
+<dialog
+	bind:this={dialog}
+	class="palette"
+	aria-label="Palette"
+	onmousedown={(event) => {
+		// The backdrop's events target the dialog itself. Not on click, which a text selection dragged out of the field fires too.
+		if (event.target === dialog) {
+			// Keeps the focus that closing restores
+			event.preventDefault();
+			dialog.close();
+		}
+	}}
+>
 	<input
 		type="text"
 		role="combobox"
